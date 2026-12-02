@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Does a black-box model beat a transparent credit scorecard? — Sertan Şafak</title>
+<meta name="description" content="WoE scorecard vs LightGBM on 30,000 credit-card clients: Gini 0.560 vs 0.577, at most 1.9 pp more defaults turned away, and a calibration fix. Bank-style validation.">
+<meta name="author" content="Sertan Şafak">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Does a black-box model beat a transparent credit scorecard?">
+<meta property="og:description" content="WoE scorecard vs LightGBM on 30,000 credit-card clients: Gini 0.560 vs 0.577, at most 1.9 pp more defaults turned away, and a calibration fix. Bank-style validation.">
+<link rel="canonical" href="https://setosfk.github.io/projects/credit-risk-validation/">
+<meta property="og:url" content="https://setosfk.github.io/projects/credit-risk-validation/">
+<meta property="og:image" content="https://setosfk.github.io/projects/credit-risk-validation/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%2316171a' stroke-width='3'/%3E%3Cpath d='M4 18c4-2 8 2 12 0s8-2 12 0v2a13 13 0 0 1-24 0z' fill='%231f6d97'/%3E%3C/svg%3E">
+<script>try{var t=localStorage.getItem("pd-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<link rel="stylesheet" href="../../assets/pano.css">
+<style>
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:10px}
+@media(max-width:860px){.duo{grid-template-columns:1fr}}
+.pd-table.plain td:first-child{font:inherit;color:var(--ink);white-space:normal}
+.pd-table .r{font-family:var(--f-mono);text-align:right}
+.pd-legend .li{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;margin-right:10px}
+.calc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px 16px;margin:4px 2px 10px}
+.calc-grid label{display:flex;flex-direction:column;gap:3px;font:500 .72rem var(--f-mono);color:var(--muted)}
+.calc-grid label span{display:flex;justify-content:space-between}
+.calc-grid select{font:400 .84rem var(--f-body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:5px 6px}
+details summary{cursor:pointer;font:500 .74rem var(--f-mono);color:var(--muted);margin-top:6px}
+</style>
+</head>
+<body>
+<header class="pd-top"><div class="in">
+  <a class="pd-brand" href="https://setosfk.github.io/" title="Portfolio"><b>Sertan Şafak</b></a>
+  <span class="pd-crumb">/ <a href="https://setosfk.github.io/#analyses">Analyses</a></span>
+  <span class="sp"></span>
+  <button class="pd-iconbtn" id="pd-theme" type="button" aria-label="Toggle theme"></button>
+</div></header>
+<main class="pd-wrap">
+<section class="pd-head">
+  <div class="pd-kicker"><span><i class=dot></i>Credit risk · model validation</span><span>30,000 credit-card clients</span><span>Taiwan, 2005</span></div>
+  <h1 class="pd-title">Does a black-box model beat a transparent credit scorecard?</h1>
+  <p class="pd-answer">On paper, yes: LightGBM ranks clients slightly better (Gini <b>0.577</b> vs <b>0.560</b>, p = 0.027). In decisions, barely: at approval rates of 50–90% it turns away at most <b>1.9 pp</b> more of the defaults. The scorecard's real flaw was elsewhere: its probabilities of default failed a calibration test until they went through a 10-band map.</p>
+</section>
+<section class="pd-kpis" aria-label="Key numbers"><div class="pd-kpi"><div class="lab">Test Gini · scorecard</div><div class="val">0.560</div><div class="ctx">95% CI 0.529–0.589 · one-line rule 0.423</div></div><div class="pd-kpi"><div class="lab">Test Gini · LightGBM</div><div class="val">0.577</div><div class="ctx">+0.016 vs scorecard · DeLong p = 0.027</div></div><div class="pd-kpi"><div class="lab">Extra defaults turned away</div><div class="val">≤ 1.9 pp</div><div class="ctx">LightGBM vs scorecard at 50–90% approval · −0.8 pp at 80%</div></div><div class="pd-kpi is-crit"><div class="lab">Calibration test · scorecard PDs</div><div class="val">p 0.003</div><div class="ctx">fails · p 0.771 after the 10-band map</div></div></section>
+
+<section class="pd-chapter">
+  <div class="num">01 · Decisions</div>
+  <h2>Pick an approval rate</h2>
+  <p>A lender approves the safest share of applicants and turns the rest away. Drag the slider: the line moves across the scorecard points of the <b>6,000</b> test clients, none of whom was used to build or tune either model, and the table shows what each model would do at the same approval rate.</p>
+  <div class="pd-card pd-stagecard">
+    <div class="pd-calc">
+      <label for="rate"><span>Approve the safest</span><b id="rate-out">70%</b></label>
+      <input type="range" id="rate" min="30" max="95" step="1" value="70" aria-describedby="rate-text">
+      <div class="out" id="rate-text"></div>
+    </div>
+    <div class="pd-chart-head"><span class="t">Scorecard points · share of each group per 10-point band</span></div>
+    <div class="pd-chart" id="hist"></div>
+    <div class="pd-legend"><span class="li"><svg viewBox="0 0 22 22"><rect x="4" y="6" width="14" height="10" rx="2" class="f-muted"/></svg>paid next month (4,673)</span><span class="li"><svg viewBox="0 0 22 22"><rect x="4" y="6" width="14" height="10" rx="2" class="f-crit"/></svg>defaulted (1,327)</span></div>
+    <table class="pd-table plain" id="rate-table"></table>
+  </div>
+  <div class="duo">
+    <div><div class="pd-chart-head"><span class="t">Share of all defaults turned away</span></div><div class="pd-chart" id="curve"></div>
+      <div class="pd-legend"><span class="li"><svg viewBox="0 0 22 22"><path d="M2 11H20" class="s-water" stroke-width="2.5"/></svg>scorecard</span><span class="li"><svg viewBox="0 0 22 22"><path d="M2 11H20" class="s-ink" stroke-width="2.5"/></svg>LightGBM</span></div></div>
+    <div><div class="pd-chart-head"><span class="t">LightGBM minus scorecard, pp of all defaults</span></div><div class="pd-chart" id="diff"></div>
+      <p class="pd-note">Above zero, LightGBM turns away more defaults at that approval rate. Click a bar to move the slider.</p></div>
+  </div>
+</section>
+
+<section class="pd-chapter">
+  <div class="num">02 · Ranking</div>
+  <h2>Who sorts defaulters from payers better?</h2>
+  <p>Both models beat a one-line rule built on last month's repayment status by about <b>0.14</b> Gini. LightGBM's lead over the scorecard is <b>0.016</b>: small, but a DeLong test on the same 6,000 clients says it is not noise (z = 2.22, p = 0.027). The confidence intervals still overlap, and LightGBM loses 0.068 Gini between development and test while the scorecard loses none.</p>
+  <div class="duo">
+    <div><div class="pd-chart-head"><span class="t">Test Gini with 95% bootstrap interval</span></div><div class="pd-chart" id="gini"></div></div>
+    <div><div class="pd-chart-head"><span class="t">ROC curve, test set</span></div><div class="pd-chart" id="roc"></div>
+      <div class="pd-legend"><span class="li"><svg viewBox="0 0 22 22"><path d="M2 11H20" class="s-water" stroke-width="2.5"/></svg>scorecard</span><span class="li"><svg viewBox="0 0 22 22"><path d="M2 11H20" class="s-ink" stroke-width="2.5"/></svg>LightGBM</span><span class="li"><svg viewBox="0 0 22 22"><path d="M2 11H20" class="s-muted" stroke-width="2"/></svg>one rule</span></div></div>
+  </div>
+</section>
+
+<section class="pd-chapter">
+  <div class="num">03 · Calibration</div>
+  <h2>Ranking was fine. The probabilities were not.</h2>
+  <p>A bank uses the probability of default (PD), not only the order, for pricing and provisions. The scorecard's PDs are too high for the safest clients and too low in the middle. Their slope and intercept are already close to 1 and 0, so refitting those two numbers changes nothing; the error is in the shape. Mapping scores to PDs through <b>10 score bands</b> fitted on the validation set fixes it without touching the ranking.</p>
+  <div class="pd-controls"><div class="pd-seg" id="cal-seg" role="group" aria-label="PD version">
+    <button type="button" data-k="scorecard" aria-pressed="true">As built</button>
+    <button type="button" data-k="scorecard_recalibrated" aria-pressed="false">Slope &amp; intercept refit</button>
+    <button type="button" data-k="scorecard_bands" aria-pressed="false">10-band map</button></div></div>
+  <div class="pd-chart-head"><span class="t">Predicted minus observed default rate, pp · groups by predicted PD</span><span class="t" id="cal-stat" style="text-transform:none;letter-spacing:0"></span></div>
+  <div class="pd-chart" id="cal"></div>
+  <p class="pd-note">Red bars miss by more than two standard errors. Groups are test-set deciles of the predicted PD (fewer when the PDs take only 10 values). Hosmer–Lemeshow uses as many degrees of freedom as groups, because these PDs were not fitted on these clients.</p>
+</section>
+
+<section class="pd-chapter">
+  <div class="num">04 · Stability &amp; sub-groups</div>
+  <h2>Stable where it should be, flagged where it should be</h2>
+  <p>The split is random, so a stable score between development and test is expected; the real check is a segment that looks different. Clients with a credit limit of 50,000 NT$ or less default more often (31.5%); their score distribution moves far past the usual alarm level and the scorecard's Gini drops to 0.471, yet their average PD (32.7%) stays close to what happened. Sex and age are not model inputs; they are used only for the sub-group check.</p>
+  <div class="duo">
+    <div><div class="pd-chart-head"><span class="t">Population stability index of the score</span></div><div class="pd-chart" id="psi"></div></div>
+    <div><div class="pd-chart-head"><span class="t">Average PD minus observed default rate, pp</span></div><div class="pd-chart" id="sub"></div>
+      <div class="pd-legend"><span class="li"><svg viewBox="0 0 22 22"><circle cx="11" cy="11" r="5" class="f-water"/></svg>scorecard</span><span class="li"><svg viewBox="0 0 22 22"><circle cx="11" cy="11" r="5" class="f-ink"/></svg>LightGBM</span></div></div>
+  </div>
+</section>
+
+<section class="pd-chapter">
+  <div class="num">05 · The scorecard</div>
+  <h2>Score a client yourself</h2>
+  <p>Fifteen characteristics, each split into bins whose default rate rises or falls in one direction only. Points follow the usual convention: 600 points at 50:1 odds of paying, 20 more points for each doubling. Pick a bin per row; it starts at the most common one.</p>
+  <div class="pd-card pd-stagecard">
+    <div class="calc-grid" id="calc"></div>
+    <div class="pd-calc"><div class="out" id="calc-out"></div></div>
+  </div>
+</section>
+
+<section class="pd-chapter">
+  <div class="num">06 · Verdict</div>
+  <h2>Fit for ranking; PDs only through the band map</h2>
+  <table class="pd-table"><thead><tr><th>#</th><th>Severity</th><th>Finding and action</th></tr></thead><tbody><tr><td>F1</td><td>Medium</td><td>Scorecard PDs fail calibration (HL p 0.003). Slope 1.03 and intercept −0.02 look fine, so refitting them does nothing (p 0.004). <b>Action:</b> use the 10-band PD map (p 0.771).</td></tr><tr><td>F2</td><td>Low</td><td>Clients aged 46+: lowest Gini (0.508), PDs 2.7 pp below the observed rate (z −2.2, not significant after correcting for 5 groups). <b>Action:</b> monitor quarterly.</td></tr><tr><td>F3</td><td>Low</td><td>EDUCATION adds nothing (test Gini 0.5603 → 0.5601 without it) and carries undocumented codes. <b>Action:</b> drop it at the next redevelopment.</td></tr><tr><td>F4</td><td>Info</td><td>LightGBM is better on AUC (p 0.027) but turns away at most 1.9 pp more defaults at 50–90% approval. <b>Action:</b> keep it as a benchmark.</td></tr><tr><td>F5</td><td>Info</td><td>Score PSI 0.002 on the hold-out; 0.96 in the stress segment. <b>Action:</b> monthly PSI, warn at 0.10, act at 0.25.</td></tr></tbody></table>
+  <p class="pd-note">Full report with every table: <a href="https://github.com/SETOsfk/credit-risk-validation/blob/main/reports/validation_report.md">validation_report.md</a> · decisions and rejected alternatives: <a href="https://github.com/SETOsfk/credit-risk-validation/blob/main/decisions.md">decisions.md</a></p>
+</section>
+
+<section class="pd-boxes">
+  <div class="pd-card pd-box"><h3>What I found</h3><ol><li>LightGBM's edge is real and small: +0.016 Gini (p = 0.027), at most 1.9 pp more defaults turned away at 50–90% approval, 0.8 pp fewer at 80%.</li><li>The scorecard ranks well but its PDs failed calibration (p 0.003) in shape, not level; a 10-band map fitted on the validation set fixes it (p 0.771).</li><li>Score PSI is 0.002 on the hold-out and 0.96 in the low-limit stress segment. Clients aged 46+ get PDs 2.7 pp too low: flagged for monitoring, not significant after correcting for five groups.</li></ol></div>
+  <div class="pd-card pd-box warn"><h3>Read with care</h3><ul><li>One six-month snapshot (April–September 2005, Taiwan): there is no out-of-time test, and the stress segment is a labelled scenario, not a real shift.</li><li>I built and validated both models. Independence here means test IDs hashed before any fitting and checks fixed in the plan beforehand, not a separate team.</li><li>Repayment codes −2 and 0 and education codes 0, 5 and 6 are not in the data documentation; they were kept as they are.</li><li>The PD bands rest on 6,000 validation clients; the safest and the riskiest bands hold 300 each.</li></ul></div>
+</section>
+<footer class="pd-foot">
+  <div><b>Method</b>WoE/IV scorecard: monotone bins, IV ≥ 0.02, WoE correlation ≤ 0.7, positive coefficients, 20-point PDO. LightGBM challenger with monotone constraints, tuned on the validation set only. Stratified 60/20/20 split, seed 2026; test IDs hashed before modelling. Bootstrap CIs (2,000), DeLong, Hosmer–Lemeshow, Brier, PSI/CSI, sub-group bias z-scores.</div>
+  <div><b>Data &amp; licence</b>UCI <i>Default of Credit Card Clients</i>, Yeh (2009), <a href="https://doi.org/10.24432/C55S3H">doi:10.24432/C55S3H</a>, CC BY 4.0. 30,000 clients; target = default in the next month.</div>
+  <div><b>Reproduce</b><pre>git clone https://github.com/SETOsfk/credit-risk-validation
+pip install -r requirements.txt
+python model.py &quot;data/raw/default of credit card clients.xls&quot;
+python report.py</pre><p style="margin:8px 0 0"><a href="https://github.com/SETOsfk/credit-risk-validation">Code on GitHub</a> · <a href="https://github.com/SETOsfk/credit-risk-validation/blob/main/reports/validation_report.md">Validation report</a></p></div>
+  <div><b>Author</b><a href="https://setosfk.github.io/">Sertan Şafak</a> · <a href="https://linkedin.com/in/sertansafak">LinkedIn</a> · <a href="https://github.com/SETOsfk">GitHub</a> · updated December 2026</div>
+</footer>
+</main>
+<script type="application/json" id="pd-data">{"n":6000,"defaults":1327,"hist":{"edges":[410.0,420.0,430.0,440.0,450.0,460.0,470.0,480.0,490.0,500.0,510.0,520.0,530.0,540.0,550.0,560.0,570.0,580.0,590.0],"good":[0,5,13,24,31,48,68,73,92,178,200,501,1005,1278,859,241,56,1],"bad":[2,16,36,61,87,109,120,103,73,96,67,122,206,163,57,6,3,0]},"cut":{"scorecard":[[0.3,0.06944444444444445,0.905802562170309,545.8265088597223],[0.31,0.07311827956989247,0.8975131876412962,545.3113995494923],[0.32,0.075,0.8914845516201959,544.8528202872587],[0.33,0.07424242424242425,0.8892238131122834,544.480201124766],[0.34,0.075,0.8847023360964582,544.0826601868472],[0.35,0.07571428571428572,0.880180859080633,543.6581137070425],[0.36,0.0763888888888889,0.8756593820648079,543.1202714046608],[0.37,0.07747747747747748,0.8703843255463452,542.6979488362883],[0.38,0.07675438596491228,0.8681235870384325,542.3377025246735],[0.39,0.07777777777777778,0.8628485305199699,541.8639193753322],[0.4,0.07625,0.8620949510173324,541.479604372706],[0.41,0.07845528455284553,0.854559155990957,541.0954841763895],[0.42,0.08055555555555556,0.8470233609645818,540.769755330016],[0.43,0.08294573643410853,0.838733986435569,540.4392959432573],[0.44,0.08598484848484848,0.8289374529012811,540.1193629140569],[0.45,0.08666666666666667,0.8236623963828184,539.6918413951685],[0.46,0.08876811594202899,0.8153730218538056,539.1633467251389],[0.47,0.08865248226950355,0.8116051243406179,538.7948654309254],[0.48,0.09027777777777778,0.8040693293142427,538.4866663904133],[0.49,0.09149659863945578,0.7972871137905049,538.1084073423062],[0.5,0.09266666666666666,0.7905048982667672,537.6980043853381],[0.51,0.09379084967320261,0.7837226827430294,537.2627316102125],[0.52,0.09455128205128205,0.7776940467219292,536.7528716802099],[0.53,0.09811320754716982,0.7648831951770911,536.3593620726544],[0.54,0.09969135802469135,0.7565938206480783,535.9434154902705],[0.55,0.1003030303030303,0.7505651846269782,535.5919762678601],[0.56,0.1005952380952381,0.7452901281085155,535.0817107578408],[0.57,0.10292397660818714,0.73474001507159,534.6112854438923],[0.58,0.10488505747126436,0.7249434815373021,534.065563884537],[0.59,0.10451977401129943,0.7211755840241145,533.6092704692269],[0.6,0.10666666666666667,0.7106254709871892,533.0032167582274],[0.61,0.10792349726775956,0.7023360964581763,532.4989395366217],[0.62,0.1086021505376344,0.6955538809344386,531.8678706509999],[0.63,0.11005291005291006,0.6865109269027883,531.1016321969637],[0.64,0.1109375,0.678975131876413,530.3630090702842],[0.65,0.11256410256410257,0.6691785983421251,529.6189342451588],[0.66,0.11313131313131314,0.6623963828183873,528.80091193654],[0.67,0.11467661691542289,0.6525998492840994,528.1881002202377],[0.68,0.11593137254901961,0.6435568952524491,527.5547192486456],[0.69,0.11884057971014493,0.6292388847023361,527.0092281211287],[0.7,0.12023809523809524,0.6194423511680482,525.9918272131629],[0.71,0.12065727699530517,0.6126601356443104,524.9364894390794],[0.72,0.12106481481481482,0.6058779201205727,523.9954621493617],[0.73,0.12100456621004566,0.60060286360211,522.6322094804225],[0.74,0.12274774774774774,0.5892991710625471,521.6418424863784],[0.75,0.12377777777777778,0.5802562170308968,519.8090541984118],[0.76,0.12521929824561404,0.5697061039939714,518.7587597785233],[0.77,0.1266233766233766,0.5591559909570459,516.6027628309379],[0.78,0.12863247863247862,0.546345139412208,514.0046735634339],[0.79,0.13059071729957805,0.53353428786737,511.1895401922057],[0.8,0.13270833333333334,0.5199698568198945,508.1556787012522],[0.81,0.13518518518518519,0.5048982667671439,506.0235898986535],[0.82,0.1378048780487805,0.48907309721175585,504.73392500510846],[0.83,0.13995983935742973,0.4747550866616428,502.8496715111681],[0.84,0.14285714285714285,0.45742275810097965,499.91908347493506],[0.85,0.14607843137254903,0.4385832705350414,496.93671965787627],[0.86,0.1498062015503876,0.41748304446119067,492.7672839526935],[0.87,0.153639846743295,0.39562923888470236,489.2935897223352],[0.88,0.15833333333333333,0.3700075357950264,485.27729089103894],[0.89,0.16310861423220974,0.3436322532027129,482.0320672359205],[0.9,0.16833333333333333,0.31499623210248684,478.600138680619],[0.91,0.17454212454212453,0.28183873398643555,475.399374413457],[0.92,0.17880434782608695,0.2562170308967596,472.69711230407415],[0.93,0.18387096774193548,0.22682743029389602,469.3893335987495],[0.94,0.18829787234042553,0.199698568198945,465.68492192201063],[0.95,0.193859649122807,0.16729464958553128,461.51960879646464]],"lightgbm":[[0.3,0.059444444444444446,0.9193669932177845,null],[0.31,0.06075268817204301,0.9148455162019593,null],[0.32,0.0625,0.9095704596834966,null],[0.33,0.06565656565656566,0.9020346646571213,null],[0.34,0.06813725490196078,0.8952524491333835,null],[0.35,0.06904761904761905,0.8907309721175584,null],[0.36,0.07083333333333333,0.8847023360964582,null],[0.37,0.07252252252252252,0.8786737000753579,null],[0.38,0.07587719298245614,0.8696307460437076,null],[0.39,0.0764957264957265,0.8651092690278824,null],[0.4,0.0775,0.8598342125094197,null],[0.41,0.07804878048780488,0.8553127354935945,null],[0.42,0.07777777777777778,0.8522984174830445,null],[0.43,0.07906976744186046,0.8462697814619442,null],[0.44,0.08143939393939394,0.8379804069329314,null],[0.45,0.08296296296296296,0.8311981914091937,null],[0.46,0.08550724637681159,0.8221552373775434,null],[0.47,0.08652482269503546,0.8161266013564431,null],[0.48,0.08819444444444445,0.8085908063300679,null],[0.49,0.0880952380952381,0.8048229088168802,null],[0.5,0.09033333333333333,0.7957799547852299,null],[0.51,0.09215686274509804,0.787490580256217,null],[0.52,0.09326923076923077,0.7807083647324793,null],[0.53,0.0949685534591195,0.7724189902034665,null],[0.54,0.09567901234567901,0.7663903541823662,null],[0.55,0.09696969696969697,0.758854559155991,null],[0.56,0.0988095238095238,0.7498116051243406,null],[0.57,0.10146198830409357,0.7385079125847777,null],[0.58,0.1028735632183908,0.7302185380557649,null],[0.59,0.10451977401129943,0.7211755840241145,null],[0.6,0.105,0.7151469480030144,null],[0.61,0.10601092896174863,0.707611152976639,null],[0.62,0.10591397849462365,0.7030896759608138,null],[0.63,0.10740740740740741,0.6940467219291635,null],[0.64,0.10807291666666667,0.6872645064054258,null],[0.65,0.1082051282051282,0.6819894498869631,null],[0.66,0.10934343434343434,0.6737000753579503,null],[0.67,0.11019900497512437,0.6661642803315749,null],[0.68,0.11151960784313726,0.6571213262999246,null],[0.69,0.11280193236714976,0.6480783722682742,null],[0.7,0.11476190476190476,0.6367746797287114,null],[0.71,0.11643192488262911,0.6262245666917859,null],[0.72,0.11782407407407407,0.6164280331574982,null],[0.73,0.1178082191780822,0.6111529766390355,null],[0.74,0.11891891891891893,0.6021100226073851,null],[0.75,0.12044444444444445,0.5915599095704597,null],[0.76,0.12214912280701755,0.5802562170308968,null],[0.77,0.1251082251082251,0.5644310474755087,null],[0.78,0.12777777777777777,0.549359457422758,null],[0.79,0.1308016877637131,0.5327807083647325,null],[0.8,0.13479166666666667,0.5124340617935192,null],[0.81,0.13518518518518519,0.5048982667671439,null],[0.82,0.13739837398373983,0.4905802562170309,null],[0.83,0.14036144578313253,0.47324792765636775,null],[0.84,0.14305555555555555,0.4566691785983421,null],[0.85,0.14607843137254903,0.4385832705350414,null],[0.86,0.15038759689922482,0.4152223059532781,null],[0.87,0.15459770114942528,0.3918613413715147,null],[0.88,0.15833333333333333,0.3700075357950264,null],[0.89,0.16292134831460675,0.3443858327053504,null],[0.9,0.16777777777777778,0.3172569706103994,null],[0.91,0.17252747252747253,0.2901281085154484,null],[0.92,0.17717391304347826,0.2629992464204974,null],[0.93,0.18225806451612903,0.23360964581763377,null],[0.94,0.18829787234042553,0.199698568198945,null],[0.95,0.1936842105263158,0.1680482290881688,null]]},"gini":{"scorecard":[0.560268863233464,0.528964665822462,0.5889642542485045],"lightgbm":[0.5765323441708698,0.5461051646851152,0.6048660815487052],"one_rule":[0.42296629082298853,0.38941707923546987,0.45741477130339847]},"roc":{"scorecard":[{"fpr":0.0,"tpr":0.0},{"fpr":0.0017,"tpr":0.0219},{"fpr":0.0043,"tpr":0.0445},{"fpr":0.0064,"tpr":0.0633},{"fpr":0.0086,"tpr":0.0754},{"fpr":0.0105,"tpr":0.107},{"fpr":0.0131,"tpr":0.1311},{"fpr":0.016,"tpr":0.159},{"fpr":0.019,"tpr":0.1861},{"fpr":0.0212,"tpr":0.2035},{"fpr":0.0246,"tpr":0.2231},{"fpr":0.027,"tpr":0.2457},{"fpr":0.03,"tpr":0.2562},{"fpr":0.0327,"tpr":0.2758},{"fpr":0.0355,"tpr":0.2894},{"fpr":0.0383,"tpr":0.3127},{"fpr":0.0411,"tpr":0.3278},{"fpr":0.0445,"tpr":0.3444},{"fpr":0.0479,"tpr":0.3617},{"fpr":0.0501,"tpr":0.3791},{"fpr":0.0539,"tpr":0.3896},{"fpr":0.0576,"tpr":0.4077},{"fpr":0.0621,"tpr":0.4197},{"fpr":0.067,"tpr":0.4348},{"fpr":0.0732,"tpr":0.4506},{"fpr":0.077,"tpr":0.4597},{"fpr":0.0811,"tpr":0.474},{"fpr":0.0914,"tpr":0.4868},{"fpr":0.1025,"tpr":0.5094},{"fpr":0.107,"tpr":0.517},{"fpr":0.1121,"tpr":0.526},{"fpr":0.1175,"tpr":0.532},{"fpr":0.1243,"tpr":0.5403},{"fpr":0.1293,"tpr":0.5516},{"fpr":0.1363,"tpr":0.5584},{"fpr":0.1417,"tpr":0.5659},{"fpr":0.15,"tpr":0.5742},{"fpr":0.1562,"tpr":0.5803},{"fpr":0.1639,"tpr":0.587},{"fpr":0.1716,"tpr":0.5953},{"fpr":0.1776,"tpr":0.6014},{"fpr":0.1913,"tpr":0.6081},{"fpr":0.2003,"tpr":0.6149},{"fpr":0.2123,"tpr":0.6225},{"fpr":0.2183,"tpr":0.6285},{"fpr":0.2298,"tpr":0.6443},{"fpr":0.2403,"tpr":0.6541},{"fpr":0.2491,"tpr":0.6631},{"fpr":0.2602,"tpr":0.6692},{"fpr":0.2684,"tpr":0.6775},{"fpr":0.2758,"tpr":0.6835},{"fpr":0.284,"tpr":0.6888},{"fpr":0.2912,"tpr":0.6963},{"fpr":0.303,"tpr":0.7031},{"fpr":0.3077,"tpr":0.7106},{"fpr":0.3189,"tpr":0.7174},{"fpr":0.3336,"tpr":0.7249},{"fpr":0.3405,"tpr":0.7325},{"fpr":0.3497,"tpr":0.7393},{"fpr":0.3587,"tpr":0.7483},{"fpr":0.3721,"tpr":0.7551},{"fpr":0.3809,"tpr":0.7604},{"fpr":0.3873,"tpr":0.7671},{"fpr":0.3944,"tpr":0.7769},{"fpr":0.403,"tpr":0.7815},{"fpr":0.4141,"tpr":0.7882},{"fpr":0.425,"tpr":0.7965},{"fpr":0.4336,"tpr":0.7995},{"fpr":0.4438,"tpr":0.8078},{"fpr":0.4552,"tpr":0.8146},{"fpr":0.4674,"tpr":0.8199},{"fpr":0.4808,"tpr":0.8289},{"fpr":0.4913,"tpr":0.8357},{"fpr":0.4988,"tpr":0.8425},{"fpr":0.5078,"tpr":0.8493},{"fpr":0.5157,"tpr":0.8561},{"fpr":0.5273,"tpr":0.8628},{"fpr":0.5493,"tpr":0.8674},{"fpr":0.5671,"tpr":0.8742},{"fpr":0.5786,"tpr":0.8794},{"fpr":0.5958,"tpr":0.8847},{"fpr":0.6152,"tpr":0.89},{"fpr":0.633,"tpr":0.8983},{"fpr":0.6381,"tpr":0.9043},{"fpr":0.6535,"tpr":0.9103},{"fpr":0.6662,"tpr":0.9171},{"fpr":0.6829,"tpr":0.9246},{"fpr":0.7015,"tpr":0.9322},{"fpr":0.7216,"tpr":0.939},{"fpr":0.7421,"tpr":0.9442},{"fpr":0.7526,"tpr":0.9503},{"fpr":0.7789,"tpr":0.9548},{"fpr":0.8014,"tpr":0.9601},{"fpr":0.8138,"tpr":0.9638},{"fpr":0.8359,"tpr":0.9691},{"fpr":0.8485,"tpr":0.9759},{"fpr":0.8789,"tpr":0.9797},{"fpr":0.8966,"tpr":0.9849},{"fpr":0.9219,"tpr":0.9902},{"fpr":0.969,"tpr":0.9955},{"fpr":1.0,"tpr":1.0}],"lightgbm":[{"fpr":0.0,"tpr":0.0},{"fpr":0.0021,"tpr":0.0241},{"fpr":0.0039,"tpr":0.0505},{"fpr":0.0064,"tpr":0.0716},{"fpr":0.0081,"tpr":0.0867},{"fpr":0.0103,"tpr":0.1108},{"fpr":0.0124,"tpr":0.1311},{"fpr":0.0141,"tpr":0.1485},{"fpr":0.0167,"tpr":0.1711},{"fpr":0.019,"tpr":0.1899},{"fpr":0.0218,"tpr":0.2155},{"fpr":0.0238,"tpr":0.2351},{"fpr":0.0259,"tpr":0.2457},{"fpr":0.028,"tpr":0.2638},{"fpr":0.0297,"tpr":0.2735},{"fpr":0.0327,"tpr":0.2856},{"fpr":0.0351,"tpr":0.3007},{"fpr":0.0377,"tpr":0.3157},{"fpr":0.0402,"tpr":0.3301},{"fpr":0.0434,"tpr":0.3444},{"fpr":0.046,"tpr":0.3564},{"fpr":0.0484,"tpr":0.3632},{"fpr":0.0507,"tpr":0.3753},{"fpr":0.0533,"tpr":0.3896},{"fpr":0.0571,"tpr":0.4032},{"fpr":0.0606,"tpr":0.4084},{"fpr":0.0629,"tpr":0.4228},{"fpr":0.0655,"tpr":0.4318},{"fpr":0.0678,"tpr":0.4378},{"fpr":0.0708,"tpr":0.4469},{"fpr":0.0747,"tpr":0.4544},{"fpr":0.0794,"tpr":0.4665},{"fpr":0.0862,"tpr":0.4755},{"fpr":0.0967,"tpr":0.4996},{"fpr":0.104,"tpr":0.5064},{"fpr":0.1126,"tpr":0.5185},{"fpr":0.1198,"tpr":0.5365},{"fpr":0.1239,"tpr":0.5471},{"fpr":0.1361,"tpr":0.5667},{"fpr":0.1417,"tpr":0.575},{"fpr":0.1457,"tpr":0.584},{"fpr":0.1524,"tpr":0.5916},{"fpr":0.1624,"tpr":0.6014},{"fpr":0.1708,"tpr":0.6074},{"fpr":0.1849,"tpr":0.6172},{"fpr":0.1917,"tpr":0.624},{"fpr":0.1973,"tpr":0.633},{"fpr":0.2069,"tpr":0.642},{"fpr":0.2159,"tpr":0.6488},{"fpr":0.2228,"tpr":0.6571},{"fpr":0.2318,"tpr":0.6639},{"fpr":0.2425,"tpr":0.6699},{"fpr":0.2491,"tpr":0.6767},{"fpr":0.2589,"tpr":0.6843},{"fpr":0.2724,"tpr":0.6903},{"fpr":0.2844,"tpr":0.6978},{"fpr":0.2883,"tpr":0.7038},{"fpr":0.3047,"tpr":0.7106},{"fpr":0.3148,"tpr":0.7167},{"fpr":0.3231,"tpr":0.7242},{"fpr":0.3319,"tpr":0.7302},{"fpr":0.3403,"tpr":0.7362},{"fpr":0.3469,"tpr":0.743},{"fpr":0.3537,"tpr":0.7506},{"fpr":0.3614,"tpr":0.7566},{"fpr":0.3717,"tpr":0.7649},{"fpr":0.3768,"tpr":0.7709},{"fpr":0.3893,"tpr":0.7777},{"fpr":0.397,"tpr":0.7845},{"fpr":0.4115,"tpr":0.792},{"fpr":0.4211,"tpr":0.8011},{"fpr":0.4295,"tpr":0.8071},{"fpr":0.4458,"tpr":0.8131},{"fpr":0.4524,"tpr":0.8199},{"fpr":0.4652,"tpr":0.8267},{"fpr":0.4714,"tpr":0.832},{"fpr":0.4813,"tpr":0.8387},{"fpr":0.4911,"tpr":0.8463},{"fpr":0.5074,"tpr":0.8531},{"fpr":0.5288,"tpr":0.8613},{"fpr":0.5427,"tpr":0.8681},{"fpr":0.5536,"tpr":0.8764},{"fpr":0.5624,"tpr":0.8824},{"fpr":0.575,"tpr":0.8892},{"fpr":0.5932,"tpr":0.896},{"fpr":0.603,"tpr":0.9013},{"fpr":0.6148,"tpr":0.9088},{"fpr":0.627,"tpr":0.9156},{"fpr":0.6454,"tpr":0.9216},{"fpr":0.6595,"tpr":0.9292},{"fpr":0.6865,"tpr":0.9367},{"fpr":0.7034,"tpr":0.9457},{"fpr":0.7344,"tpr":0.951},{"fpr":0.7492,"tpr":0.9578},{"fpr":0.7627,"tpr":0.9646},{"fpr":0.7929,"tpr":0.9699},{"fpr":0.8247,"tpr":0.9766},{"fpr":0.8562,"tpr":0.9827},{"fpr":0.9037,"tpr":0.9887},{"fpr":0.9452,"tpr":0.994},{"fpr":1.0,"tpr":1.0}],"one_rule":[{"fpr":0.0,"tpr":0.0},{"fpr":0.0,"tpr":0.0038},{"fpr":0.0002,"tpr":0.0038},{"fpr":0.0013,"tpr":0.006},{"fpr":0.0019,"tpr":0.0136},{"fpr":0.0049,"tpr":0.049},{"fpr":0.0432,"tpr":0.3482},{"fpr":0.1485,"tpr":0.5516},{"fpr":0.6899,"tpr":0.8214},{"fpr":0.8941,"tpr":0.954},{"fpr":1.0,"tpr":1.0}]},"cal":{"scorecard":{"rows":[{"n":601,"mean_p":0.0707,"rate":0.0466},{"n":599,"mean_p":0.0943,"rate":0.0618},{"n":600,"mean_p":0.1083,"rate":0.1},{"n":600,"mean_p":0.1238,"rate":0.0967},{"n":600,"mean_p":0.1396,"rate":0.1583},{"n":600,"mean_p":0.1578,"rate":0.1767},{"n":600,"mean_p":0.1865,"rate":0.2017},{"n":600,"mean_p":0.2499,"rate":0.22},{"n":600,"mean_p":0.4308,"rate":0.4533},{"n":600,"mean_p":0.7153,"rate":0.6967}],"hl_p":0.0029351669281472512,"hl_chi2":26.671034703013515,"brier":0.1343132238650218,"slope":1.0269809560640681,"intercept":-0.018403430590555263},"scorecard_recalibrated":{"rows":[{"n":601,"mean_p":0.0671,"rate":0.0466},{"n":599,"mean_p":0.0905,"rate":0.0618},{"n":600,"mean_p":0.1044,"rate":0.1},{"n":600,"mean_p":0.12,"rate":0.0967},{"n":600,"mean_p":0.1358,"rate":0.1583},{"n":600,"mean_p":0.1543,"rate":0.1767},{"n":600,"mean_p":0.1834,"rate":0.2017},{"n":600,"mean_p":0.2484,"rate":0.22},{"n":600,"mean_p":0.4352,"rate":0.4533},{"n":600,"mean_p":0.7261,"rate":0.6967}],"hl_p":0.00448112640305995,"hl_chi2":25.49564926163937,"brier":0.13429515774688774,"slope":0.9946458062542185,"intercept":-0.04563694131665086},"scorecard_bands":{"rows":[{"n":1189,"mean_p":0.0505,"rate":0.0547},{"n":1219,"mean_p":0.0958,"rate":0.0976},{"n":1414,"mean_p":0.1755,"rate":0.1704},{"n":631,"mean_p":0.2117,"rate":0.1933},{"n":566,"mean_p":0.3175,"rate":0.2933},{"n":679,"mean_p":0.5885,"rate":0.5758},{"n":302,"mean_p":0.73,"rate":0.7384}],"hl_p":0.7709961883355196,"hl_chi2":4.075888890692243,"brier":0.13420198566991878,"slope":0.9816726064211307,"intercept":-0.05727902373286958}},"psi":[["Validation vs development",0.0021656626572795217,0],["Test vs development",0.0021184003609648065,0],["Test vs development, LightGBM",0.0021960747564142495,0],["Stress segment: limit ≤ 50,000 NT$",0.9572545482227202,1]],"sub":[{"group":"Men","n":2384,"default_rate":0.2386744966442953,"gini_scorecard":0.557803308690032,"pd_gap_pp_scorecard":0.26801837951053176,"pd_gap_z_scorecard":0.34818581299443685,"gini_lightgbm":0.5521968365553604,"pd_gap_pp_lightgbm":0.020361965800166915,"pd_gap_z_lightgbm":0.026024990950041925},{"group":"Women","n":3616,"default_rate":0.20962389380530974,"gini_scorecard":0.5586291131130321,"pd_gap_pp_scorecard":0.9085516586548575,"pd_gap_z_scorecard":1.4806196611502214,"gini_lightgbm":0.5907142105389493,"pd_gap_pp_lightgbm":0.7169781410898884,"pd_gap_z_lightgbm":1.1611436569295501},{"group":"Age 21–30","n":2221,"default_rate":0.2215218370103557,"gini_scorecard":0.5778611632270167,"pd_gap_pp_scorecard":1.4396249246498765,"pd_gap_z_scorecard":1.8000871808736114,"gini_lightgbm":0.5922862973569007,"pd_gap_pp_lightgbm":1.0725892659761844,"pd_gap_z_lightgbm":1.3310483800422974},{"group":"Age 31–45","n":2883,"default_rate":0.20742282344779744,"gini_scorecard":0.5623639703460843,"pd_gap_pp_scorecard":1.0934554935985967,"pd_gap_z_scorecard":1.6020877709964867,"gini_lightgbm":0.5819317491565614,"pd_gap_pp_lightgbm":0.9068656111603207,"pd_gap_z_lightgbm":1.3159423685409404},{"group":"Age 46+","n":896,"default_rate":0.26450892857142855,"gini_scorecard":0.5083587842466852,"pd_gap_pp_scorecard":-2.7070988071908912,"pd_gap_z_scorecard":-2.1573406380047686,"gini_lightgbm":0.518180595839496,"pd_gap_pp_lightgbm":-2.6289937857808754,"pd_gap_z_lightgbm":-2.054913176613447}],"card":[["PAY_1","Repayment status, Sep",[["−2 (undocumented code)",46.44,1656,0.1413],["−1 paid duly",41.42,3424,0.1726],["0 (undocumented code)",48.43,8890,0.1305],["1 month late",23.76,2189,0.3239],["2+ months late",-9.82,1841,0.6996]]],["PAY_3","Repayment status, Jul",[["−2 (undocumented code)",36.06,2455,0.1833],["−1 paid duly",37.0,3560,0.157],["0 (undocumented code)",36.4,9454,0.1735],["1+ months late",27.99,2531,0.5267]]],["PAY_4","Repayment status, Jun",[["−2 (undocumented code)",35.44,2596,0.1953],["−1 paid duly",36.32,3437,0.1597],["0 (undocumented code)",35.76,9856,0.1818],["1+ months late",29.82,2111,0.5372]]],["PAY_5","Repayment status, May",[["−2 (undocumented code)",35.49,2689,0.1949],["−1 paid duly",36.34,3343,0.1624],["0 (undocumented code)",35.65,10179,0.1884],["2+ months late",29.16,1789,0.5573]]],["PAY_6","Repayment status, Apr",[["−2 (undocumented code)",35.63,2910,0.2027],["−1 paid duly",37.1,3444,0.1702],["0 (undocumented code)",36.32,9796,0.187],["2+ months late",25.55,1850,0.5265]]],["PAYR_1","Paid in Sep ÷ Aug bill",[["≤0%",28.13,1280,0.5297],["0% – 36%",34.94,10007,0.2189],["36% – 100%",36.8,3160,0.1608],[">100%",39.05,1677,0.1079],["no August bill",34.74,1876,0.226]]],["LIMIT_BAL","Credit limit, NT$",[["≤20,000",30.86,1480,0.3736],["20,000 – 30,000",31.13,955,0.3623],["30,000 – 70,000",33.64,3099,0.263],["70,000 – 140,000",34.43,3604,0.2356],["140,000 – 160,000",36.34,1075,0.1777],["160,000 – 200,000",36.65,1997,0.1698],["200,000 – 240,000",36.65,1539,0.1696],["240,000 – 360,000",37.1,2752,0.1584],[">360,000",38.43,1499,0.1281]]],["PAY_AMT2","Amount paid, Aug (NT$)",[["0 (nothing)",29.69,3225,0.3374],["0 – 1,600",33.65,4023,0.2458],["1,600 – 2,011",35.25,1753,0.2139],["2,011 – 3,414",35.44,2699,0.2104],["3,414 – 4,061",36.43,900,0.1922],["4,061 – 5,000",36.74,1038,0.1869],["5,000 – 10,525",38.73,2562,0.1553],["10,525 – 19,329",39.31,900,0.1467],[">19,329",46.32,900,0.0722]]],["PAY_AMT1","Amount paid, Sep (NT$)",[["0 (nothing)",33.23,3070,0.3544],["0 – 1,500",34.72,3366,0.2323],["1,500 – 2,000",34.76,2198,0.2293],["2,000 – 4,366",35.05,3966,0.2095],["4,366 – 5,029",35.93,900,0.1567],["5,029 – 8,135",36.03,1801,0.1516],["8,135 – 18,718",36.14,1799,0.1462],[">18,718",36.92,900,0.1111]]],["PAY_AMT3","Amount paid, Jul (NT$)",[["0 (nothing)",32.19,3550,0.3183],["0 – 1,000",34.22,2902,0.2426],["1,000 – 1,500",34.63,1785,0.2291],["1,500 – 2,500",35.2,2582,0.2111],["2,500 – 3,753",35.58,1781,0.1993],["3,753 – 4,706",36.03,902,0.1863],["4,706 – 7,031",36.7,1798,0.1685],["7,031 – 18,519",37.42,1800,0.1506],[">18,519",39.48,900,0.1078]]],["PAY_AMT4","Amount paid, Jun (NT$)",[["0 (nothing)",32.19,3811,0.3136],["0 – 1,500",34.57,5303,0.2306],["1,500 – 2,000",34.96,1456,0.2184],["2,000 – 2,900",35.62,1145,0.1991],["2,900 – 4,028",36.25,1785,0.1821],["4,028 – 9,501",37.05,2700,0.1619],["9,501 – 15,655",37.26,900,0.1567],[">15,655",38.6,900,0.1278]]],["PAY_AMT6","Amount paid, Apr (NT$)",[["0 (nothing)",32.61,4268,0.2943],["0 – 711",33.9,2036,0.251],["711 – 1,500",34.54,2769,0.2311],["1,500 – 2,000",35.0,1504,0.2174],["2,000 – 4,011",36.05,2923,0.1888],["4,011 – 9,978",36.68,2700,0.173],[">9,978",38.81,1800,0.1272]]],["PAY_AMT5","Amount paid, May (NT$)",[["0 (nothing)",33.47,3985,0.2974],["0 – 790",34.52,2318,0.239],["790 – 2,000",34.76,4212,0.2267],["2,000 – 2,952",35.36,1185,0.1983],["2,952 – 4,061",35.51,1800,0.1917],["4,061 – 9,780",35.88,2700,0.1759],[">9,780",37.16,1800,0.1294]]],["UTIL_1","Utilisation, Sep (bill ÷ limit)",[["≤21%",38.45,8100,0.1846],["21% – 31%",37.41,900,0.1944],["31% – 42%",36.86,900,0.2],["42% – 52%",34.26,900,0.2278],["52% – 62%",31.42,900,0.2611],["62% – 101%",31.27,5400,0.2631],[">101%",28.3,900,0.3011]]],["EDUCATION","Education",[["graduate school, other or undocumented",35.29,6794,0.1902],["university",34.71,8218,0.2349],["high school",34.47,2988,0.2544]]]],"scaling":{"pdo":20,"base_score":600,"base_odds":50,"factor":28.85390081777927,"offset":487.1228762045055,"intercept":-1.248483748161917},"bands":[{"score_min":559.5885820842815,"score_max":null,"pd":0.043333333333333335,"n":300},{"score_min":550.2985934409558,"score_max":559.5885820842815,"pd":0.05327413984461709,"n":901},{"score_min":541.4023125540091,"score_max":550.2985934409558,"pd":0.09583333333333334,"n":1200},{"score_min":530.6131642011056,"score_max":541.4023125540091,"pd":0.1754503002001334,"n":1499},{"score_min":521.3546934241349,"score_max":530.6131642011056,"pd":0.21166666666666667,"n":600},{"score_min":511.0083340030087,"score_max":521.3546934241349,"pd":0.24,"n":300},{"score_min":501.599182896802,"score_max":511.0083340030087,"pd":0.4,"n":300},{"score_min":482.6573517108327,"score_max":501.599182896802,"pd":0.5233333333333333,"n":300},{"score_min":461.5587947410787,"score_max":482.6573517108327,"pd":0.6433333333333333,"n":300},{"score_min":null,"score_max":461.5587947410787,"pd":0.73,"n":300}]}</script>
+<script src="../../assets/d3.v7.min.js"></script>
+<script src="../../assets/pano.js"></script>
+<script>
+PD.theme.init(document.getElementById("pd-theme"));
+const DATA = JSON.parse(document.getElementById("pd-data").textContent);
+/* credit-risk-validation — page script (runs after pano.js; DATA = results.json subset) */
+const R = DATA;
+const pct1 = d3.format(".1%"), pct0 = d3.format(".0%"), f3 = d3.format(".3f"), comma = d3.format(",");
+const pp = (v) => PD.sign1(v) + " pp";
+const MODELS = [["scorecard", "Scorecard", "water"], ["lightgbm", "LightGBM", "ink"]];
+const row = (m, r) => R.cut[m].find((d) => Math.abs(d[0] - r) < 1e-6);
+let RATE = 0.7;
+
+/* ---------- 01 · slider, histogram, readout ---------- */
+const slider = document.getElementById("rate");
+slider.addEventListener("input", () => PD.emit("rate", +slider.value / 100));
+PD.on("rate", (r) => {
+  RATE = Math.round(r * 100) / 100;
+  slider.value = Math.round(RATE * 100);
+  document.getElementById("rate-out").textContent = pct0(RATE);
+  const s = row("scorecard", RATE), l = row("lightgbm", RATE);
+  const ns = Math.round(s[2] * R.defaults), nl = Math.round(l[2] * R.defaults), diff = nl - ns;
+  document.getElementById("rate-text").innerHTML =
+    `Approve <b>${comma(Math.round(RATE * R.n))}</b> of ${comma(R.n)} clients: everyone with <b>${Math.ceil(s[3])}</b> scorecard points or more. ` +
+    (diff === 0 ? "Both models turn away the same number of defaults."
+      : `LightGBM turns away <b>${Math.abs(diff)}</b> ${diff > 0 ? "more" : "fewer"} of the ${comma(R.defaults)} defaults (${pp((l[2] - s[2]) * 100)}).`);
+  document.getElementById("rate-table").innerHTML =
+    "<thead><tr><th>Model</th><th class=r>Bad rate among approved</th><th class=r>Defaults turned away</th></tr></thead><tbody>" +
+    MODELS.map(([m, name]) => { const x = row(m, RATE); return `<tr><td>${name}</td><td class=r>${pct1(x[1])}</td><td class=r>${comma(Math.round(x[2] * R.defaults))} · ${pct1(x[2])}</td></tr>`; }).join("") +
+    "</tbody>";
+});
+
+const histChart = PD.chart(document.getElementById("hist"), (w) => (w < 560 ? 240 : 280), (svg, W, H) => {
+  const m = { l: 40, r: 10, t: 14, b: 28 };
+  const e = R.hist.edges, nb = e.length - 1;
+  const G = d3.sum(R.hist.good), B = d3.sum(R.hist.bad);
+  const good = R.hist.good.map((v) => v / G), bad = R.hist.bad.map((v) => v / B);
+  const top = d3.max(good), bot = d3.max(bad);
+  const x = d3.scaleLinear().domain([e[0], e[nb]]).range([m.l, W - m.r]);
+  const mid = m.t + (H - m.t - m.b) * (top / (top + bot));
+  const y = d3.scaleLinear().domain([0, top]).range([mid, m.t]);
+  const k = (mid - m.t) / top;
+  const shade = svg.append("rect").attr("class", "f-grid").attr("y", m.t - 6).attr("height", H - m.b - m.t + 6).attr("x", m.l);
+  [0.1, 0.2].filter((v) => v < top).forEach((v) => svg.append("line").attr("class", "gridln").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(v)).attr("y2", y(v)));
+  [0.1].filter((v) => v < bot).forEach((v) => svg.append("line").attr("class", "gridln").attr("x1", m.l).attr("x2", W - m.r).attr("y1", mid + v * k).attr("y2", mid + v * k));
+  svg.append("g").selectAll("text").data([...[0.1, 0.2].filter((v) => v < top).map((v) => [v, y(v)]), ...[0.1].filter((v) => v < bot).map((v) => [v, mid + v * k])])
+    .join("text").attr("x", m.l - 6).attr("y", (d) => d[1] + 3).attr("text-anchor", "end").text((d) => pct0(d[0]));
+  const bw = Math.max(1, x(e[1]) - x(e[0]) - 2);
+  const tip = (i) => `<div class="h">${e[i]}–${e[i + 1]} points</div><div class="c">paid: ${R.hist.good[i]} (${pct1(good[i])} of payers)<br>defaulted: ${R.hist.bad[i]} (${pct1(bad[i])} of defaults)</div>`;
+  const bars = svg.append("g");
+  bars.selectAll("rect.g").data(good).join("rect").attr("class", "f-muted").attr("x", (v, i) => x(e[i]) + 1).attr("width", bw)
+    .attr("y", (v) => y(v)).attr("height", (v) => mid - y(v)).attr("rx", 2);
+  bars.selectAll("rect.b").data(bad).join("rect").attr("class", "f-crit").attr("x", (v, i) => x(e[i]) + 1).attr("width", bw)
+    .attr("y", mid + 1).attr("height", (v) => v * k).attr("rx", 2);
+  svg.append("line").attr("class", "s-line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", mid + 0.5).attr("y2", mid + 0.5);
+  svg.append("g").selectAll("rect").data(d3.range(nb)).join("rect").attr("x", (i) => x(e[i])).attr("width", x(e[1]) - x(e[0]))
+    .attr("y", m.t).attr("height", H - m.b - m.t).attr("fill", "transparent")
+    .on("mousemove", (ev, i) => PD.tip.show(ev, tip(i))).on("mouseleave", () => PD.tip.hide());
+  PD.axis(svg.append("g").attr("transform", `translate(0,${H - m.b})`), d3.axisBottom(x).ticks(W < 560 ? 5 : 9).tickSize(3));
+  svg.append("text").attr("class", "t-lab").attr("x", W - m.r).attr("y", m.t + 4).attr("text-anchor", "end").text("paid ↑");
+  svg.append("text").attr("class", "t-lab").attr("x", W - m.r).attr("y", H - m.b - 6).attr("text-anchor", "end").text("defaulted ↓");
+  const cutLine = svg.append("line").attr("class", "s-ink").attr("stroke-width", 1.5).attr("y1", m.t - 6).attr("y2", H - m.b);
+  const lab1 = svg.append("text").attr("class", "t-ink").attr("y", m.t + 4).attr("text-anchor", "end");
+  const lab2 = svg.append("text").attr("class", "t-ink").attr("y", m.t + 4);
+  const move = () => {
+    const c = row("scorecard", RATE)[3], cx = x(c);
+    shade.attr("width", Math.max(0, cx - m.l));
+    cutLine.attr("x1", cx).attr("x2", cx);
+    lab1.attr("x", cx - 6).text(W < 560 ? "turned away" : "← turned away");
+    lab2.attr("x", cx + 6).text(W < 560 ? "approved" : "approved →");
+  };
+  svg.node().__move = move;
+  move();
+});
+PD.on("rate", () => histChart.svg.node().__move && histChart.svg.node().__move());
+
+/* ---------- 01 · curve + difference ---------- */
+const rates = R.cut.scorecard.map((d) => d[0]);
+const curve = PD.chart(document.getElementById("curve"), 230, (svg, W, H) => {
+  const m = { l: 40, r: 10, t: 10, b: 28 };
+  const x = d3.scaleLinear().domain([rates[0], rates[rates.length - 1]]).range([m.l, W - m.r]);
+  const y = d3.scaleLinear().domain([0, 1]).range([H - m.b, m.t]);
+  [0.25, 0.5, 0.75, 1].forEach((v) => svg.append("line").attr("class", "gridln").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(v)).attr("y2", y(v)));
+  PD.axis(svg.append("g").attr("transform", `translate(${m.l},0)`), d3.axisLeft(y).ticks(4).tickSize(0).tickFormat(pct0)).selectAll("text").attr("dx", -4);
+  PD.axis(svg.append("g").attr("transform", `translate(0,${H - m.b})`), d3.axisBottom(x).ticks(6).tickSize(3).tickFormat(pct0));
+  MODELS.forEach(([mm, , c]) => svg.append("path").attr("fill", "none").attr("class", "s-" + c).attr("stroke-width", 2)
+    .attr("d", d3.line().x((d) => x(d[0])).y((d) => y(d[2]))(R.cut[mm])));
+  const cur = svg.append("line").attr("class", "s-muted").attr("y1", m.t).attr("y2", H - m.b);
+  const dots = MODELS.map(([, , c]) => svg.append("circle").attr("r", 4).attr("class", "f-" + c).attr("stroke", PD.css("--surface")).attr("stroke-width", 2));
+  const place = (r) => { cur.attr("x1", x(r)).attr("x2", x(r)); MODELS.forEach(([mm], i) => dots[i].attr("cx", x(r)).attr("cy", y(row(mm, r)[2]))); };
+  svg.node().__move = () => place(RATE);
+  place(RATE);
+  svg.append("rect").attr("x", m.l).attr("y", m.t).attr("width", W - m.l - m.r).attr("height", H - m.t - m.b).attr("fill", "transparent")
+    .on("mousemove", (ev) => {
+      const r = Math.round(PD.clamp(x.invert(d3.pointer(ev)[0]), rates[0], rates[rates.length - 1]) * 100) / 100;
+      const s = row("scorecard", r), l = row("lightgbm", r);
+      PD.tip.show(ev, `<div class="h">Approve ${pct0(r)}</div><div class="c">scorecard ${pct1(s[2])} · LightGBM ${pct1(l[2])}<br>difference ${pp((l[2] - s[2]) * 100)}</div>`);
+    })
+    .on("mouseleave", () => PD.tip.hide())
+    .on("click", (ev) => PD.emit("rate", Math.round(x.invert(d3.pointer(ev)[0]) * 100) / 100));
+});
+
+const diff = PD.chart(document.getElementById("diff"), 230, (svg, W, H) => {
+  const m = { l: 40, r: 10, t: 10, b: 28 };
+  const vals = rates.map((r) => (row("lightgbm", r)[2] - row("scorecard", r)[2]) * 100);
+  const lim = Math.ceil(d3.max(vals.map(Math.abs)));
+  const x = d3.scaleBand().domain(rates).range([m.l, W - m.r]).padding(0.15);
+  const y = d3.scaleLinear().domain([-lim, lim]).range([H - m.b, m.t]);
+  d3.range(-lim, lim + 1).forEach((v) => svg.append("line").attr("class", "gridln").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(v)).attr("y2", y(v)));
+  PD.axis(svg.append("g").attr("transform", `translate(${m.l},0)`), d3.axisLeft(y).ticks(2 * lim).tickSize(0).tickFormat((v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v))).selectAll("text").attr("dx", -4);
+  PD.axis(svg.append("g").attr("transform", `translate(0,${H - m.b})`), d3.axisBottom(x).tickValues(rates.filter((r) => Math.round(r * 100) % 10 === 0)).tickSize(3).tickFormat(pct0));
+  const bars = svg.append("g").selectAll("rect").data(rates).join("rect").attr("x", (r) => x(r)).attr("width", x.bandwidth())
+    .attr("y", (r, i) => (vals[i] > 0 ? y(vals[i]) : y(0))).attr("height", (r, i) => Math.max(1, Math.abs(y(vals[i]) - y(0)))).attr("rx", 1.5)
+    .style("cursor", "pointer")
+    .on("mousemove", (ev, r) => { const i = rates.indexOf(r), n = Math.round(vals[i] / 100 * R.defaults);
+      PD.tip.show(ev, `<div class="h">Approve ${pct0(r)}</div><div class="c">${pp(vals[i])} · ${n >= 0 ? n + " more" : -n + " fewer"} defaults turned away by LightGBM</div>`); })
+    .on("mouseleave", () => PD.tip.hide()).on("click", (ev, r) => PD.emit("rate", r));
+  svg.append("line").attr("class", "s-ink").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(0)).attr("y2", y(0));
+  svg.node().__move = () => bars.attr("class", (r) => (Math.abs(r - RATE) < 1e-6 ? "f-crit" : "f-ink"));
+  svg.node().__move();
+});
+PD.on("rate", () => [curve, diff].forEach((c) => c.svg.node().__move && c.svg.node().__move()));
+
+/* ---------- 02 · Gini intervals + ROC ---------- */
+const GROWS = [["one_rule", "One-line rule", "muted"], ["scorecard", "Scorecard", "water"], ["lightgbm", "LightGBM", "ink"]];
+PD.chart(document.getElementById("gini"), 200, (svg, W, H) => {
+  const m = { l: 104, r: 16, t: 14, b: 28 };
+  const x = d3.scaleLinear().domain([0.35, 0.65]).range([m.l, W - m.r]);
+  const y = d3.scaleBand().domain(GROWS.map((d) => d[0])).range([m.t, H - m.b]).padding(0.4);
+  x.ticks(6).forEach((v) => svg.append("line").attr("class", "gridln").attr("x1", x(v)).attr("x2", x(v)).attr("y1", m.t).attr("y2", H - m.b));
+  PD.axis(svg.append("g").attr("transform", `translate(0,${H - m.b})`), d3.axisBottom(x).ticks(6).tickSize(3).tickFormat(d3.format(".2f")));
+  GROWS.forEach(([k, name, c]) => {
+    const [gv, lo, hi] = R.gini[k], cy = y(k) + y.bandwidth() / 2;
+    const gr = svg.append("g").on("mousemove", (ev) => PD.tip.show(ev, `<div class="h">${name}</div><div class="c">Gini ${f3(gv)} · 95% CI ${f3(lo)}–${f3(hi)}</div>`)).on("mouseleave", () => PD.tip.hide());
+    gr.append("rect").attr("x", m.l).attr("width", W - m.l - m.r).attr("y", y(k)).attr("height", y.bandwidth()).attr("fill", "transparent");
+    gr.append("line").attr("class", "s-" + c).attr("stroke-width", 2).attr("x1", x(lo)).attr("x2", x(hi)).attr("y1", cy).attr("y2", cy);
+    gr.append("circle").attr("class", "f-" + c).attr("cx", x(gv)).attr("cy", cy).attr("r", 5.5).attr("stroke", PD.css("--surface")).attr("stroke-width", 2);
+    svg.append("text").attr("class", "t-lab").attr("x", m.l - 10).attr("y", cy + 4).attr("text-anchor", "end").text(name);
+    svg.append("text").attr("class", "t-ink").attr("x", x(hi) + 6).attr("y", cy + 4).text(f3(gv));
+  });
+});
+
+PD.chart(document.getElementById("roc"), (w) => Math.min(300, Math.max(220, w * 0.62)), (svg, W, H) => {
+  const m = { l: 40, r: 12, t: 10, b: 30 };
+  const side = Math.min(W - m.l - m.r, H - m.t - m.b);
+  const x = d3.scaleLinear().domain([0, 1]).range([m.l, m.l + side]), y = d3.scaleLinear().domain([0, 1]).range([m.t + side, m.t]);
+  [0.25, 0.5, 0.75, 1].forEach((v) => { svg.append("line").attr("class", "gridln").attr("x1", x(0)).attr("x2", x(1)).attr("y1", y(v)).attr("y2", y(v));
+    svg.append("line").attr("class", "gridln").attr("x1", x(v)).attr("x2", x(v)).attr("y1", y(0)).attr("y2", y(1)); });
+  PD.axis(svg.append("g").attr("transform", `translate(0,${y(0)})`), d3.axisBottom(x).ticks(4).tickSize(3));
+  PD.axis(svg.append("g").attr("transform", `translate(${m.l},0)`), d3.axisLeft(y).ticks(4).tickSize(0)).selectAll("text").attr("dx", -4);
+  svg.append("text").attr("x", x(1)).attr("y", y(0) + 26).attr("text-anchor", "end").text("payers wrongly flagged →");
+  svg.append("line").attr("class", "s-line").attr("x1", x(0)).attr("y1", y(0)).attr("x2", x(1)).attr("y2", y(1));
+  GROWS.forEach(([k, , c]) => svg.append("path").attr("fill", "none").attr("class", "s-" + c).attr("stroke-width", k === "one_rule" ? 1.5 : 2)
+    .attr("d", d3.line().x((d) => x(d.fpr)).y((d) => y(d.tpr))(R.roc[k])));
+  svg.append("text").attr("class", "t-lab").attr("x", x(0) + 6).attr("y", y(1) + 12).text("defaults caught ↑");
+  const at = (k, f) => { const c = R.roc[k], i = d3.bisector((d) => d.fpr).left(c, f); if (i <= 0) return c[0].tpr; if (i >= c.length) return 1;
+    const a = c[i - 1], b = c[i]; return a.tpr + (b.tpr - a.tpr) * ((f - a.fpr) / Math.max(1e-9, b.fpr - a.fpr)); };
+  const cross = svg.append("line").attr("class", "s-muted").attr("y1", y(0)).attr("y2", y(1)).style("opacity", 0);
+  svg.append("rect").attr("x", x(0)).attr("y", y(1)).attr("width", side).attr("height", side).attr("fill", "transparent")
+    .on("mousemove", (ev) => { const f = PD.clamp(x.invert(d3.pointer(ev)[0]), 0, 1); cross.attr("x1", x(f)).attr("x2", x(f)).style("opacity", 1);
+      PD.tip.show(ev, `<div class="h">${pct0(f)} of payers flagged</div><div class="c">${GROWS.map(([k, n]) => `${n}: ${pct0(at(k, f))} of defaults caught`).join("<br>")}</div>`); })
+    .on("mouseleave", () => { cross.style("opacity", 0); PD.tip.hide(); });
+});
+
+/* ---------- 03 · calibration ---------- */
+let CAL = "scorecard";
+const cal = PD.chart(document.getElementById("cal"), 240, (svg, W, H) => {
+  const m = { l: 40, r: 10, t: 16, b: 30 };
+  const g = svg.append("g"), y = d3.scaleLinear().domain([-4, 4]).range([H - m.b, m.t]);
+  [-4, -2, 0, 2, 4].forEach((v) => svg.append("line").attr("class", "gridln").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(v)).attr("y2", y(v)));
+  PD.axis(svg.append("g").attr("transform", `translate(${m.l},0)`), d3.axisLeft(y).tickValues([-4, -2, 0, 2, 4]).tickSize(0).tickFormat((v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v))).selectAll("text").attr("dx", -4);
+  svg.append("text").attr("class", "t-lab").attr("x", m.l + 4).attr("y", m.t + 2).text("PD too high ↑");
+  svg.append("text").attr("class", "t-lab").attr("x", m.l + 4).attr("y", H - m.b - 4).text("PD too low ↓");
+  const zero = svg.append("line").attr("class", "s-ink").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(0)).attr("y2", y(0));
+  const xg = svg.append("g").attr("transform", `translate(0,${H - m.b})`);
+  svg.node().__draw = () => {
+    const c = R.cal[CAL], rows = c.rows.map((d, i) => ({ ...d, i, gap: (d.mean_p - d.rate) * 100, se: Math.sqrt(d.mean_p * (1 - d.mean_p) / d.n) * 100 }));
+    const x = d3.scaleBand().domain(rows.map((d) => d.i)).range([m.l, W - m.r]).padding(0.25);
+    const yy = (v) => y(PD.clamp(v, -4, 4));
+    g.selectAll("rect").data(rows, (d) => d.i).join(
+      (en) => en.append("rect").attr("y", y(0)).attr("height", 0),
+      (up) => up, (ex) => ex.remove())
+      .attr("x", (d) => x(d.i)).attr("width", x.bandwidth()).attr("rx", 2)
+      .attr("class", (d) => (Math.abs(d.gap) > 2 * d.se ? "f-crit" : "f-ink"))
+      .on("mousemove", (ev, d) => PD.tip.show(ev, `<div class="h">Group ${d.i + 1} of ${rows.length} · ${comma(d.n)} clients</div><div class="c">predicted ${pct1(d.mean_p)} · observed ${pct1(d.rate)}<br>${pp(d.gap)} (± ${(2 * d.se).toFixed(1)} pp = 2 SE)</div>`))
+      .on("mouseleave", () => PD.tip.hide())
+      .transition().duration(PD.reduced() ? 0 : 350)
+      .attr("y", (d) => (d.gap > 0 ? yy(d.gap) : y(0))).attr("height", (d) => Math.max(1, Math.abs(yy(d.gap) - y(0))));
+    zero.raise();
+    xg.selectAll("*").remove();
+    PD.axis(xg, d3.axisBottom(x).tickSize(0).tickFormat((i) => pct0(rows[i].mean_p))).selectAll("text").attr("dy", 10);
+    document.getElementById("cal-stat").textContent = `HL χ² ${c.hl_chi2.toFixed(1)} · p ${c.hl_p < 0.001 ? "< 0.001" : c.hl_p.toFixed(3)} · Brier ${c.brier.toFixed(4)}`;
+  };
+  svg.node().__draw();
+});
+document.getElementById("cal-seg").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  CAL = b.dataset.k;
+  document.querySelectorAll("#cal-seg button").forEach((x) => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+  cal.svg.node().__draw();
+});
+
+/* ---------- 04 · PSI + sub-groups ---------- */
+PD.chart(document.getElementById("psi"), 210, (svg, W, H) => {
+  const m = { l: 8, r: 46, t: 8, b: 28 };
+  const x = d3.scaleLinear().domain([0, 1]).range([m.l, W - m.r]);
+  const y = d3.scaleBand().domain(R.psi.map((d) => d[0])).range([m.t, H - m.b]).paddingInner(0.55).paddingOuter(0.1);
+  PD.axis(svg.append("g").attr("transform", `translate(0,${H - m.b})`), d3.axisBottom(x).ticks(5).tickSize(3));
+  const TH = [[0.1, "warn"], [0.25, "act"]];
+  TH.forEach(([v, t]) => svg.append("text").attr("class", "t-crit").attr("x", x(v) + 4).attr("y", H - m.b - 4).text(t));
+  R.psi.forEach(([name, v, crit]) => {
+    const yy = y(name), bh = Math.min(12, y.bandwidth() * 0.6);
+    TH.forEach(([tv]) => svg.append("line").attr("class", "thr").attr("x1", x(tv)).attr("x2", x(tv)).attr("y1", yy - 1).attr("y2", yy + bh + 5));
+    svg.append("text").attr("class", "t-lab").attr("x", m.l).attr("y", yy - 3).text(name);
+    svg.append("rect").attr("class", crit ? "f-crit" : "f-ink").attr("x", x(0)).attr("y", yy + 2).attr("height", bh).attr("width", Math.max(2, x(v) - x(0))).attr("rx", 2)
+      .on("mousemove", (ev) => PD.tip.show(ev, `<div class="h">${name}</div><div class="c">PSI ${v.toFixed(4)}</div>`)).on("mouseleave", () => PD.tip.hide());
+    svg.append("text").attr("class", crit ? "t-crit" : "t-ink").attr("x", Math.max(x(0) + 2, x(v)) + 6).attr("y", yy + 2 + bh - 2).text(v < 0.01 ? v.toFixed(3) : v.toFixed(2));
+  });
+});
+
+PD.chart(document.getElementById("sub"), 230, (svg, W, H) => {
+  const m = { l: 82, r: 96, t: 10, b: 28 };
+  const x = d3.scaleLinear().domain([-4, 4]).range([m.l, W - m.r]);
+  const y = d3.scaleBand().domain(R.sub.map((d) => d.group)).range([m.t, H - m.b]).padding(0.3);
+  [-4, -2, 2, 4].forEach((v) => svg.append("line").attr("class", "gridln").attr("x1", x(v)).attr("x2", x(v)).attr("y1", m.t).attr("y2", H - m.b));
+  svg.append("line").attr("class", "s-ink").attr("x1", x(0)).attr("x2", x(0)).attr("y1", m.t).attr("y2", H - m.b);
+  PD.axis(svg.append("g").attr("transform", `translate(0,${H - m.b})`), d3.axisBottom(x).tickValues([-4, -2, 0, 2, 4]).tickSize(3).tickFormat((v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v)));
+  svg.append("text").attr("class", "t-lab").attr("x", W - m.r + 8).attr("y", m.t + 2).text("Gini");
+  R.sub.forEach((d) => {
+    const cy = y(d.group) + y.bandwidth() / 2, flag = Math.abs(d.pd_gap_z_scorecard) > 1.96;
+    svg.append("text").attr("class", flag ? "t-crit" : "t-lab").attr("x", m.l - 10).attr("y", cy + 4).attr("text-anchor", "end").text(d.group);
+    svg.append("line").attr("class", "s-line").attr("x1", x(d.pd_gap_pp_scorecard)).attr("x2", x(d.pd_gap_pp_lightgbm)).attr("y1", cy).attr("y2", cy);
+    MODELS.forEach(([k, name, c]) => svg.append("circle").attr("class", "f-" + c).attr("cx", x(d["pd_gap_pp_" + k])).attr("cy", cy).attr("r", 5.5)
+      .attr("stroke", PD.css("--surface")).attr("stroke-width", 2)
+      .on("mousemove", (ev) => PD.tip.show(ev, `<div class="h">${d.group} · ${comma(d.n)} clients · ${name}</div><div class="c">observed default rate ${pct1(d.default_rate)}<br>PD minus observed ${pp(d["pd_gap_pp_" + k])} (z ${PD.sign1(d["pd_gap_z_" + k])})<br>Gini ${f3(d["gini_" + k])}</div>`))
+      .on("mouseleave", () => PD.tip.hide()));
+    const gt = svg.append("text").attr("x", W - m.r + 8).attr("y", cy + 4);
+    gt.append("tspan").attr("class", "t-water").text(d3.format(".2f")(d.gini_scorecard));
+    gt.append("tspan").attr("class", "t-ink").text(" · " + d3.format(".2f")(d.gini_lightgbm));
+  });
+});
+
+/* ---------- 05 · scorecard calculator ---------- */
+const S = R.scaling, calc = document.getElementById("calc");
+R.card.forEach(([f, name, bins]) => {
+  const common = bins.reduce((a, b, i) => (b[2] > bins[a][2] ? i : a), 0);
+  const lab = document.createElement("label");
+  lab.innerHTML = `<span>${PD.esc(name)}</span><select data-f="${f}">${bins.map((b, i) =>
+    `<option value="${i}"${i === common ? " selected" : ""}>${PD.esc(b[0])} · ${b[1].toFixed(0)} pts</option>`).join("")}</select>`;
+  calc.appendChild(lab);
+});
+const scoreNow = () => {
+  let s = 0;
+  calc.querySelectorAll("select").forEach((el) => { s += R.card.find((c) => c[0] === el.dataset.f)[2][+el.value][1]; });
+  const pdRaw = 1 / (1 + Math.exp((s - S.offset) / S.factor));
+  const band = R.bands.find((b) => (b.score_min === null || s >= b.score_min) && (b.score_max === null || s < b.score_max));
+  const c = row("scorecard", RATE)[3];
+  document.getElementById("calc-out").innerHTML =
+    `Score <b>${s.toFixed(0)}</b> · PD as built <b>${pct1(pdRaw)}</b> · PD after the band map <b>${pct1(band.pd)}</b><br>` +
+    `At ${pct0(RATE)} approval the cut-off is ${Math.ceil(c)} points: <b class="${s >= c ? "" : "crit"}">${s >= c ? "approved" : "turned away"}</b>.`;
+};
+calc.addEventListener("change", scoreNow);
+PD.on("rate", scoreNow);
+
+PD.emit("rate", RATE);
+
+</script>
+
+</body>
+</html>
