@@ -269,6 +269,20 @@ footer{max-width:880px;margin:0 auto;padding:22px clamp(16px,4vw,24px) 40px;disp
 <section class="sec" id="analyses" data-title="Analyses">
   <h2 class="sec-h"><b>Analyses</b><span>interactive · open data</span></h2>
   <div class="card analysis">
+    <a class="map" href="projects/ecommerce-ab-testing/" aria-label="Open the interactive dashboard"><img src="projects/ecommerce-ab-testing/thumb.jpg" alt="Sixty A/A test splits drawn day by day; the red ones crossed the p &lt; 0.05 line although nothing had changed" loading="lazy" width="720" height="378"></a>
+    <div>
+      <div class="k">E-commerce · experiment design</div>
+      <h3><a href="projects/ecommerce-ab-testing/">What can a 4-week A/B test detect at a real online retailer?</a></h3>
+      <p>Two years of orders from a UK online retailer (UCI, 1,067,371 lines). There is no experiment in the data, so I split real customers at random and injected lifts on purpose to measure what a 4-week test can see. Even with CUPED and capping, revenue needs a +29.7% lift for 80% power, and checking p &lt; 0.05 every day made 18.9% of A/A tests “win”. SQL layer in dbt. <a href="https://github.com/SETOsfk/ecommerce-ab-testing">Code</a></p>
+      <div class="stats">
+        <div class="stat"><b>+29.7%</b><span>revenue lift needed for 80% power; a plain t-test has 51% power even at +50%</span></div>
+        <div class="stat"><b>18.9%</b><span>A/A tests that “won” with daily peeking; the chosen design held 5.0% with O'Brien–Fleming looks</span></div>
+        <div class="stat"><b>+19.5%</b><span>lift needed on purchase rate, the metric to decide on</span></div>
+      </div>
+      <a class="more" href="projects/ecommerce-ab-testing/">Open the interactive dashboard →</a>
+    </div>
+  </div>
+  <div class="card analysis">
     <a class="map" href="projects/credit-risk-validation/" aria-label="Open the interactive dashboard"><img src="projects/credit-risk-validation/thumb.jpg" alt="Share of defaults turned away at each approval rate: the scorecard and LightGBM lines almost overlap" loading="lazy" width="720" height="378"></a>
     <div>
       <div class="k">Credit risk · Taiwan 2005</div>
@@ -357,7 +371,7 @@ footer{max-width:880px;margin:0 auto;padding:22px clamp(16px,4vw,24px) 40px;disp
 </section>
 </main>
 <footer>
-  <span>Last updated October 2026</span>
+  <span>Last updated December 2026</span>
   <span>Room modelled and lit in code (Blender + three.js) · the music is an original loop synthesised in your browser · no cookies, no tracking</span>
 </footer>
 

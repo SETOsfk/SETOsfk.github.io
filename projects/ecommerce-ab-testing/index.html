@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What can a 4-week A/B test detect at a real online retailer? — Sertan Şafak</title>
+<meta name="description" content="Measured on real orders with A/A splits and injected lifts: a 4-week revenue test needs a +29.7% lift for 80% power even with CUPED and capping; daily peeking made 18.9% of A/A tests &#x27;win&#x27;.">
+<meta name="author" content="Sertan Şafak">
+<meta property="og:type" content="article">
+<meta property="og:title" content="What can a 4-week A/B test detect at a real online retailer?">
+<meta property="og:description" content="Measured on real orders with A/A splits and injected lifts: a 4-week revenue test needs a +29.7% lift for 80% power even with CUPED and capping; daily peeking made 18.9% of A/A tests &#x27;win&#x27;.">
+<link rel="canonical" href="https://setosfk.github.io/projects/ecommerce-ab-testing/">
+<meta property="og:url" content="https://setosfk.github.io/projects/ecommerce-ab-testing/">
+<meta property="og:image" content="https://setosfk.github.io/projects/ecommerce-ab-testing/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%2316171a' stroke-width='3'/%3E%3Cpath d='M4 18c4-2 8 2 12 0s8-2 12 0v2a13 13 0 0 1-24 0z' fill='%231f6d97'/%3E%3C/svg%3E">
+<script>try{var t=localStorage.getItem("pd-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<link rel="stylesheet" href="../../assets/pano.css">
+<style>
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:10px}
+@media(max-width:860px){.duo{grid-template-columns:1fr}}
+.pd-table .r{font-family:var(--f-mono);text-align:right}
+.pd-table.plain td:first-child{font:inherit;color:var(--ink);white-space:normal}
+.pd-legend .li{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;margin-right:10px}
+.ro{padding:14px 16px}.ro h3{margin:0 0 4px;font-size:1rem}
+.ro-list{margin:10px 0 0;padding-left:18px;font-size:.9rem;line-height:1.5}.ro-list li{margin:4px 0}
+.facts{margin:6px 0 14px;padding-left:18px;line-height:1.55}.facts li{margin:4px 0}
+</style>
+</head>
+<body>
+<header class="pd-top"><div class="in">
+  <a class="pd-brand" href="https://setosfk.github.io/" title="Portfolio"><b>Sertan Şafak</b></a>
+  <span class="pd-crumb">/ <a href="https://setosfk.github.io/#analyses">Analyses</a></span>
+  <span class="sp"></span>
+  <button class="pd-iconbtn" id="pd-theme" type="button" aria-label="Toggle theme"></button>
+</div></header>
+<main class="pd-wrap">
+<section class="pd-head">
+  <div class="pd-kicker"><span><i class=dot></i>E-commerce · experiment design</span><span>1,067,371 order lines</span><span>UK online retailer, 2009–2011</span></div>
+  <h1 class="pd-title">What can a 4-week A/B test detect at a real online retailer?</h1>
+  <p class="pd-answer">Less than you would hope. With about <b>3,009</b> customers per test, revenue needs a <b>+29.7%</b> lift for 80% power even after CUPED and capping; purchase rate needs <b>+19.5%</b>. Checking p&nbsp;&lt;&nbsp;0.05 every day declared a winner in <b>18.9%</b> of A/A tests where nothing changed; O'Brien–Fleming boundaries at weekly looks kept the chosen design at <b>5.0%</b>. There is no real experiment in this data: every number comes from splits of real customers or from lifts injected on purpose.</p>
+</section>
+<section class="pd-kpis" aria-label="Key numbers"><div class="pd-kpi"><div class="lab">Revenue lift a 4-week test can see</div><div class="val">+29.7%</div><div class="ctx">80% power · CUPED + capping · plain t-test: 51% power even at +50%</div></div><div class="pd-kpi"><div class="lab">Same, on purchase rate</div><div class="val">+19.5%</div><div class="ctx">relative lift · 80% power · 3,009 customers per test</div></div><div class="pd-kpi is-crit"><div class="lab">A/A tests “won” by daily peeking</div><div class="val">18.9%</div><div class="ctx">nothing changed · 5% expected · O'Brien–Fleming weekly: 5.0%</div></div><div class="pd-kpi"><div class="lab">Reported lift when significant</div><div class="val">+27.7%</div><div class="ctx">true lift +10% · 1,578 of 9,000 tests significant</div></div></section>
+
+<section class="pd-chapter">
+  <div class="num">01 · Peeking</div>
+  <h2>Look every day and noise starts winning</h2>
+  <p>Each line is a real split of the 2,670 customers who were eligible for a test starting on 2011-06-06: half “treatment”, half “control”, and nothing was changed for either. Play the 28 days. A line turns red the first time a daily z-test would have called it significant at p&nbsp;&lt;&nbsp;0.05. Across all 18,000 such splits of 2011, <b>18.9%</b> crossed at least once, <b>9.3%</b> when checked weekly and <b>4.2%</b> when checked once at the end. Switch to O'Brien–Fleming: the test is checked only at days 7, 14, 21 and 28, against boundaries that are strict early and close to 1.96 at the end, and the false-winner rate of the chosen design stays at <b>5.0%</b>.</p>
+  <div class="pd-card pd-stagecard">
+    <div class="pd-chart-head"><span class="t">z-statistic of 60 A/A splits, day by day</span><span class="t" id="peek-stat" style="text-transform:none;letter-spacing:0"></span></div>
+    <div class="pd-chart" id="peek"></div>
+    <div class="pd-controls" id="player">
+      <button class="pd-btn primary" data-act="play" data-label="Play 28 days" type="button"></button>
+      <button class="pd-btn" data-act="prev" type="button" aria-label="Previous day">◀</button>
+      <button class="pd-btn" data-act="next" type="button" aria-label="Next day">▶</button>
+      <span class="pd-seg" role="group" aria-label="Stopping rule" id="peek-seg"><button type="button" data-mode="daily" aria-pressed="true">p &lt; 0.05 every day</button><button type="button" data-mode="obf" aria-pressed="false">O'Brien–Fleming, weekly</button></span>
+    </div>
+    <p class="pd-note">60 of the 18,000 splits, plain 28-day revenue. The rates in the text are pooled over all 45 weekly test starts of 2011.</p>
+  </div>
+</section>
+
+<section class="pd-chapter">
+  <div class="num">02 · Power</div>
+  <h2>How big must a lift be before a 4-week test sees it?</h2>
+  <p>For power I multiplied the revenue of the treated half by 1.05 to 1.50: 9,000 simulated tests per size, again on real customers. The standard deviation of 28-day revenue per customer is <b>5.6</b> times its mean, because a few wholesale buyers decide the variance. CUPED (subtracting what the 182 days before the test predict) helps; capping the top and bottom 1% helps more. The textbook formula promised 80% power at <b>+21.1%</b> for the chosen design; the simulation needed <b>+29.7%</b>.</p>
+  <div class="pd-card pd-stagecard">
+    <div class="pd-calc">
+      <label for="lift"><span>True lift</span><b id="lift-out"></b></label>
+      <input type="range" id="lift" min="0" max="5" step="1" value="3" aria-describedby="lift-text">
+      <div class="out" id="lift-text"></div>
+    </div>
+    <div class="pd-chart-head"><span class="t">Share of simulated tests that detect the lift (power)</span></div>
+    <div class="pd-chart" id="power"></div>
+    <div class="pd-legend"><span class="li"><svg viewBox="0 0 22 22"><path d="M2 11H20" class="s-water" stroke-width="3"/></svg>revenue · CUPED + capping (chosen)</span><span class="li"><svg viewBox="0 0 22 22"><path d="M2 11H20" class="s-muted" stroke-width="2" stroke-dasharray="4 3"/></svg>revenue · CUPED</span><span class="li"><svg viewBox="0 0 22 22"><path d="M2 11H20" class="s-muted" stroke-width="1.5"/></svg>revenue · plain t-test</span><span class="li"><svg viewBox="0 0 22 22"><path d="M2 11H20" class="s-ink" stroke-width="2" stroke-dasharray="2 3"/></svg>purchase rate (relative lift)</span></div>
+  </div>
+  <div class="duo">
+    <div><div class="pd-chart-head"><span class="t">What the significant tests reported</span></div><div class="pd-chart" id="exag"></div>
+      <p class="pd-note">Bars: average uncapped CUPED estimate among the tests that came out significant. Black ticks: the lift really injected. With a true +10% lift, the significant ones reported +27.7% on average; with +30%, those that stopped at day 14 reported +53.9%.</p></div>
+    <div><div class="pd-chart-head"><span class="t">Why capping decides and does not report</span></div>
+      <table class="pd-table plain"><thead><tr><th>Estimator, true lift +30%</th><th class=r>Share of the lift it sees</th></tr></thead><tbody>
+        <tr><td>Capped at 1st/99th percentile</td><td class=r>83%</td></tr>
+        <tr><td>Uncapped, CUPED</td><td class=r>102%</td></tr></tbody></table>
+      <p class="pd-note">The capped metric has far less variance, so it makes the call; part of a real lift sits in the capped top 1%, so the size is reported from the uncapped CUPED estimate with its interval.</p></div>
+  </div>
+</section>
+
+<section class="pd-chapter">
+  <div class="num">03 · Timing</div>
+  <h2>Season matters more than test length</h2>
+  <p>Every eligible customer is in the test from day one, so running longer only lengthens their outcome window: from 28 to 56 days the detectable lift moves from +21.1% to +16.3%. The start month moves it more, from +23.9% for January starts to +16.6% for November, because the share of customers who buy within 28 days rises from 17.8% to 37.3% before Christmas.</p>
+  <div class="duo">
+    <div><div class="pd-chart-head"><span class="t">Detectable revenue lift by start month, 2011</span></div><div class="pd-chart" id="months"></div></div>
+    <div><table class="pd-table plain"><thead><tr><th>Test length</th><th class=r>Detectable revenue lift</th></tr></thead><tbody><tr><td>14 days</td><td class=r>+29.3%</td></tr><tr><td>28 days</td><td class=r>+21.1%</td></tr><tr><td>56 days</td><td class=r>+16.3%</td></tr></tbody></table>
+      <p class="pd-note">Both by the formula: 80% power, chosen design, median over the 2011 starts. The simulation in 02 shows the formula understates the revenue lift you really need by about 9 points, so read these as comparisons. Hover a month for its purchase rate and customer count.</p></div>
+  </div>
+</section>
+
+<section class="pd-chapter">
+  <div class="num">04 · Readout</div>
+  <h2>What a decision looks like</h2>
+  <p>Two tests on the same 2,670 customers, assigned by coin flip. In the first nothing changed. In the second the treated half's revenue was multiplied by 1.30 on purpose. Same template for both: sample-ratio check, the decision metric against its boundary at each weekly look, then size, secondary metric and guardrail.</p>
+  <div class="duo"><div class="pd-card ro">
+  <h3>A/A: nothing changed</h3>
+  <p class="pd-note">Start 2011-06-06 · 1,334 treatment / 1,336 control · sample-ratio check p = 0.97</p>
+  <table class="pd-table"><thead><tr><th>Look</th><th class=r>z, decision metric</th><th class=r>Boundary</th><th>Stop?</th></tr></thead><tbody><tr><td>day 7</td><td class=r>+1.09</td><td class=r>±4.05</td><td>—</td></tr><tr><td>day 14</td><td class=r>+1.55</td><td class=r>±2.86</td><td>—</td></tr><tr><td>day 21</td><td class=r>+2.02</td><td class=r>±2.34</td><td>—</td></tr><tr><td>day 28</td><td class=r>+1.66</td><td class=r>±2.02</td><td>—</td></tr></tbody></table>
+  <ul class="ro-list">
+    <li><b>Decision:</b> Ran to day 28 without crossing a boundary: no detectable effect.</li>
+    <li><b>Revenue per customer</b> to day 28 (uncapped, CUPED): +25.4%, 95% CI −28.7% to +79.4%; control £111.</li>
+    <li><b>Purchase rate</b> (secondary): 28.0% vs 24.4%, difference +3.6 pp (95% CI ±3.3 pp). <b>Nominally significant although nothing changed:</b> only the metric fixed before the test decides.</li>
+    <li><b>Guardrail</b>, cancelled revenue per customer: £5.22 vs £2.79 (z = +1.56).</li>
+  </ul>
+</div><div class="pd-card ro">
+  <h3>Injected +30% revenue lift (simulation)</h3>
+  <p class="pd-note">Start 2011-06-06 · 1,362 treatment / 1,308 control · sample-ratio check p = 0.30</p>
+  <table class="pd-table"><thead><tr><th>Look</th><th class=r>z, decision metric</th><th class=r>Boundary</th><th>Stop?</th></tr></thead><tbody><tr><td>day 7</td><td class=r>+2.40</td><td class=r>±4.05</td><td>—</td></tr><tr><td>day 14</td><td class=r>+4.14</td><td class=r>±2.86</td><td><b>stop</b></td></tr></tbody></table>
+  <ul class="ro-list">
+    <li><b>Decision:</b> Stopped at day 14: significant.</li>
+    <li><b>Revenue per customer</b> to day 14 (uncapped, CUPED): +77.2%, 95% CI −6.0% to +160.4%; control £89. The injected lift was +30%: a test that stops early because it looked strong tends to overstate the size.</li>
+    <li><b>Purchase rate</b> (secondary): 18.3% vs 15.7%, difference +2.6 pp (95% CI ±2.8 pp).</li>
+    <li><b>Guardrail</b>, cancelled revenue per customer: £1.98 vs £2.52 (z = −0.44).</li>
+  </ul>
+</div></div>
+</section>
+
+<section class="pd-chapter">
+  <div class="num">05 · The data</div>
+  <h2>What the audit found before any test</h2>
+  <ul class="facts">
+    <li><b>The two yearly sheets overlap.</b> All 22,523 lines from 1–9 December 2010 are in both sheets, identical; stacking them counts £377,488 twice.</li>
+    <li><b>22.8% of lines have no customer ID</b> and cannot enter a customer-level test; the 5,876 identified customers carry 86.5% of net product revenue.</li>
+    <li><b>The two largest lines were reversed within minutes</b> (80,995 and 74,215 units), so every metric is net of cancellations.</li>
+  </ul>
+  <div class="duo">
+    <div><div class="pd-chart-head"><span class="t">Share of each monthly cohort ordering again</span></div><div class="pd-chart" id="cohorts"></div>
+      <p class="pd-note">Rows: month of first order, January 2010 to November 2011. Columns: months since the first order. The December 2009 cohort is left out because it also holds everyone who bought before the data starts.</p></div>
+    <div><div class="pd-chart-head"><span class="t">Repeat purchase within 90 days of the first order</span></div><div class="pd-chart" id="funnel"></div>
+      <p class="pd-note">4,305 customers whose first order fell between January 2010 and September 2011, so each has 90 days of follow-up.</p></div>
+  </div>
+</section>
+
+<section class="pd-boxes">
+  <div class="pd-card pd-box"><h3>What I found</h3><ol><li>With ~3,009 customers per test, revenue needs a +29.7% lift for 80% power even with CUPED and capping; a plain t-test reaches only 51% power at +50%. Purchase rate needs +19.5%, so it is the metric to decide on.</li><li>Daily checks of p < 0.05 declared a winner in 18.9% of A/A tests and weekly checks in 9.3%; O'Brien–Fleming boundaries kept the chosen design at 5.0% at almost the same power (80% vs 81% at +30%), and stop a +30% lift at day 22.7 on average.</li><li>Significant results exaggerate: at a true +10% lift they reported +27.7% on average. The textbook formula was optimistic too: +21.1% promised, +29.7% needed.</li></ol></div>
+  <div class="pd-card pd-box warn"><h3>Read with care</h3><ul><li>No real experiment exists in this data. Injected lifts multiply every treated customer's revenue; a real change may move only some customers, which would need a larger lift still.</li><li>One UK retailer whose customers are largely wholesalers, 2009–2011. The detectable lift scales with the number of customers and the spread of their spend.</li><li>Eligibility (an order in the previous 182 days) and the 28-day window are design choices; the 14- and 56-day numbers show how much they matter.</li><li>The month and test-length comparisons come from the formula, which the simulation shows to be optimistic for revenue.</li></ul></div>
+</section>
+<footer class="pd-foot">
+  <div><b>Method</b>Test population: customers with an order in the 182 days before a weekly start. Metric: 28-day net revenue per customer. Design chosen on 30 starts in June–December 2010; the 45 starts of 2011 were read once. A/A: 400 random 50/50 splits per start; injected multiplicative lifts, 200 splits per start and size. CUPED on 182-day pre-period revenue; winsorising at the test's own 1st/99th percentiles; O'Brien–Fleming boundaries 4.048/2.862/2.337/2.024. SQL layer in dbt (DuckDB): 5 models, 17 tests.</div>
+  <div><b>Data &amp; licence</b>UCI <i>Online Retail II</i>, Chen (2012), <a href="https://doi.org/10.24432/C5CG6D">doi:10.24432/C5CG6D</a>, CC BY 4.0. 1,067,371 invoice lines, 1 December 2009 – 9 December 2011.</div>
+  <div><b>Reproduce</b><pre>git clone https://github.com/SETOsfk/ecommerce-ab-testing
+pip install -r requirements.txt
+./veri_indir.command &amp;&amp; python prepare.py
+dbt build --profiles-dir .
+python audit.py &amp;&amp; python design.py &amp;&amp; python evaluate.py &amp;&amp; python context.py</pre><p style="margin:8px 0 0"><a href="https://github.com/SETOsfk/ecommerce-ab-testing">Code on GitHub</a> · <a href="https://github.com/SETOsfk/ecommerce-ab-testing/blob/main/reports/readout_example.md">Example readouts</a> · <a href="https://github.com/SETOsfk/ecommerce-ab-testing/blob/main/decisions.md">Decisions</a></p></div>
+  <div><b>Author</b><a href="https://setosfk.github.io/">Sertan Şafak</a> · <a href="https://linkedin.com/in/sertansafak">LinkedIn</a> · <a href="https://github.com/SETOsfk">GitHub</a> · updated December 2026</div>
+</footer>
+</main>
+<script type="application/json" id="pd-data">{"paths":[[0.756,-1.1,-1.304,-1.122,-1.3,-1.3,-1.279,-1.048,-0.937,-0.176,-0.199,-0.122,-0.122,-0.282,-0.335,-0.352,-0.32,-0.295,-0.223,-0.223,-0.258,-0.312,-0.575,-0.575,-0.177,-0.142,-0.142,-0.157],[-0.832,0.293,-0.362,0.25,0.378,0.378,0.341,0.345,0.618,0.943,0.927,0.842,0.842,0.961,0.945,0.955,0.995,0.927,0.94,0.94,0.948,0.953,1.19,1.188,1.359,1.392,1.392,1.371],[0.502,-0.467,-0.409,-0.891,-0.875,-0.875,-0.889,-0.974,-0.774,-0.934,-1.024,-1.064,-1.064,-1.12,-1.156,-1.073,-0.957,-1.014,-1.024,-1.024,-1.078,-1.041,-1.154,-1.076,-0.693,-0.629,-0.629,-0.604],[-0.434,-0.926,-1.446,-1.408,-1.485,-1.485,-1.539,-1.464,-1.376,-1.778,-1.859,-1.896,-1.896,-1.984,-2.029,-2.059,-1.955,-1.963,-1.951,-1.951,-1.952,-1.964,-2.028,-2.086,-2.343,-2.353,-2.353,-2.369],[-0.957,-1.102,-0.763,-0.926,-0.803,-0.803,-0.775,-0.765,-1.005,-1.338,-1.264,-1.171,-1.171,-1.312,-1.364,-1.38,-1.312,-1.273,-1.322,-1.322,-1.365,-1.336,-1.574,-1.676,-1.936,-1.995,-1.995,-1.97],[0.641,1.322,1.405,1.459,1.576,1.576,1.485,1.319,1.14,1.672,1.842,1.803,1.803,1.754,1.823,1.859,1.912,1.906,1.918,1.918,1.916,1.987,1.657,1.721,1.343,1.388,1.388,1.371],[-1.158,0.881,1.108,1.069,0.996,0.996,0.94,0.727,0.77,0.312,0.512,0.429,0.429,0.619,0.501,0.56,0.611,0.524,0.568,0.568,0.592,0.689,0.881,0.929,0.472,0.472,0.472,0.477],[-0.036,0.517,0.064,0.494,0.532,0.532,0.566,0.682,0.728,1.27,1.33,1.299,1.299,1.385,1.355,1.28,1.127,1.03,1.016,1.016,1.018,0.986,1.155,1.223,0.755,0.724,0.724,0.735],[1.392,-0.269,-0.32,-0.785,-0.599,-0.599,-0.509,-0.705,-0.873,-0.066,0.002,0.01,0.01,0.157,0.15,0.265,0.287,0.341,0.482,0.482,0.47,0.493,0.798,0.86,1.189,1.21,1.21,1.228],[-0.606,-1.048,-1.299,-1.323,-1.382,-1.382,-1.428,-1.513,-1.409,-1.797,-2.02,-2.07,-2.07,-2.212,-2.271,-2.317,-2.338,-2.241,-2.278,-2.278,-2.228,-2.262,-2.396,-2.411,-1.982,-1.91,-1.91,-1.935],[-1.14,-1.178,-0.627,-0.975,-0.926,-0.926,-0.896,-0.959,-0.939,-1.249,-1.292,-1.252,-1.252,-1.29,-1.233,-1.249,-1.279,-1.258,-1.247,-1.247,-1.278,-1.278,-1.492,-1.386,-1.562,-1.527,-1.527,-1.547],[-1.204,-1.883,-2.143,-1.456,-1.46,-1.46,-1.431,-1.272,-1.28,-1.609,-1.603,-1.713,-1.713,-1.516,-1.555,-1.606,-1.642,-1.693,-1.728,-1.728,-1.762,-1.76,-1.448,-1.499,-1.019,-0.999,-0.999,-1.025],[-0.492,-1.122,-1.243,-1.355,-1.308,-1.308,-1.25,-1.188,-1.163,-1.548,-1.517,-1.584,-1.584,-1.812,-1.817,-1.678,-1.712,-1.694,-1.669,-1.669,-1.65,-1.674,-1.799,-1.871,-2.146,-2.121,-2.121,-2.124],[0.754,0.725,-0.087,0.677,0.709,0.709,0.614,0.467,0.674,1.185,1.225,1.15,1.15,1.049,1.108,1.11,1.119,1.11,1.09,1.09,1.154,1.223,0.985,0.964,1.163,1.16,1.16,1.159],[1.857,1.203,1.637,1.355,1.392,1.392,1.452,1.655,1.295,1.788,1.834,1.953,1.953,2.034,1.988,1.956,2.019,2.015,1.99,1.99,1.983,1.962,2.094,2.112,1.555,1.574,1.574,1.569],[-0.71,-1.311,-1.054,-1.031,-1.049,-1.049,-1.042,-1.084,-0.996,-1.567,-1.771,-1.816,-1.816,-1.707,-1.777,-1.702,-1.715,-1.733,-1.722,-1.722,-1.743,-1.868,-1.523,-1.576,-1.13,-1.187,-1.187,-1.198],[0.771,1.619,2.016,1.617,1.584,1.584,1.739,1.784,1.654,1.87,1.883,1.841,1.841,2.021,1.95,2.032,1.85,1.767,1.852,1.852,1.906,1.94,2.098,2.033,1.618,1.559,1.559,1.599],[1.094,-1.229,-0.955,-0.923,-1.04,-1.04,-1.216,-1.337,-1.296,-0.435,-0.587,-0.481,-0.481,-0.388,-0.376,-0.396,-0.442,-0.523,-0.568,-0.568,-0.606,-0.614,-0.259,-0.263,-0.565,-0.593,-0.593,-0.613],[2.386,1.382,0.785,0.75,0.809,0.809,0.851,0.822,0.955,1.433,1.375,1.201,1.201,1.093,1.002,0.855,0.848,0.874,0.919,0.919,0.96,0.984,0.68,0.755,0.97,1.042,1.042,1.05],[-0.19,1.059,0.455,0.728,0.816,0.816,0.915,0.831,0.906,1.053,1.13,1.263,1.263,1.262,1.127,1.206,1.192,1.285,1.323,1.323,1.351,1.315,1.544,1.543,1.736,1.697,1.697,1.692],[0.067,1.514,1.988,1.422,1.393,1.393,1.284,1.407,1.384,0.672,0.619,0.635,0.635,0.754,0.757,0.718,0.789,0.93,0.934,0.934,0.959,1.056,1.173,1.248,0.912,0.929,0.929,0.938],[-1.533,0.758,0.617,0.809,0.876,0.876,0.927,0.815,0.94,0.284,0.392,0.532,0.532,0.296,0.128,0.216,0.275,0.353,0.372,0.372,0.347,0.343,0.152,0.203,0.41,0.402,0.402,0.41],[-0.158,-1.5,-1.283,-1.247,-1.238,-1.238,-1.253,-1.251,-1.144,-0.385,-0.606,-0.676,-0.676,-0.519,-0.658,-0.772,-0.685,-0.675,-0.658,-0.658,-0.682,-0.654,-0.437,-0.396,-0.158,-0.176,-0.176,-0.207],[-1.016,-1.951,-2.331,-1.529,-1.475,-1.475,-1.381,-1.332,-1.353,-0.733,-0.664,-0.716,-0.716,-0.638,-0.647,-0.709,-0.862,-0.737,-0.731,-0.731,-0.704,-0.77,-0.528,-0.472,-0.072,-0.069,-0.069,-0.068],[-0.848,0.434,0.425,0.645,0.543,0.543,0.384,0.488,0.645,0.265,-0.026,0.016,0.016,-0.059,0.058,0.021,0.203,0.225,0.224,0.224,0.189,0.201,-0.108,-0.042,0.176,0.175,0.175,0.186],[-0.771,1.011,0.57,0.763,0.764,0.764,0.87,0.731,0.948,0.489,0.541,0.56,0.56,0.661,0.748,0.827,0.867,0.857,0.903,0.903,0.863,0.877,1.166,1.174,1.341,1.264,1.264,1.244],[-0.284,0.407,1.095,1.244,1.272,1.272,1.282,1.257,1.115,0.486,0.288,0.402,0.402,0.519,0.596,0.612,0.568,0.493,0.552,0.552,0.537,0.474,0.74,0.759,1.102,1.161,1.161,1.183],[0.673,1.06,0.821,1.083,1.123,1.123,0.932,1.076,0.847,1.496,1.63,1.583,1.583,1.69,1.704,1.626,1.616,1.594,1.664,1.664,1.709,1.815,1.979,1.992,1.517,1.526,1.526,1.495],[0.508,1.217,1.385,1.292,1.223,1.223,1.105,1.215,1.19,1.655,1.753,1.774,1.774,1.803,1.836,1.825,1.882,1.974,2.045,2.045,2.051,2.094,2.282,2.321,1.97,1.899,1.899,1.911],[0.532,1.38,1.384,1.289,1.313,1.313,1.284,1.193,1.169,0.686,0.674,0.724,0.724,0.733,0.567,0.594,0.6,0.485,0.488,0.488,0.487,0.501,0.653,0.747,0.343,0.389,0.389,0.391],[-0.559,1.022,0.43,0.554,0.615,0.615,0.671,0.71,1.03,1.25,1.062,0.956,0.956,0.964,0.9,0.832,0.893,0.908,0.868,0.868,0.887,0.903,0.662,0.565,0.778,0.798,0.798,0.814],[1.024,0.388,0.918,0.916,0.925,0.925,0.825,0.968,1.034,1.56,1.572,1.694,1.694,1.772,1.84,1.786,1.738,1.704,1.775,1.775,1.795,1.819,2.026,2.008,2.152,2.187,2.187,2.21],[0.379,-1.266,-1.323,-1.309,-1.411,-1.411,-1.477,-1.393,-1.21,-1.372,-1.55,-1.596,-1.596,-1.702,-1.673,-1.735,-1.716,-1.774,-1.797,-1.797,-1.787,-1.738,-1.898,-1.882,-2.001,-2.001,-2.001,-1.987],[-0.135,0.477,0.785,1.018,1.051,1.051,0.956,0.934,1.051,0.333,0.193,0.139,0.139,-0.01,0.025,-0.097,-0.029,-0.04,0.001,0.001,-0.001,-0.005,-0.374,-0.355,0.074,0.113,0.113,0.104],[-1.771,-1.605,-1.73,-1.548,-1.541,-1.541,-1.612,-1.754,-1.482,-1.582,-1.615,-1.557,-1.557,-1.737,-1.693,-1.756,-1.72,-1.618,-1.607,-1.607,-1.614,-1.677,-1.854,-1.767,-1.388,-1.325,-1.325,-1.326],[-0.031,-0.48,-0.813,-1.109,-0.985,-0.985,-0.942,-0.974,-1.022,-0.567,-0.693,-0.592,-0.592,-0.708,-0.659,-0.623,-0.474,-0.531,-0.627,-0.627,-0.643,-0.635,-0.888,-0.951,-0.687,-0.686,-0.686,-0.703],[0.176,1.486,1.463,1.393,1.373,1.373,1.454,1.237,1.156,0.767,0.703,0.598,0.598,0.408,0.341,0.374,0.483,0.449,0.45,0.45,0.451,0.493,0.236,0.269,0.493,0.445,0.445,0.438],[-0.177,0.875,0.841,0.671,0.665,0.665,0.717,0.556,0.759,-0.091,0.001,-0.094,-0.094,-0.038,0.001,-0.085,-0.109,-0.024,-0.129,-0.129,-0.123,-0.156,0.094,-0.024,0.254,0.209,0.209,0.205],[-0.482,-1.169,-0.765,-0.98,-0.9,-0.9,-0.856,-1.155,-1.092,-1.585,-1.558,-1.53,-1.53,-1.598,-1.544,-1.582,-1.577,-1.69,-1.734,-1.734,-1.749,-1.817,-2.061,-2.118,-1.756,-1.856,-1.856,-1.846],[-0.063,0.987,0.843,0.951,0.964,0.964,0.908,0.894,0.841,1.208,1.018,1.055,1.055,0.96,0.893,0.818,0.899,0.855,0.796,0.796,0.824,0.852,0.569,0.494,0.749,0.722,0.722,0.75],[0.076,0.549,0.306,0.713,0.687,0.687,0.797,0.795,0.812,0.394,0.415,0.435,0.435,0.322,0.226,0.187,0.122,0.151,0.185,0.185,0.234,0.192,-0.128,-0.106,0.151,0.248,0.248,0.192],[1.128,-0.603,-0.163,-0.898,-0.989,-0.989,-0.934,-0.586,-0.709,-0.202,-0.073,-0.051,-0.051,0.12,0.169,0.172,0.186,0.206,0.225,0.225,0.243,0.29,0.585,0.612,0.287,0.283,0.283,0.246],[-0.198,-0.49,-1.078,-1.179,-1.289,-1.289,-1.144,-1.298,-1.123,-0.559,-0.588,-0.672,-0.672,-0.562,-0.605,-0.566,-0.571,-0.568,-0.601,-0.601,-0.627,-0.66,-0.4,-0.436,-0.76,-0.804,-0.804,-0.85],[0.323,1.101,0.622,0.7,0.609,0.609,0.606,0.584,0.754,1.286,1.128,0.983,0.983,1.05,1.06,1.075,0.968,0.964,0.999,0.999,0.928,0.877,1.128,1.16,1.298,1.258,1.258,1.208],[0.396,0.994,0.93,0.847,0.918,0.918,1.014,0.867,0.935,0.213,0.121,0.281,0.281,0.161,0.224,0.217,0.238,0.191,0.205,0.205,0.189,0.206,-0.129,-0.176,-0.422,-0.448,-0.448,-0.425],[-0.88,-1.183,-1.219,-0.975,-0.953,-0.953,-1.109,-1.161,-1.149,-1.751,-1.535,-1.372,-1.372,-1.337,-1.375,-1.383,-1.416,-1.461,-1.518,-1.518,-1.529,-1.49,-1.191,-1.284,-1.483,-1.501,-1.501,-1.499],[0.731,-0.955,-0.968,-0.94,-1.034,-1.034,-0.926,-1.059,-0.99,-1.312,-1.34,-1.333,-1.333,-1.219,-1.234,-1.224,-1.301,-1.393,-1.403,-1.403,-1.433,-1.47,-1.149,-1.141,-0.676,-0.675,-0.675,-0.707],[0.537,-0.205,0.069,-0.446,-0.467,-0.467,-0.594,-0.502,-0.635,-0.907,-0.897,-0.802,-0.802,-0.907,-0.831,-0.733,-0.711,-0.677,-0.665,-0.665,-0.728,-0.703,-0.934,-0.842,-1.028,-0.958,-0.958,-0.946],[-1.332,-1.537,-1.183,-1.256,-1.359,-1.359,-1.226,-1.299,-1.104,-1.57,-1.588,-1.64,-1.64,-1.774,-1.722,-1.661,-1.747,-1.742,-1.65,-1.65,-1.648,-1.711,-1.832,-1.914,-1.607,-1.62,-1.62,-1.655],[1.395,0.898,1.181,0.957,0.939,0.939,0.907,0.931,1.016,0.573,0.42,0.434,0.434,0.584,0.737,0.715,0.745,0.628,0.679,0.679,0.623,0.665,0.912,0.905,0.468,0.52,0.52,0.486],[1.044,-0.145,-0.486,-0.783,-0.77,-0.77,-0.811,-0.635,-0.818,-1.225,-1.222,-1.202,-1.202,-1.348,-1.41,-1.319,-1.298,-1.313,-1.306,-1.306,-1.341,-1.279,-1.384,-1.386,-1.182,-1.186,-1.186,-1.188],[0.23,-0.608,-1.344,-1.1,-1.197,-1.197,-1.095,-1.199,-1.069,-0.477,-0.624,-0.76,-0.76,-0.758,-0.816,-0.731,-0.623,-0.588,-0.534,-0.534,-0.497,-0.501,-0.755,-0.687,-0.383,-0.38,-0.38,-0.404],[-0.242,1.126,1.498,1.381,1.424,1.424,1.378,1.437,1.258,1.75,1.761,1.751,1.751,1.942,1.995,2.067,2.07,2.062,2.051,2.051,2.01,1.971,2.084,2.108,1.813,1.853,1.853,1.798],[-0.352,1.339,1.223,0.995,0.966,0.966,0.993,0.984,1.066,0.62,0.717,0.76,0.76,0.96,0.95,0.997,1.011,1.029,1.097,1.097,1.121,1.107,1.183,1.328,0.981,0.969,0.969,0.968],[-0.188,0.746,0.594,0.591,0.652,0.652,0.473,0.312,0.513,0.904,0.652,0.827,0.827,0.65,0.651,0.639,0.529,0.517,0.541,0.541,0.58,0.513,0.343,0.306,-0.15,-0.153,-0.153,-0.173],[-1.563,0.342,0.564,0.941,1.002,1.002,0.973,0.93,0.985,1.002,0.974,1.026,1.026,1.219,1.349,1.22,1.197,1.276,1.201,1.201,1.198,1.211,1.309,1.219,0.944,0.935,0.935,0.938],[-0.162,1.624,2.397,1.556,1.711,1.711,1.555,1.339,1.293,0.476,0.552,0.534,0.534,0.486,0.605,0.641,0.729,0.764,0.701,0.701,0.697,0.788,0.491,0.516,0.126,0.087,0.087,0.088],[0.447,0.864,0.816,1.057,1.088,1.088,0.931,0.905,0.996,1.301,1.234,1.388,1.388,1.249,1.185,1.184,1.235,1.193,1.285,1.285,1.307,1.328,0.88,0.907,1.157,1.125,1.125,1.079],[0.998,0.694,1.128,1.037,1.063,1.063,0.932,0.918,0.812,1.278,1.15,1.132,1.132,1.038,1.081,1.004,0.917,0.85,0.876,0.876,0.84,0.776,0.475,0.537,0.202,0.235,0.235,0.237],[0.895,-0.774,-1.207,-0.955,-0.966,-0.966,-0.87,-0.892,-0.936,-1.281,-1.049,-1.151,-1.151,-1.015,-1.118,-1.027,-0.947,-1.012,-1.017,-1.017,-0.999,-1.033,-0.734,-0.759,-0.445,-0.443,-0.443,-0.452]],"z":1.959964,"obf":[4.049,2.863,2.338,2.025],"looks":[7,14,21,28],"lifts":[0.05,0.1,0.2,0.3,0.4,0.5],"curves":{"raw":[0.04933333333333335,0.06866666666666667,0.14055555555555557,0.25011111111111106,0.3792222222222222,0.5061111111111112],"cuped":[0.05755555555555554,0.098,0.24388888888888888,0.4417777777777778,0.6194444444444446,0.7684444444444444],"chosen_fixed":[0.08411111111111111,0.18055555555555555,0.5181111111111111,0.8087777777777778,0.9463333333333332,0.9887777777777778],"purchase":[0.1308888888888889,0.34855555555555556,0.825111111111111,0.9781111111111109,0.9986666666666666,0.9998888888888889]},"stop":[27.709888888888887,27.349000000000004,25.584222222222216,22.721999999999998,19.824,17.503888888888888],"exag":[[0.05,0.2270087412255556,749],[0.1,0.2770151819650408,1578],[0.2,0.3184887570322251,4573],[0.3,0.3846054201390818,7210],[0.4,0.4685641136927014,8471],[0.5,0.56104629399714,8888]],"power_splits":9000,"months":[["2011-01",0.23899437078700828,0.17807816632383192,3376.0,0.20638427278056973],["2011-02",0.23371634078085288,0.18701115740589425,3355.5,0.20171451432839346],["2011-03",0.21919284039189868,0.2054739184923914,3348.0,0.19052530146466062],["2011-04",0.22678372782877948,0.20494345513380324,3233.5,0.19416779904701892],["2011-05",0.20322663049317857,0.25463805020007274,2918.0,0.17825534144109645],["2011-06",0.21481198232404713,0.2500007353823841,2660.5,0.18778734992503715],["2011-07",0.21610431340316416,0.24937508666142733,2761.0,0.18505030923287025],["2011-08",0.2075692860004343,0.2609939220593493,2799.0,0.17830932570312577],["2011-09",0.2067036234305812,0.305071804180754,2815.0,0.15877704254685854],["2011-10",0.1722786223796337,0.3395853899308983,3039.0,0.1417665549624187],["2011-11",0.1660736215674341,0.3725791577005841,3253.0,0.12750545252724746]],"cohorts":[{"cohort":"2010-01","customers":368,"left_censored":false,"share":[1.0,0.2147,0.3207,0.3152,0.2717,0.3098,0.269,0.2337,0.2853,0.3261,0.3098,0.1793,0.2283,0.1793,0.1957,0.1522,0.2446,0.2038,0.1929,0.2011,0.2527,0.1984,0.2527]},{"cohort":"2010-02","customers":375,"left_censored":false,"share":[1.0,0.2347,0.2267,0.2933,0.2453,0.1973,0.192,0.288,0.256,0.2773,0.1147,0.1253,0.152,0.176,0.1227,0.2,0.16,0.1627,0.144,0.2293,0.2293,0.1653]},{"cohort":"2010-03","customers":441,"left_censored":false,"share":[1.0,0.1905,0.2313,0.2426,0.2313,0.2041,0.2472,0.3061,0.2766,0.1088,0.1156,0.1451,0.1995,0.1633,0.1995,0.1701,0.1746,0.1565,0.1769,0.2041,0.2132]},{"cohort":"2010-04","customers":294,"left_censored":false,"share":[1.0,0.1905,0.1905,0.1599,0.1837,0.2211,0.2755,0.2653,0.1054,0.1088,0.0748,0.1395,0.1429,0.1565,0.1565,0.1565,0.1395,0.1497,0.1803,0.2279]},{"cohort":"2010-05","customers":255,"left_censored":false,"share":[1.0,0.1569,0.1686,0.1765,0.1765,0.2549,0.2118,0.1255,0.0588,0.0824,0.1137,0.1333,0.1529,0.1529,0.098,0.1255,0.1373,0.1647,0.1529]},{"cohort":"2010-06","customers":267,"left_censored":false,"share":[1.0,0.176,0.1873,0.206,0.2322,0.2846,0.1273,0.0899,0.0824,0.1124,0.1049,0.1386,0.1498,0.1236,0.1124,0.1236,0.1311,0.2022]},{"cohort":"2010-07","customers":185,"left_censored":false,"share":[1.0,0.1568,0.1838,0.2973,0.2919,0.1405,0.1135,0.1459,0.1459,0.1135,0.1351,0.1459,0.1297,0.1351,0.1946,0.173,0.2378]},{"cohort":"2010-08","customers":163,"left_censored":false,"share":[1.0,0.1963,0.2883,0.3252,0.1656,0.1166,0.0982,0.1288,0.135,0.1288,0.1288,0.1166,0.1472,0.1718,0.1718,0.1963]},{"cohort":"2010-09","customers":239,"left_censored":false,"share":[1.0,0.2301,0.2343,0.1297,0.0879,0.1046,0.1381,0.0962,0.1297,0.1297,0.1213,0.1004,0.2259,0.1674,0.1674]},{"cohort":"2010-10","customers":375,"left_censored":false,"share":[1.0,0.2587,0.1467,0.1253,0.088,0.0827,0.1307,0.1387,0.1067,0.0933,0.1067,0.128,0.192,0.232]},{"cohort":"2010-11","customers":326,"left_censored":false,"share":[1.0,0.1748,0.0951,0.0951,0.0767,0.089,0.1288,0.1012,0.0859,0.092,0.1104,0.1472,0.2515]},{"cohort":"2010-12","customers":76,"left_censored":false,"share":[1.0,0.0921,0.0526,0.0921,0.1184,0.0658,0.0526,0.0921,0.0526,0.0263,0.0921,0.1974]},{"cohort":"2011-01","customers":72,"left_censored":false,"share":[1.0,0.1667,0.2222,0.1944,0.2222,0.1528,0.1528,0.125,0.1111,0.2083,0.25]},{"cohort":"2011-02","customers":125,"left_censored":false,"share":[1.0,0.16,0.16,0.184,0.216,0.16,0.16,0.152,0.152,0.184]},{"cohort":"2011-03","customers":179,"left_censored":false,"share":[1.0,0.1788,0.2179,0.2011,0.2235,0.1508,0.2067,0.2011,0.2402]},{"cohort":"2011-04","customers":106,"left_censored":false,"share":[1.0,0.2453,0.1981,0.1981,0.1792,0.2358,0.1792,0.2547]},{"cohort":"2011-05","customers":111,"left_censored":false,"share":[1.0,0.2342,0.2432,0.1622,0.2162,0.2072,0.2613]},{"cohort":"2011-06","customers":108,"left_censored":false,"share":[1.0,0.2315,0.213,0.2685,0.2037,0.2778]},{"cohort":"2011-07","customers":101,"left_censored":false,"share":[1.0,0.2079,0.297,0.2772,0.3465]},{"cohort":"2011-08","customers":107,"left_censored":false,"share":[1.0,0.2617,0.2991,0.2617]},{"cohort":"2011-09","customers":188,"left_censored":false,"share":[1.0,0.2713,0.3777]},{"cohort":"2011-10","customers":221,"left_censored":false,"share":[1.0,0.3167]},{"cohort":"2011-11","customers":192,"left_censored":false,"share":[1.0]}],"funnel":[4305,1761,699]}</script>
+<script src="../../assets/d3.v7.min.js"></script>
+<script src="../../assets/pano.js"></script>
+<script>
+PD.theme.init(document.getElementById("pd-theme"));
+const DATA = JSON.parse(document.getElementById("pd-data").textContent);
+/* ecommerce-ab-testing — page script (runs after pano.js; DATA = results.json subset) */
+const R = DATA;
+const pct0 = d3.format(".0%"), pct1 = d3.format(".1%"), comma = d3.format(",");
+const plus = (v, d = 0) => (v >= 0 ? "+" : "−") + d3.format(`.${d}%`)(Math.abs(v));
+const axisPct = (v) => (v === 0 ? "0%" : plus(v));
+const N = R.paths.length, DAYS = R.paths[0].length;
+
+/* ---------- 01 · peeking: 60 real A/A splits, day by day ---------- */
+let MODE = "daily", DAY = DAYS;
+const firstCross = (p) => {
+  if (MODE === "daily") { const i = p.findIndex((z) => Math.abs(z) > R.z); return i < 0 ? 0 : i + 1; }
+  for (let k = 0; k < R.looks.length; k++) { const d = R.looks[k]; if (Math.abs(p[d - 1]) > R.obf[k]) return d; }
+  return 0;
+};
+let crossAt = R.paths.map(firstCross);
+const crossed = (i) => crossAt[i] > 0 && crossAt[i] <= DAY;
+
+const peek = PD.chart(document.getElementById("peek"), (w) => (w < 560 ? 280 : 340), (svg, W, H) => {
+  const m = { l: 34, r: 12, t: 14, b: 28 };
+  const x = d3.scaleLinear().domain([1, DAYS]).range([m.l, W - m.r]);
+  const y = d3.scaleLinear().domain([-4.5, 4.5]).range([H - m.b, m.t]).clamp(true);
+  const zone = svg.append("g");
+  const drawZone = () => {
+    zone.selectAll("*").remove();
+    if (MODE === "daily") {
+      [[R.z, 4.5], [-4.5, -R.z]].forEach(([a, b]) => zone.append("rect").attr("class", "f-crit").attr("fill-opacity", 0.07).attr("x", m.l)
+        .attr("width", W - m.l - m.r).attr("y", y(b)).attr("height", y(a) - y(b)));
+      [R.z, -R.z].forEach((v) => zone.append("line").attr("class", "s-crit").attr("stroke-dasharray", "4 3")
+        .attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(v)).attr("y2", y(v)));
+      zone.append("text").attr("class", "t-lab").attr("x", W - m.r).attr("y", y(R.z) - 6).attr("text-anchor", "end")
+        .text("|z| > 1.96 → “winner”");
+    } else {
+      R.looks.forEach((d, k) => {
+        const c = Math.min(R.obf[k], 4.5);
+        zone.append("line").attr("class", "s-line").attr("x1", x(d)).attr("x2", x(d)).attr("y1", m.t).attr("y2", H - m.b);
+        [c, -c].forEach((v) => zone.append("line").attr("class", "s-crit").attr("stroke-width", 3)
+          .attr("x1", x(d) - 8).attr("x2", x(d) + 8).attr("y1", y(v)).attr("y2", y(v)));
+        zone.append("text").attr("class", "t-lab").attr("x", x(d) - 10).attr("y", y(c) + 4).attr("text-anchor", "end")
+          .text("±" + R.obf[k].toFixed(2));
+      });
+    }
+  };
+  [-4, -2, 0, 2, 4].forEach((v) => svg.append("line").attr("class", "gridln").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(v)).attr("y2", y(v)));
+  drawZone();
+  PD.axis(svg.append("g").attr("transform", `translate(${m.l},0)`), d3.axisLeft(y).tickValues([-4, -2, 0, 2, 4]).tickSize(0)).selectAll("text").attr("dx", -4);
+  PD.axis(svg.append("g").attr("transform", `translate(0,${H - m.b})`),
+    d3.axisBottom(x).tickValues([1, 7, 14, 21, 28]).tickSize(3).tickFormat((d) => (d === 1 ? "day 1" : d)));
+  const line = d3.line().x((z, i) => x(i + 1)).y((z) => y(z));
+  const lines = svg.append("g").selectAll("path").data(R.paths).join("path").attr("fill", "none").attr("stroke-width", 1.4);
+  const dots = svg.append("g").selectAll("circle").data(R.paths).join("circle").attr("r", 3.4).attr("class", "f-crit");
+  const now = svg.append("line").attr("class", "s-ink").attr("y1", m.t).attr("y2", H - m.b).attr("opacity", 0.35);
+  svg.append("rect").attr("x", m.l).attr("y", m.t).attr("width", W - m.l - m.r).attr("height", H - m.t - m.b).attr("fill", "transparent")
+    .on("mousemove", (ev) => {
+      const d = Math.round(PD.clamp(x.invert(d3.pointer(ev)[0]), 1, DAY));
+      const n = crossAt.filter((c) => c > 0 && c <= d).length;
+      PD.tip.show(ev, `<div class="h">Day ${d}</div><div class="c">${n} of ${N} splits have declared a winner by now</div>`);
+    })
+    .on("mouseleave", () => PD.tip.hide());
+  svg.node().__zone = drawZone;
+  svg.node().__move = () => {
+    lines.attr("d", (p) => line(p.slice(0, DAY)))
+      .attr("class", (p, i) => (crossed(i) ? "s-crit" : "s-muted"))
+      .attr("opacity", (p, i) => (crossed(i) ? 0.95 : 0.3));
+    lines.filter((p, i) => crossed(i)).raise();
+    dots.attr("display", (p, i) => (crossed(i) ? null : "none"))
+      .attr("cx", (p, i) => x(crossAt[i] || 1)).attr("cy", (p, i) => y(p[(crossAt[i] || 1) - 1]));
+    now.attr("x1", x(DAY)).attr("x2", x(DAY));
+  };
+  svg.node().__move();
+});
+
+const peekStat = document.getElementById("peek-stat");
+const updatePeek = () => {
+  if (peek.svg.node().__move) peek.svg.node().__move();
+  const n = crossAt.filter((c) => c > 0 && c <= DAY).length;
+  peekStat.innerHTML = `day ${DAY} · <b>${n} of ${N}</b> splits have declared a winner`;
+};
+PD.player({ root: document.getElementById("player"), n: DAYS, start: DAYS - 1, fps: 4 });
+PD.on("frame", (i) => { DAY = i + 1; updatePeek(); });
+document.getElementById("peek-seg").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-mode]");
+  if (!b) return;
+  MODE = b.dataset.mode;
+  document.querySelectorAll("#peek-seg button").forEach((x) => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+  crossAt = R.paths.map(firstCross);
+  if (peek.svg.node().__zone) peek.svg.node().__zone();
+  updatePeek();
+});
+updatePeek();
+
+/* ---------- 02 · power curves + lift slider ---------- */
+const METH = [
+  ["raw", "plain", "s-muted", 1.5, null],
+  ["cuped", "CUPED", "s-muted", 2, "4 3"],
+  ["purchase", "purchase rate", "s-ink", 2, "2 3"],
+  ["chosen_fixed", "chosen", "s-water", 3, null],
+];
+let LI = +document.getElementById("lift").value;
+const liftSlider = document.getElementById("lift");
+liftSlider.addEventListener("input", () => PD.emit("lift", +liftSlider.value));
+
+const power = PD.chart(document.getElementById("power"), (w) => (w < 560 ? 240 : 280), (svg, W, H) => {
+  const m = { l: 40, r: W < 560 ? 12 : 104, t: 12, b: 28 };
+  const x = d3.scaleLinear().domain([0, d3.max(R.lifts)]).range([m.l, W - m.r]);
+  const y = d3.scaleLinear().domain([0, 1]).range([H - m.b, m.t]);
+  [0.25, 0.5, 0.75, 1].forEach((v) => svg.append("line").attr("class", "gridln").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(v)).attr("y2", y(v)));
+  svg.append("line").attr("class", "s-ink").attr("stroke-dasharray", "2 4").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(0.8)).attr("y2", y(0.8));
+  svg.append("text").attr("class", "t-lab").attr("x", m.l + 4).attr("y", y(0.8) - 5).text("80% power");
+  PD.axis(svg.append("g").attr("transform", `translate(${m.l},0)`), d3.axisLeft(y).tickValues([0.25, 0.5, 0.75, 1]).tickSize(0).tickFormat(pct0)).selectAll("text").attr("dx", -4);
+  PD.axis(svg.append("g").attr("transform", `translate(0,${H - m.b})`), d3.axisBottom(x).tickValues(R.lifts).tickSize(3).tickFormat((v) => plus(v)));
+  METH.forEach(([k, name, cls, sw, dash]) => {
+    const pts = R.lifts.map((l, i) => [l, R.curves[k][i]]);
+    const p = svg.append("path").attr("fill", "none").attr("class", cls).attr("stroke-width", sw)
+      .attr("d", d3.line().x((d) => x(d[0])).y((d) => y(d[1]))(pts));
+    if (dash) p.attr("stroke-dasharray", dash);
+    if (W >= 560) {
+      const last = pts[pts.length - 1];
+      svg.append("text").attr("class", k === "chosen_fixed" ? "t-water" : "t-lab").attr("x", x(last[0]) + 6).attr("y", y(last[1]) + (k === "purchase" ? -4 : k === "chosen_fixed" ? 10 : 4))
+        .text(name);
+    }
+  });
+  const cur = svg.append("line").attr("class", "s-muted").attr("y1", m.t).attr("y2", H - m.b);
+  const dots = METH.map(([, , cls]) => svg.append("circle").attr("r", 4).attr("class", cls.replace("s-", "f-")).attr("stroke", PD.css("--surface")).attr("stroke-width", 2));
+  svg.node().__move = () => {
+    const l = R.lifts[LI];
+    cur.attr("x1", x(l)).attr("x2", x(l));
+    METH.forEach(([k], j) => dots[j].attr("cx", x(l)).attr("cy", y(R.curves[k][LI])));
+  };
+  svg.node().__move();
+  svg.append("rect").attr("x", m.l).attr("y", m.t).attr("width", W - m.l - m.r).attr("height", H - m.t - m.b).attr("fill", "transparent")
+    .on("click", (ev) => {
+      const v = x.invert(d3.pointer(ev)[0]);
+      PD.emit("lift", d3.minIndex(R.lifts, (l) => Math.abs(l - v)));
+    });
+});
+
+const exag = PD.chart(document.getElementById("exag"), 230, (svg, W, H) => {
+  const m = { l: 40, r: 10, t: 20, b: 28 };
+  const x = d3.scaleBand().domain(R.exag.map((d) => d[0])).range([m.l, W - m.r]).padding(0.3);
+  const top = Math.ceil(d3.max(R.exag, (d) => d[1]) * 10) / 10;
+  const y = d3.scaleLinear().domain([0, top]).range([H - m.b, m.t]);
+  d3.range(0.1, top + 0.001, 0.1).forEach((v) => svg.append("line").attr("class", "gridln").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(v)).attr("y2", y(v)));
+  PD.axis(svg.append("g").attr("transform", `translate(${m.l},0)`), d3.axisLeft(y).ticks(4).tickSize(0).tickFormat(axisPct)).selectAll("text").attr("dx", -4);
+  PD.axis(svg.append("g").attr("transform", `translate(0,${H - m.b})`), d3.axisBottom(x).tickSize(3).tickFormat((v) => "true " + plus(v)));
+  const bars = svg.append("g").selectAll("rect").data(R.exag).join("rect").attr("x", (d) => x(d[0])).attr("width", x.bandwidth())
+    .attr("y", (d) => y(d[1])).attr("height", (d) => y(0) - y(d[1])).attr("rx", 2).style("cursor", "pointer")
+    .on("mousemove", (ev, d) => PD.tip.show(ev, `<div class="h">True lift ${plus(d[0])}</div><div class="c">${comma(d[2])} of ${comma(R.power_splits)} tests came out significant;<br>they reported ${plus(d[1], 1)} on average (${(d[1] / d[0]).toFixed(1)}×)</div>`))
+    .on("mouseleave", () => PD.tip.hide())
+    .on("click", (ev, d) => PD.emit("lift", R.lifts.indexOf(d[0])));
+  svg.append("g").selectAll("line").data(R.exag).join("line").attr("class", "s-ink").attr("stroke-width", 2.5)
+    .attr("x1", (d) => x(d[0]) - 3).attr("x2", (d) => x(d[0]) + x.bandwidth() + 3).attr("y1", (d) => y(d[0])).attr("y2", (d) => y(d[0]));
+  svg.append("g").selectAll("text").data(R.exag).join("text").attr("class", "t-lab").attr("text-anchor", "middle")
+    .attr("x", (d) => x(d[0]) + x.bandwidth() / 2).attr("y", (d) => y(d[1]) - 5).text((d) => (d[1] / d[0]).toFixed(1) + "×");
+  svg.node().__move = () => bars.attr("class", (d) => (d[0] === R.lifts[LI] ? "f-crit" : "f-water"));
+  svg.node().__move();
+});
+
+PD.on("lift", (i) => {
+  LI = PD.clamp(i, 0, R.lifts.length - 1);
+  liftSlider.value = LI;
+  const l = R.lifts[LI], c = (k) => R.curves[k][LI];
+  document.getElementById("lift-out").textContent = plus(l);
+  document.getElementById("lift-text").innerHTML =
+    `A true ${plus(l)} revenue lift is detected in <b>${pct0(c("chosen_fixed"))}</b> of 4-week tests with CUPED + capping, ` +
+    `${pct0(c("cuped"))} with CUPED alone and ${pct0(c("raw"))} with a plain t-test. With weekly O'Brien–Fleming looks the test stops at day ` +
+    `<b>${R.stop[LI].toFixed(1)}</b> on average. A ${plus(l)} relative lift in purchase rate is detected ${pct0(c("purchase"))} of the time.`;
+  [power, exag].forEach((ch) => ch.svg.node().__move && ch.svg.node().__move());
+});
+PD.emit("lift", LI);
+
+/* ---------- 03 · detectable lift by start month ---------- */
+const monthName = d3.timeFormat("%b");
+PD.chart(document.getElementById("months"), 230, (svg, W, H) => {
+  const m = { l: 40, r: 10, t: 20, b: 28 };
+  const x = d3.scaleBand().domain(R.months.map((d) => d[0])).range([m.l, W - m.r]).padding(0.25);
+  const top = Math.ceil(d3.max(R.months, (d) => d[1]) * 20) / 20;
+  const y = d3.scaleLinear().domain([0, top]).range([H - m.b, m.t]);
+  d3.range(0.05, top + 0.001, 0.05).forEach((v) => svg.append("line").attr("class", "gridln").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(v)).attr("y2", y(v)));
+  PD.axis(svg.append("g").attr("transform", `translate(${m.l},0)`), d3.axisLeft(y).ticks(4).tickSize(0).tickFormat(axisPct)).selectAll("text").attr("dx", -4);
+  PD.axis(svg.append("g").attr("transform", `translate(0,${H - m.b})`), d3.axisBottom(x).tickSize(3).tickFormat((v) => monthName(new Date(v + "-15"))));
+  svg.append("g").selectAll("rect").data(R.months).join("rect").attr("class", "f-water").attr("x", (d) => x(d[0])).attr("width", x.bandwidth())
+    .attr("y", (d) => y(d[1])).attr("height", (d) => y(0) - y(d[1])).attr("rx", 2)
+    .on("mousemove", (ev, d) => PD.tip.show(ev, `<div class="h">Tests starting in ${d3.timeFormat("%B %Y")(new Date(d[0] + "-15"))}</div><div class="c">detectable revenue lift ${plus(d[1], 1)}<br>purchase rate in 28 days ${pct1(d[2])}<br>${comma(Math.round(d[3]))} eligible customers<br>detectable purchase-rate lift ${plus(d[4], 1)}</div>`))
+    .on("mouseleave", () => PD.tip.hide());
+  svg.append("g").selectAll("text").data(R.months).join("text").attr("class", "t-lab").attr("text-anchor", "middle")
+    .attr("x", (d) => x(d[0]) + x.bandwidth() / 2).attr("y", (d) => y(d[1]) - 5).text((d) => Math.round(d[1] * 100));
+});
+
+/* ---------- 05 · cohort retention heatmap + repeat funnel ---------- */
+PD.chart(document.getElementById("cohorts"), (w) => (w < 560 ? 300 : 340), (svg, W, H) => {
+  const C = R.cohorts, maxM = d3.max(C, (c) => c.share.length) - 1;
+  const m = { l: 60, r: 6, t: 6, b: 26 };
+  const x = d3.scaleBand().domain(d3.range(1, maxM + 1)).range([m.l, W - m.r]).padding(0.08);
+  const y = d3.scaleBand().domain(C.map((c) => c.cohort)).range([m.t, H - m.b]).padding(0.08);
+  const op = d3.scaleLinear().domain([0, 0.45]).range([0.06, 1]).clamp(true);
+  const cells = C.flatMap((c) => c.share.slice(1).map((s, j) => ({ c, k: j + 1, s })));
+  svg.append("g").selectAll("rect").data(cells).join("rect").attr("class", "f-water")
+    .attr("x", (d) => x(d.k)).attr("y", (d) => y(d.c.cohort)).attr("width", x.bandwidth()).attr("height", y.bandwidth())
+    .attr("fill-opacity", (d) => op(d.s)).attr("rx", 1.5)
+    .on("mousemove", (ev, d) => PD.tip.show(ev, `<div class="h">First order ${d3.timeFormat("%B %Y")(new Date(d.c.cohort + "-15"))}</div><div class="c">${comma(d.c.customers)} customers · ${pct1(d.s)} ordered ${d.k} month${d.k > 1 ? "s" : ""} later</div>`))
+    .on("mouseleave", () => PD.tip.hide());
+  svg.append("g").selectAll("text").data(C.filter((c, i) => i % 3 === 0)).join("text").attr("class", "t-lab").attr("text-anchor", "end")
+    .attr("x", m.l - 6).attr("y", (c) => y(c.cohort) + y.bandwidth() / 2 + 3).text((c) => d3.timeFormat("%b %Y")(new Date(c.cohort + "-15")));
+  PD.axis(svg.append("g").attr("transform", `translate(0,${H - m.b})`), d3.axisBottom(x).tickValues([1, 6, 12, 18, maxM].filter((v, i, a) => a.indexOf(v) === i)).tickSize(3)
+    .tickFormat((v) => (v === 1 ? "+1 month" : "+" + v)));
+});
+
+PD.chart(document.getElementById("funnel"), 150, (svg, W, H) => {
+  const F = R.funnel, labels = ["first order", "2nd order ≤ 90 days", "3rd order ≤ 90 days"];
+  const m = { l: W < 560 ? 120 : 140, r: 96, t: 6, b: 6 };
+  const x = d3.scaleLinear().domain([0, F[0]]).range([m.l, W - m.r]);
+  const y = d3.scaleBand().domain(d3.range(3)).range([m.t, H - m.b]).padding(0.28);
+  svg.append("g").selectAll("rect").data(F).join("rect").attr("class", (d, i) => (i === 0 ? "f-muted" : "f-water"))
+    .attr("x", m.l).attr("y", (d, i) => y(i)).attr("width", (d) => x(d) - m.l).attr("height", y.bandwidth()).attr("rx", 2);
+  svg.append("g").selectAll("text").data(labels).join("text").attr("class", "t-lab").attr("text-anchor", "end")
+    .attr("x", m.l - 8).attr("y", (d, i) => y(i) + y.bandwidth() / 2 + 4).text((d) => d);
+  svg.append("g").selectAll("text").data(F).join("text").attr("class", "t-ink").attr("x", (d) => x(d) + 6)
+    .attr("y", (d, i) => y(i) + y.bandwidth() / 2 + 4).text((d, i) => comma(d) + (i ? " · " + pct1(d / F[0]) : ""));
+});
+
+</script>
+
+</body>
+</html>
