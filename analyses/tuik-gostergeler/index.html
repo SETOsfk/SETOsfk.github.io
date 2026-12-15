@@ -13,8 +13,8 @@
 <meta property="og:title" content="TÜİK verileriyle Türkiye">
 <meta property="og:description" content="Fiyatlardan nüfusa, enerjiden eğitime: TÜİK'in resmi verileri konu konu, sade bir dille ve her gün güncel. Her grafiğin verisi indirilebilir.">
 <meta property="og:url" content="https://setosfk.github.io/analyses/tuik-gostergeler/">
-<meta property="og:image" content="https://setosfk.github.io/analyses/tuik-gostergeler/og.png?v=20261215">
-<meta property="og:image:secure_url" content="https://setosfk.github.io/analyses/tuik-gostergeler/og.png?v=20261215">
+<meta property="og:image" content="https://setosfk.github.io/analyses/tuik-gostergeler/og.png?v=20261215b">
+<meta property="og:image:secure_url" content="https://setosfk.github.io/analyses/tuik-gostergeler/og.png?v=20261215b">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="627">
@@ -22,51 +22,40 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="TÜİK verileriyle Türkiye">
 <meta name="twitter:description" content="TÜİK'in resmi verileri konu konu, sade bir dille ve her gün güncel.">
-<meta name="twitter:image" content="https://setosfk.github.io/analyses/tuik-gostergeler/og.png?v=20261215">
+<meta name="twitter:image" content="https://setosfk.github.io/analyses/tuik-gostergeler/og.png?v=20261215b">
 <link rel="icon" href="favicon.svg">
 <script>try{var t=localStorage.getItem("pd-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
-<link rel="stylesheet" href="../../assets/pano.css">
 <link rel="stylesheet" href="theme.css">
 </head>
 <body>
-<header class="pd-top"><div class="in">
-  <a class="pd-brand" href="https://setosfk.github.io/" title="Portfolyo"><b>Sertan Şafak</b></a>
-  <span class="pd-crumb">/ <a href="https://setosfk.github.io/#analyses">Analizler</a></span>
-  <span class="sp"></span>
-  <button class="pd-iconbtn" id="pd-theme" type="button" aria-label="Temayı değiştir"></button>
-</div></header>
-<nav class="tk-nav" aria-label="Konular"><div class="in"></div></nav>
-<main class="pd-wrap">
-<section class="tk-hero">
-  <div class="tk-kick" style="--k:var(--accent)"><span>Canlı pano</span><span>Kaynak: TÜİK resmi veri servisi</span></div>
-  <h1>TÜİK verileriyle<br>Türkiye</h1>
-  <p>Fiyatlardan nüfusa, enerjiden eğitime kadar TÜİK'in yayımladığı veriler burada konu konu duruyor. Her sayfa önce verinin ne söylediğini sade bir dille özetler, sonra grafikleri gösterir. Sayfa günde iki kez kendini günceller ve her grafiğin verisi indirilebilir.</p>
-  <div class="tk-meta"><span id="tk-guncel">Son veri değişikliği: —</span><span id="tk-say"></span></div>
-</section>
-
-<table class="tk-defter">
-  <caption>Bugünün rakamları</caption>
-  <thead><tr><th>Konu</th><th>Son değer</th><th class="s">Seyir</th><th>Ne anlatıyor</th></tr></thead>
-  <tbody id="tk-defter"><tr><td colspan="4" class="tk-empty">Veriler yükleniyor.</td></tr></tbody>
-</table>
-
-<div class="tk-all">
-  <p>Tüm grafiklerin verisi tek dosyada. Her sekme bir grafiğe karşılık gelir; ilk sekmede kaynak listesi var.</p>
-  <div class="tk-dl"><a href="veri/tuik-tum-veriler.xlsx" download>Tüm veriler (Excel)</a></div>
-</div>
-
-<section class="tk-tiles" id="tk-tiles" aria-label="Konular"></section>
-
-<footer class="pd-foot">
-  <div><b>Nasıl çalışıyor</b><p>Bir GitHub Actions görevi günde iki kez (10:15 ve 18:15) TÜİK'in resmi SDMX servisine bağlanır. Yeni veri varsa grafikleri, özet cümleleri ve indirme dosyalarını yeniler. Değerler TÜİK'in yayımladığı haliyledir.</p></div>
-  <div><b>Veri ve lisans</b><p>Kaynak: <a href="https://veriportali.tuik.gov.tr/">TÜİK Veri Portalı</a>. Bu sayfa TÜİK'in resmi sayfası değildir. Verileri kullanırken kaynak olarak TÜİK'i göster.</p></div>
-  <div><b>Kod</b><p><a href="tuik.py">tuik.py</a> · <a href="konular.py">konular.py</a> · <a href="tuik.js">tuik.js</a> · <a href="https://github.com/SETOsfk/setosfk.github.io/blob/main/.github/workflows/tuik.yml">zamanlanmış görev</a></p></div>
-  <div><b>Yazar</b><a href="https://setosfk.github.io/">Sertan Şafak</a> · <a href="https://linkedin.com/in/sertansafak">LinkedIn</a> · <a href="https://github.com/SETOsfk">GitHub</a></div>
-</footer>
+<div class="app">
+<aside class="side" aria-label="Rapor sayfaları">
+  <a class="brand" href="./"><b>TÜİK Panosu</b><span>Türkiye'nin resmi istatistikleri</span></a>
+  <nav id="menu"></nav>
+  <div class="alt">
+    <a class="btn" href="./veri/tuik-tum-veriler.xlsx" download>Tüm veriler (Excel)</a>
+    <button class="btn" id="tema" type="button">Koyu tema</button>
+    <span>Hazırlayan: <a href="https://setosfk.github.io/">Sertan Şafak</a></span>
+  </div>
+</aside>
+<main class="main">
+  <div class="bar">
+    <div><h1><i></i>TÜİK verileriyle Türkiye</h1><p>Fiyatlardan nüfusa, enerjiden eğitime: TÜİK'in resmi verileri tek panoda. Bir karta tıklayınca o konunun sayfası açılır. Her grafiğin kaynağı altında yazar ve verisi indirilebilir.</p></div>
+    <div class="meta"><span class="chip" id="guncel">Güncellendi: —</span><span class="chip" id="say"></span><span class="chip">Kaynak: TÜİK</span></div>
+  </div>
+  <section class="kpis" id="kpis" aria-label="Temel göstergeler"></section>
+  <section class="grid" id="grid"><p class="bos">Veriler yükleniyor.</p></section>
+  
+  <footer class="dip">
+    <span>Veriler günde iki kez (10.15 ve 18.15) TÜİK'in resmi veri servisinden otomatik çekilir ve TÜİK'in yayımladığı haliyle gösterilir.</span>
+    <span>Bu sayfa TÜİK'in resmi sayfası değildir. Verileri kullanırken kaynak olarak TÜİK'i göster.</span>
+    <span>İl sınırları: <a href="https://github.com/alpers/Turkey-Maps-GeoJSON">alpers/Turkey-Maps-GeoJSON</a> (Apache 2.0).</span>
+    <span>Kod: <a href="./tuik.py">tuik.py</a> · <a href="./konular.py">konular.py</a> · <a href="https://github.com/SETOsfk/setosfk.github.io/blob/main/.github/workflows/tuik.yml">zamanlanmış görev</a></span>
+  </footer>
 </main>
-<script src="../../assets/d3.v7.min.js"></script>
-<script src="../../assets/pano.js"></script>
-<script src="tuik.js"></script>
-<script>PD.theme.init(document.getElementById("pd-theme")); TK.anaSayfa().catch(() => { document.getElementById("tk-defter").innerHTML = '<tr><td class="tk-empty">Veri dosyası henüz oluşmadı.</td></tr>'; });</script>
+</div>
+<script src="./../../assets/d3.v7.min.js"></script>
+<script src="./tuik.js"></script>
+<script>TK.kok = "./"; TK.anaSayfa();</script>
 </body>
 </html>

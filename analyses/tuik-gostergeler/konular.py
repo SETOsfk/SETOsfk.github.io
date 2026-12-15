@@ -488,4 +488,37 @@ K("turizm", "Turizm ve kültür", "#be185d", ["14", "10"],
       dict(id="turizm-urun", baslik="Turistler parayı en çok neye harcıyor?", alt="İç turizm tüketimi, ürüne göre, son yıl.",
            tur="cubuk", birim="", akis="DF_TU_T1", filtre={"INDICATOR": "T_ITT"}, ayir="TURIZM_URUN", haric=["_T", "1"],
            ozet=lambda v: f"Turizm harcamalarının en büyük kalemi <b>{kucuk(v['kategoriler'][0][0])}</b>; toplamın %{tr(v['kategoriler'][0][1] / sum(x for _, x in v['kategoriler']) * 100, 0)} kadarı bu kaleme gidiyor ({v['donem']})."),
-  ], vitrin="turizm-harcama")
+  ], vitrin="turizm-urun")
+
+
+# ---------------- Gösterge kartları (KPI) ----------------
+# Her konu sayfasının üstündeki kartlar. id: (kısa ad, vurgulanan seri ya da None, ek ayarlar)
+KPI = {
+    "enflasyon-yillik": ("Yıllık enflasyon",), "enflasyon-aylik": ("Aylık enflasyon",), "ufe": ("Üretici enflasyonu",),
+    "insaat-maliyet": ("İnşaat maliyeti, yıllık", "Toplam"), "katki": ("En büyük katkı (puan)",),
+    "issizlik": ("İşsizlik oranı", "Toplam"), "genc-issizlik": ("Genç işsizliği", "15-24 yaş"), "katilim": ("Kadınların işgücüne katılımı", "Kadın"),
+    "atil-isgucu": ("Atıl işgücü oranı", "Atıl işgücü oranı"), "kayit-disi": ("Kayıt dışı çalışma", "Toplam"),
+    "nufus": ("Nüfus",), "yaslanma": ("65 yaş ve üstü payı", "65 yaş ve üstü"), "dogurganlik": ("Doğurganlık hızı",),
+    "dogum-sayisi": ("Yıllık doğum",), "ilk-evlenme": ("Kadınlarda ilk evlenme yaşı", "Kadın"),
+    "ekonomik-guven": ("Ekonomik güven endeksi",), "tuketici-guven": ("Tüketici güven endeksi",), "konut-satis": ("Aylık konut satışı", "Toplam"),
+    "yabanciya-satis": ("Yabancıya konut satışı",), "insaat-uretim": ("İnşaat üretim endeksi",),
+    "kisi-basi-tr": ("Kişi başına gelir",), "kisi-basi-il": ("En yüksek gelirli il",), "sektor-pay": ("En büyük sektörün payı",), "buyume-katki": ("Büyümeye en çok katkı",),
+    "akaryakit": ("Benzin, litre", "Benzin"), "elektrik-gaz": ("Elektrik, kWh", "Elektrik"), "hanehalki-alan": ("Evde ısınmanın payı", None, {"kpi_pay": True}),
+    "hanehalki-kaynak": ("Evde doğal gazın payı", None, {"kpi_pay": True}),
+    "hadler": ("Dış ticaret hadleri",), "ihracat-miktar": ("İhracat miktar endeksi",), "ithalat-miktar": ("İthalat miktar endeksi",),
+    "hizmet-dengesi": ("Hizmet ihracatı", "Hizmet ihracatı"),
+    "atik": ("Kişi başı günlük atık",), "su": ("Kişi başı günlük su",), "sera-gazi": ("Kişi başı sera gazı",),
+    "egitim-suresi": ("Ortalama eğitim süresi, kadın", "Kadın"), "universite": ("Üniversite mezunu kadın (25-34)", "Kadın"), "il-egitim": ("Eğitim süresi en uzun il",),
+    "arac-sayisi": ("Otomobil sayısı", "Otomobil"), "trafik-olu": ("Trafikte ölen", None, {"kpi_toplam": True}), "kaza-sayisi": ("Ölümlü/yaralanmalı kaza",),
+    "traktor": ("Traktör sayısı",), "sut": ("Aylık toplanan inek sütü",), "sut-urunleri": ("En çok üretilen süt ürünü",),
+    "turizm-urun": ("En büyük turizm harcaması", None, {"kpi_pay": True}),
+}
+for _k in KONULAR:
+    for _g in _k["grafikler"]:
+        if _g["id"] in KPI:
+            t = KPI[_g["id"]]
+            _g["kpi"] = t[0]
+            if len(t) > 1 and t[1]:
+                _g.setdefault("vurgu", t[1])
+            if len(t) > 2:
+                _g.update(t[2])

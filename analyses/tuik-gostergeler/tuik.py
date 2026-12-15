@@ -55,7 +55,7 @@ def get(_tok, path, accept, **q):
     """Yetkili istek. Token paylaşılır; 401 gelirse (süresi dolmuşsa) bir kez yenilenir."""
     url = BASE + path + ("?" + urllib.parse.urlencode(q) if q else "")
     kullanilan = None
-    for deneme in range(2):
+    for deneme in range(3):
         with _KILIT:
             if "t" not in _TOK or (deneme and _TOK["t"] == kullanilan):
                 _TOK["t"] = token()
@@ -63,7 +63,7 @@ def get(_tok, path, accept, **q):
         try:
             return http(url, headers={"Authorization": "Bearer " + kullanilan, "Accept": accept, "Accept-Language": "tr"})
         except SystemExit as e:
-            if deneme or "HTTP 401" not in str(e):
+            if deneme == 2 or "HTTP 401" not in str(e):
                 raise
 
 
@@ -223,8 +223,12 @@ def guncelle(_tok):
             return a, rows(None, a, "all", **({"startPeriod": bas[a]} if bas[a] else {}))
         except (SystemExit, Exception) as e:
             print("ALINAMADI", a, e); return a, None
-    with ThreadPoolExecutor(6) as ex:
+    with ThreadPoolExecutor(4) as ex:
         ham = dict(ex.map(cek, bas))
+    # ponytail: servis yoğunken rastgele akışlar zaman aşımına düşüyor; alınamayanları bir kez sırayla tekrar dene
+    if not yerel:
+        for a in [a for a, v in ham.items() if v is None]:
+            ham[a] = cek(a)[1]
 
     simdi = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
     OUT.mkdir(exist_ok=True)
@@ -260,7 +264,8 @@ def guncelle(_tok):
                 print("HATA", k["id"], g["id"], e)
                 if g["id"] not in eski:
                     continue
-                g = eski[g["id"]] | {"ozet_f": None}
+                # eski veriyi koru, tanımdaki yeni ayarları (başlık, gösterge adı vb.) uygula
+                g = eski[g["id"]] | {x: y for x, y in g.items() if x not in ("veri", "ozet", "kaynak")} | {"ozet_f": None}
             g.pop("ozet_f", None)
             for x in ("filtre", "haric", "adlar", "sira", "devam"):
                 g.pop(x, None)
@@ -290,7 +295,7 @@ def guncelle(_tok):
         bas_g = next((g for g in grafikler if g["id"] == k.get("vitrin")), grafikler[0] if grafikler else None)
         ozet["konular"].append(dict(id=k["id"], ad=k["ad"], renk=k["renk"], giris=k["giris"], kisaca=kisa[:1],
                                     grafik_sayisi=len(grafikler), set_sayisi=len(k.get("setler", [])),
-                                    guncellendi=sayfa["guncellendi"], vitrin=bas_g and {x: bas_g[x] for x in ("id", "baslik", "tur", "birim", "veri", "vurgu") if x in bas_g}))
+                                    guncellendi=sayfa["guncellendi"], vitrin=bas_g and {x: y for x, y in bas_g.items() if x not in ("ozet_f",)}))
         sayfa_yaz(k)
     (OUT / "ozet.json").write_text(json.dumps(ozet, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     if tum:
