@@ -46,9 +46,20 @@ def token():
     return json.loads(http(TOKEN_URL, body, {"Content-Type": "application/x-www-form-urlencoded"}))["access_token"]
 
 
+_TOK = {}
+
+
 def get(tok, path, accept, **q):
+    # ponytail: tok parametresi geriye uyum için; gerçek token _TOK'ta, 401'de bir kez yenilenir
     url = BASE + path + ("?" + urllib.parse.urlencode(q) if q else "")
-    return http(url, headers={"Authorization": "Bearer " + tok, "Accept": accept})
+    for yenile in (False, True):
+        if yenile or "t" not in _TOK:
+            _TOK["t"] = token()
+        try:
+            return http(url, headers={"Authorization": "Bearer " + _TOK["t"], "Accept": accept})
+        except SystemExit as e:
+            if yenile or "HTTP 401" not in str(e):
+                raise
 
 
 CSV_ACCEPT = "application/vnd.sdmx.data+csv;version=2.0;labels=both"
