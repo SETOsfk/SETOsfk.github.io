@@ -22,9 +22,6 @@ SERIES = [
          akis="DF_TUFE_SDMX_TT01", anahtar="TR.M.1..", baslangic="2018-01"),
 ]
 
-KESIF_KELIMELER = ["tüketici fiyat", "üretici fiyat", "işgücü", "işsizlik", "gayrisafi", "sanayi üretim",
-                   "güven endeksi", "dış ticaret", "konut satış", "nüfus"]
-
 
 def http(url, data=None, headers=None, tries=4):
     for i in range(tries):
@@ -74,22 +71,31 @@ def katalog(tok):
 
 
 def kesif(tok):
+    """Tüm katalog, kategori şeması ve her akışın son gözlemi (yapıyı görmek için)."""
     d = OUT / "_kesif"
     d.mkdir(parents=True, exist_ok=True)
     flows = katalog(tok)
     with open(d / "katalog.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, ["id", "ad_tr", "ad_en"]); w.writeheader(); w.writerows(flows)
-    tr = str.maketrans("İIŞĞÜÖÇ", "iışğüöç")
-    sec = [x for x in flows if any(k in (x["ad_tr"] or "").translate(tr).lower() for k in KESIF_KELIMELER)]
-    for x in sec[:40]:
+    for yol, ad in [("categoryscheme/all/all/latest?references=categorisation", "kategoriler.xml")]:
+        try:
+            (d / ad).write_bytes(get(tok, yol.split("?")[0], "application/xml", **dict([yol.split("?")[1].split("=")])))
+        except SystemExit as e:
+            print("kategori alınamadı", e)
+    ozet = []
+    for x in flows:
         try:
             r = rows(tok, x["id"], "all", lastNObservations=1)
         except SystemExit as e:
-            print("atla", x["id"], e); continue
+            ozet.append(dict(id=x["id"], seri=0, son="", hata=str(e))); continue
+        son = max((y.get("TIME_PERIOD", "") for y in r), default="")
+        ozet.append(dict(id=x["id"], seri=len(r), son=son, hata=""))
         if r:
             with open(d / f"{x['id']}.csv", "w", newline="", encoding="utf-8") as f:
-                w = csv.DictWriter(f, list(r[0])); w.writeheader(); w.writerows(r)
-    print(f"{len(flows)} akış, {len(sec)} eşleşme -> {d}")
+                w = csv.DictWriter(f, list(r[0])); w.writeheader(); w.writerows(r[:1500])
+    with open(d / "ozet.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, ["id", "seri", "son", "hata"]); w.writeheader(); w.writerows(ozet)
+    print(f"{len(flows)} akış -> {d}")
 
 
 def code(v):  # labels=both: "TR: Türkiye" -> "TR"
