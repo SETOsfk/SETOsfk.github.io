@@ -27,7 +27,7 @@ def http(url, data=None, headers=None, tries=3):
     for i in range(tries):
         try:
             req = urllib.request.Request(url, data=data, headers=headers or {})
-            with urllib.request.urlopen(req, timeout=90) as r:
+            with urllib.request.urlopen(req, timeout=240) as r:
                 return r.read()
         except urllib.error.HTTPError as e:
             if e.code in (400, 401, 403, 404) or i == tries - 1:
@@ -38,27 +38,40 @@ def http(url, data=None, headers=None, tries=3):
         time.sleep(5 * (i + 1))
 
 
+import threading
+_KILIT = threading.Lock()
+
+
 def token():
     key = os.environ.get("TUIK_SDMX_API_KEY", "").strip()
     if not key:
         raise SystemExit("TUIK_SDMX_API_KEY yok.")
     body = urllib.parse.urlencode(dict(grant_type="password", client_id="nsi-ws-consumer", api_key=key)).encode()
-    return json.loads(http(TOKEN_URL, body, {"Content-Type": "application/x-www-form-urlencoded"}))["access_token"]
+    for i in range(4):
+        b = http(TOKEN_URL, body, {"Content-Type": "application/x-www-form-urlencoded"})
+        try:
+            return json.loads(b)["access_token"]
+        except (ValueError, KeyError, TypeError):
+            time.sleep(10 * (i + 1))  # boş/HTML yanıt: servis yoğun
+    raise SystemExit("Token alınamadı.")
 
 
 _TOK = {}
 
 
-def get(tok, path, accept, **q):
-    # ponytail: tok parametresi geriye uyum için; gerçek token _TOK'ta, 401'de bir kez yenilenir
+def get(_tok, path, accept, **q):
+    """Yetkili istek. Token paylaşılır; 401 gelirse (süresi dolmuşsa) bir kez yenilenir."""
     url = BASE + path + ("?" + urllib.parse.urlencode(q) if q else "")
-    for yenile in (False, True):
-        if yenile or "t" not in _TOK:
-            _TOK["t"] = token()
+    kullanilan = None
+    for deneme in range(2):
+        with _KILIT:
+            if "t" not in _TOK or (deneme and _TOK["t"] == kullanilan):
+                _TOK["t"] = token()
+            kullanilan = _TOK["t"]
         try:
-            return http(url, headers={"Authorization": "Bearer " + _TOK["t"], "Accept": accept})
+            return http(url, headers={"Authorization": "Bearer " + kullanilan, "Accept": accept})
         except SystemExit as e:
-            if yenile or "HTTP 401" not in str(e):
+            if deneme or "HTTP 401" not in str(e):
                 raise
 
 
