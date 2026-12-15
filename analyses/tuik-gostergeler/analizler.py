@@ -19,6 +19,8 @@ def yukle():
         if p.stem in ("ozet", "analizler"):
             continue
         d = json.loads(p.read_text(encoding="utf-8"))
+        if not isinstance(d, dict) or "grafikler" not in d:
+            continue  # dizin.json, tufe-maddeler.json gibi konu dışı dosyalar
         D[p.stem] = {g["id"]: g for g in d.get("grafikler", [])}
     return D
 
