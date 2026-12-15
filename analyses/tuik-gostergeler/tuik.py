@@ -15,14 +15,6 @@ BASE = "https://nsiws.tuik.gov.tr/rest/"
 TOKEN_URL = "https://giris.tuik.gov.tr/realms/web/protocol/openid-connect/token"
 OUT = Path(__file__).parent / "veri"
 
-# Her gösterge: akış (dataflow), SDMX anahtarı (boyut sırasıyla, '.' ayraçlı), başlangıç dönemi.
-# ponytail: anahtarlar elle seçildi (kesif çıktısından); TÜİK akışı değiştirirse burası güncellenir.
-SERIES = [
-    dict(slug="enflasyon", ad="Tüketici fiyatları, yıllık değişim", birim="%",
-         akis="DF_TUFE_SDMX_TT01", anahtar="TR.M.1..", baslangic="2018-01"),
-]
-
-
 def http(url, data=None, headers=None, tries=3):
     for i in range(tries):
         try:
@@ -127,48 +119,181 @@ def code(v):  # labels=both: "TR: Türkiye" -> "TR"
     return (v or "").split(":", 1)[0].strip()
 
 
-def guncelle(tok):
-    names = {x["id"]: x["ad_tr"] for x in katalog(tok)}
-    OUT.mkdir(exist_ok=True)
-    meta, seriler = [], {}
-    for s in SERIES:
-        r = rows(tok, s["akis"], s["anahtar"], startPeriod=s["baslangic"])
-        pts = sorted((x["TIME_PERIOD"], float(x["OBS_VALUE"])) for x in r if x.get("OBS_VALUE") not in (None, "", "NaN"))
-        if not pts:
-            raise SystemExit(f"Boş seri: {s['slug']}")
-        if len({p[0] for p in pts}) != len(pts):
-            raise SystemExit(f"{s['slug']}: anahtar birden çok seri döndürdü, daralt.")
-        with open(OUT / f"{s['slug']}.csv", "w", newline="", encoding="utf-8") as f:
-            w = csv.writer(f); w.writerow(["donem", "deger"]); w.writerows(pts)
-        seriler[s["slug"]] = [list(p) for p in pts]
-        meta.append(dict(s, kaynak=names.get(s["akis"], s["akis"]), son=pts[-1][0], n=len(pts)))
+def etiket(v):  # "TR: Türkiye" -> "Türkiye"
+    v = v or ""
+    return v.split(":", 1)[1].strip() if ":" in v else v.strip()
 
-    eski = OUT / "veri.json"
-    if eski.exists():
-        e = json.loads(eski.read_text(encoding="utf-8"))
-        if e["seriler"] == seriler and e["gostergeler"] == meta:
-            print("değişiklik yok"); return
+
+def suz(r, g):
+    """Bir grafiğin filtresine uyan satırlar. Revizyon boyutu varsa en son yayım dönemi kalır."""
+    f = g.get("filtre", {})
+    out = [x for x in r if all(code(x.get(k)) in (v if isinstance(v, (list, tuple, set)) else [v]) for k, v in f.items())
+           and x.get("OBS_VALUE") not in (None, "", "NaN")]
+    if out and "YAYIM_DONEMI" in out[0]:
+        son = max(code(x["YAYIM_DONEMI"]) for x in out)
+        out = [x for x in out if code(x["YAYIM_DONEMI"]) == son]
+    return out
+
+
+def tekil(out, anahtar, g):
+    """(seri, dönem) başına tek değer olmalı; değilse filtrede eksik boyut var."""
+    d = {}
+    for x in out:
+        k = anahtar(x)
+        if k in d and d[k][0] != float(x["OBS_VALUE"]):
+            fark = [c for c in x if c not in ("OBS_VALUE",) and x[c] != d[k][1].get(c)]
+            raise ValueError(f"{g['id']}: aynı nokta birden çok kez geldi; ayrılan boyutlar: {fark[:6]}")
+        d[k] = (float(x["OBS_VALUE"]), x)
+    return {k: v[0] for k, v in d.items()}
+
+
+def cikar(r, g):
+    """Ham SDMX satırlarından grafiğin verisini çıkarır."""
+    out = suz(r, g)
+    if not out:
+        raise ValueError(f"{g['id']}: filtre boş sonuç verdi")
+    ayir, tur = g.get("ayir"), g["tur"]
+    haric = set(g.get("haric", []))
+    ad = lambda x: g.get("adlar", {}).get(code(x[ayir]), etiket(x[ayir])) if ayir else g.get("seri_adi", "")
+    if ayir:
+        out = [x for x in out if code(x[ayir]) not in haric]
+    if tur == "cizgi":
+        d = tekil(out, lambda x: (ad(x), x["TIME_PERIOD"]), g)
+        seriler = {}
+        for (s, p), v in d.items():
+            seriler.setdefault(s, []).append([p, v])
+        sira = g.get("sira") or sorted(seriler, key=lambda s: -seriler[s][-1][1] if seriler[s] else 0)
+        return dict(seriler=[dict(ad=s, noktalar=sorted(seriler[s])) for s in sira if s in seriler])
+    # kesit grafikleri: tek dönem (en son ya da g["donem"])
+    donem = g.get("donem") or max(x["TIME_PERIOD"] for x in out)
+    out = [x for x in out if x["TIME_PERIOD"] == donem]
+    if tur in ("cubuk", "harita"):
+        d = tekil(out, lambda x: ad(x) if tur == "cubuk" else code(x[ayir]), g)
+        adlar = {code(x[ayir]): etiket(x[ayir]) for x in out}
+        sirali = sorted(d.items(), key=lambda kv: -kv[1])
+        if tur == "cubuk":
+            return dict(donem=donem, kategoriler=[[k, v] for k, v in sirali[: g.get("ilk", 40)]])
+        return dict(donem=donem, iller=[[k, adlar[k], v] for k, v in sirali])
+    if tur == "piramit":
+        yas, cins = g["yas"], g["cinsiyet"]
+        d = tekil(out, lambda x: (etiket(x[yas]), code(x[cins])), g)
+        sira = sorted({k[0] for k in d}, key=lambda s: int("".join(c for c in s.split("-")[0] if c.isdigit()) or 0))
+        return dict(donem=donem, yaslar=sira, erkek=[d.get((y, "1"), 0) for y in sira], kadin=[d.get((y, "2"), 0) for y in sira])
+    raise ValueError(f"bilinmeyen tür {tur}")
+
+
+def tablo(g):
+    """Grafikte görünen verinin düz tablo hali (CSV/Excel için)."""
+    v = g["veri"]
+    if g["tur"] == "cizgi":
+        return ["seri", "donem", "deger"], [[s["ad"], p, x] for s in v["seriler"] for p, x in s["noktalar"]]
+    if g["tur"] == "cubuk":
+        return ["kategori", "donem", "deger"], [[k, v["donem"], x] for k, x in v["kategoriler"]]
+    if g["tur"] == "harita":
+        return ["il_kodu", "il", "donem", "deger"], [[k, a, v["donem"], x] for k, a, x in v["iller"]]
+    if g["tur"] == "piramit":
+        return ["yas_grubu", "donem", "erkek", "kadin"], [[y, v["donem"], e, k] for y, e, k in zip(v["yaslar"], v["erkek"], v["kadin"])]
+
+
+def guncelle(_tok):
+    from concurrent.futures import ThreadPoolExecutor
+    import konular
+    names = {x["id"]: x["ad_tr"] for x in katalog(None)}
+    # ponytail: konu → veri seti eşlemesi TÜİK kategori şemasından bir kez çıkarıldı (setler.json); şema değişirse kesif ile yenile
+    setler = json.loads((Path(__file__).parent / "setler.json").read_text(encoding="utf-8"))
+    for k in konular.KONULAR:
+        k["setler"] = [f for c in k["kategoriler"] for f in setler.get(c, [])]
+    # her akış bir kez, gereken en erken dönemden
+    bas = {}
+    for k in konular.KONULAR:
+        for g in k["grafikler"]:
+            b = g.get("baslangic", "")
+            bas[g["akis"]] = min(bas.get(g["akis"], b), b) if g["akis"] in bas else b
+    def cek(a):
+        try:
+            return a, rows(None, a, "all", **({"startPeriod": bas[a]} if bas[a] else {}))
+        except (SystemExit, Exception) as e:
+            print("ALINAMADI", a, e); return a, None
+    with ThreadPoolExecutor(6) as ex:
+        ham = dict(ex.map(cek, bas))
+
     simdi = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
-    (OUT / "veri.json").write_text(json.dumps(dict(guncellendi=simdi, gostergeler=meta, seriler=seriler),
-                                              ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    OUT.mkdir(exist_ok=True)
     try:
         from openpyxl import Workbook
     except ImportError:
-        print("openpyxl yok, XLSX atlandı"); return
-    wb = Workbook(); ks = wb.active; ks.title = "Kaynaklar"
-    ks.append(["Gösterge", "Birim", "TÜİK veri akışı", "Akış adı", "SDMX anahtarı", "Son dönem", "Çekildi (UTC)"])
-    for m in meta:
-        ks.append([m["ad"], m["birim"], m["akis"], m["kaynak"], m["anahtar"], m["son"], simdi])
-        ws = wb.create_sheet(m["slug"][:31]); ws.append(["donem", "deger"])
-        tek = Workbook(); t = tek.active; t.title = m["slug"][:31]; t.append(["donem", "deger"])
-        for p in seriler[m["slug"]]:
-            ws.append(p); t.append(p)
-        k = tek.create_sheet("Kaynak")
-        k.append(["Kaynak", f"TÜİK, {m['kaynak']} ({m['akis']})"]); k.append(["SDMX anahtarı", m["anahtar"]]); k.append(["Çekildi (UTC)", simdi])
-        tek.save(OUT / f"{m['slug']}.xlsx")
-    wb.save(OUT / "tuik-gostergeler.xlsx")
-    print("güncellendi:", ", ".join(f"{m['slug']} {m['son']}" for m in meta))
+        Workbook = None
+    tum = Workbook() if Workbook else None
+    if tum:
+        tum.active.title = "Kaynaklar"; tum.active.append(["Konu", "Grafik", "TÜİK veri seti", "Kimlik", "Son dönem", "Dosya"])
+    ozet = dict(guncellendi=simdi, konular=[])
+    for k in konular.KONULAR:
+        yol = OUT / f"{k['id']}.json"
+        eski = {g["id"]: g for g in json.loads(yol.read_text(encoding="utf-8"))["grafikler"]} if yol.exists() else {}
+        grafikler = []
+        for g in k["grafikler"]:
+            g = {x: y for x, y in g.items() if not callable(y)} | {"ozet_f": g.get("ozet")}
+            try:
+                if ham.get(g["akis"]) is None:
+                    raise ValueError("akış alınamadı")
+                g["veri"] = cikar(ham[g["akis"]], g)
+                g["kaynak"] = names.get(g["akis"], g["akis"])
+                g["ozet"] = g["ozet_f"](g["veri"]) if g["ozet_f"] else ""
+            except Exception as e:
+                print("HATA", k["id"], g["id"], e)
+                if g["id"] not in eski:
+                    continue
+                g = eski[g["id"]] | {"ozet_f": None}
+            g.pop("ozet_f", None)
+            for x in ("filtre", "haric", "adlar", "sira"):
+                g.pop(x, None)
+            grafikler.append(g)
+            # indirme dosyaları
+            d = OUT / k["id"]; d.mkdir(exist_ok=True)
+            bas_, satir = tablo(g)
+            with open(d / f"{g['id']}.csv", "w", newline="", encoding="utf-8") as f:
+                w = csv.writer(f); w.writerow(bas_); w.writerows(satir)
+            if Workbook:
+                wb = Workbook(); ws = wb.active; ws.title = "veri"; ws.append(bas_)
+                for x in satir: ws.append(x)
+                kk = wb.create_sheet("kaynak")
+                for x in (["Grafik", g["baslik"]], ["Kaynak", f"TÜİK, {g['kaynak']} ({g['akis']})"], ["Çekildi (UTC)", simdi], ["Sayfa", f"https://setosfk.github.io/analyses/tuik-gostergeler/{k['id']}/"]):
+                    kk.append(x)
+                wb.save(d / f"{g['id']}.xlsx")
+                sh = tum.create_sheet(f"{k['id'][:12]}-{g['id'][:17]}"); sh.append(bas_)
+                for x in satir: sh.append(x)
+                tum["Kaynaklar"].append([k["ad"], g["baslik"], g["kaynak"], g["akis"], son_donem(g), sh.title])
+        kisa = [g["ozet"] for g in grafikler if g.get("ozet")][: k.get("ozet_sayisi", 4)]
+        sayfa = dict(id=k["id"], ad=k["ad"], renk=k["renk"], giris=k["giris"], kisaca=kisa, grafikler=grafikler,
+                     tum_setler=[dict(id=f, ad=names.get(f, f)) for f in k.get("setler", [])], guncellendi=simdi)
+        onceki = json.loads(yol.read_text(encoding="utf-8")) if yol.exists() else None
+        if onceki and {**onceki, "guncellendi": ""} == {**sayfa, "guncellendi": ""}:
+            sayfa["guncellendi"] = onceki["guncellendi"]
+        yol.write_text(json.dumps(sayfa, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        bas_g = next((g for g in grafikler if g["id"] == k.get("vitrin")), grafikler[0] if grafikler else None)
+        ozet["konular"].append(dict(id=k["id"], ad=k["ad"], renk=k["renk"], giris=k["giris"], kisaca=kisa[:1],
+                                    grafik_sayisi=len(grafikler), set_sayisi=len(k.get("setler", [])),
+                                    guncellendi=sayfa["guncellendi"], vitrin=bas_g and {x: bas_g[x] for x in ("id", "baslik", "tur", "birim", "veri")}))
+        sayfa_yaz(k)
+    (OUT / "ozet.json").write_text(json.dumps(ozet, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    if tum:
+        tum.save(OUT / "tuik-tum-veriler.xlsx")
+    print("tamam:", sum(len(json.loads((OUT / f"{k['id']}.json").read_text())["grafikler"]) for k in konular.KONULAR), "grafik")
 
+
+def son_donem(g):
+    v = g["veri"]
+    return max(s["noktalar"][-1][0] for s in v["seriler"]) if g["tur"] == "cizgi" else v["donem"]
+
+
+def sayfa_yaz(k):
+    """Konu sayfasını şablondan üretir (og etiketleri konuya özgü)."""
+    sablon = (Path(__file__).parent / "konu.sablon.html").read_text(encoding="utf-8")
+    esc = lambda s: s.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;")
+    html = (sablon.replace("{{ID}}", k["id"]).replace("{{AD}}", esc(k["ad"])).replace("{{GIRIS}}", esc(k["giris"]))
+            .replace("{{RENK}}", k["renk"]))
+    d = Path(__file__).parent / k["id"]; d.mkdir(exist_ok=True)
+    (d / "index.html").write_text(html, encoding="utf-8")
 
 def sonda(yollar):
     """Geliştirme aracı: verilen REST yollarını çeker, süreyi yazar, veri/_kesif/sonda/ altına kaydeder."""

@@ -3,27 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta property="og:type" content="article">
+<title>TÜİK verileriyle Türkiye — Sertan Şafak</title>
+<meta name="description" content="Fiyatlardan nüfusa, enerjiden eğitime: TÜİK'in resmi verileri konu konu, sade bir dille ve her gün güncel. Her grafiğin verisi indirilebilir.">
+<meta name="author" content="Sertan Şafak">
+<link rel="canonical" href="https://setosfk.github.io/analyses/tuik-gostergeler/">
+<meta property="og:type" content="website">
 <meta property="og:site_name" content="Sertan Şafak">
 <meta property="og:locale" content="tr_TR">
-<meta property="og:title" content="Türkiye'nin temel göstergeleri, TÜİK'ten kendiliğinden güncellenen pano">
-<meta property="og:description" content="Enflasyon, işsizlik, büyüme ve diğer göstergeler TÜİK'in resmi veri servisinden her gün çekiliyor. Her grafiğin verisi CSV ve Excel olarak indirilebiliyor.">
+<meta property="og:title" content="TÜİK verileriyle Türkiye">
+<meta property="og:description" content="Fiyatlardan nüfusa, enerjiden eğitime: TÜİK'in resmi verileri konu konu, sade bir dille ve her gün güncel. Her grafiğin verisi indirilebilir.">
 <meta property="og:url" content="https://setosfk.github.io/analyses/tuik-gostergeler/">
 <meta property="og:image" content="https://setosfk.github.io/analyses/tuik-gostergeler/og.png?v=20261215">
 <meta property="og:image:secure_url" content="https://setosfk.github.io/analyses/tuik-gostergeler/og.png?v=20261215">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="627">
-<meta property="og:image:alt" content="TÜİK göstergeleri panosu">
+<meta property="og:image:alt" content="TÜİK verileriyle Türkiye panosu">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Türkiye'nin temel göstergeleri, TÜİK'ten kendiliğinden güncellenen pano">
-<meta name="twitter:description" content="Enflasyon, işsizlik, büyüme ve diğer göstergeler TÜİK'in resmi veri servisinden her gün çekiliyor. Her grafiğin verisi CSV ve Excel olarak indirilebiliyor.">
+<meta name="twitter:title" content="TÜİK verileriyle Türkiye">
+<meta name="twitter:description" content="TÜİK'in resmi verileri konu konu, sade bir dille ve her gün güncel.">
 <meta name="twitter:image" content="https://setosfk.github.io/analyses/tuik-gostergeler/og.png?v=20261215">
-<title>TÜİK göstergeleri panosu — Sertan Şafak</title>
-<meta name="description" content="Türkiye'nin temel göstergeleri TÜİK'in resmi SDMX servisinden her gün çekiliyor. Her grafiğin kaynağı yazıyor ve verisi indirilebiliyor.">
-<meta name="author" content="Sertan Şafak">
-<link rel="canonical" href="https://setosfk.github.io/analyses/tuik-gostergeler/">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' fill='%23fffcf5' stroke='%231f1c17' stroke-width='2'/%3E%3Cpath d='M7 22l6-6 4 3 8-9' fill='none' stroke='%23b0202e' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="icon" href="favicon.svg">
 <script>try{var t=localStorage.getItem("pd-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="stylesheet" href="../../assets/pano.css">
 <link rel="stylesheet" href="theme.css">
@@ -31,122 +31,42 @@
 <body>
 <header class="pd-top"><div class="in">
   <a class="pd-brand" href="https://setosfk.github.io/" title="Portfolyo"><b>Sertan Şafak</b></a>
-  <span class="pd-crumb">/ <a href="https://setosfk.github.io/#analyses">Analizler · TÜİK göstergeleri</a></span>
+  <span class="pd-crumb">/ <a href="https://setosfk.github.io/#analyses">Analizler</a></span>
   <span class="sp"></span>
   <button class="pd-iconbtn" id="pd-theme" type="button" aria-label="Temayı değiştir"></button>
 </div></header>
+<nav class="tk-nav" aria-label="Konular"><div class="in"></div></nav>
 <main class="pd-wrap">
-<section class="pd-head">
-  <div class="pd-kicker"><span>Canlı pano</span> · <span>Kaynak: TÜİK SDMX servisi</span></div>
-  <h1 class="pd-title">Türkiye'nin temel göstergeleri, TÜİK'ten kendiliğinden güncelleniyor</h1>
-  <p class="pd-answer" id="ozet">Veriler yükleniyor.</p>
-  <div class="bl-mast"><span id="mast-guncel">Son kontrol: —</span><span>Günde iki kez, 10:15 ve 18:15</span><span id="mast-n"></span></div>
+<section class="tk-hero">
+  <div class="tk-kick" style="--k:var(--accent)"><span>Canlı pano</span><span>Kaynak: TÜİK resmi veri servisi</span></div>
+  <h1>TÜİK verileriyle<br>Türkiye</h1>
+  <p>Fiyatlardan nüfusa, enerjiden eğitime kadar TÜİK'in yayımladığı veriler burada konu konu duruyor. Her sayfa önce verinin ne söylediğini sade bir dille özetler, sonra grafikleri gösterir. Sayfa günde iki kez kendini günceller ve her grafiğin verisi indirilebilir.</p>
+  <div class="tk-meta"><span id="tk-guncel">Son veri değişikliği: —</span><span id="tk-say"></span></div>
 </section>
 
-<section class="bl-all">
-  <p>Bu sayfadaki her grafiğin altında kaynağı ve verinin kendisi var. İstersen tüm göstergeleri tek dosyada alabilirsin.</p>
-  <div class="bl-dl"><a href="veri/tuik-gostergeler.xlsx" download>Tümü (Excel)</a><a href="veri/veri.json" download>Tümü (JSON)</a></div>
-</section>
+<table class="tk-defter">
+  <caption>Bugünün rakamları</caption>
+  <thead><tr><th>Konu</th><th>Son değer</th><th class="s">Seyir</th><th>Ne anlatıyor</th></tr></thead>
+  <tbody id="tk-defter"><tr><td colspan="4" class="tk-empty">Veriler yükleniyor.</td></tr></tbody>
+</table>
 
-<section class="bl-grid" id="kartlar"><p class="bl-empty">Veriler yükleniyor.</p></section>
+<div class="tk-all">
+  <p>Tüm grafiklerin verisi tek dosyada. Her sekme bir grafiğe karşılık gelir; ilk sekmede kaynak listesi var.</p>
+  <div class="tk-dl"><a href="veri/tuik-tum-veriler.xlsx" download>Tüm veriler (Excel)</a></div>
+</div>
+
+<section class="tk-tiles" id="tk-tiles" aria-label="Konular"></section>
 
 <footer class="pd-foot">
-  <div><b>Nasıl çalışıyor</b><p>Bir GitHub Actions görevi günde iki kez TÜİK'in resmi SDMX servisine bağlanır. Yeni veri varsa CSV, Excel ve JSON dosyalarını günceller, sayfa da bu dosyaları okur. Değerler TÜİK'in yayımladığı haliyle gösterilir; hesaplama yapılmaz.</p></div>
-  <div><b>Veri ve lisans</b><p>Kaynak: <a href="https://veriportali.tuik.gov.tr/">TÜİK Veri Portalı</a>, SDMX servisi (nsiws.tuik.gov.tr). Bu sayfa TÜİK'in resmi sayfası değildir. Verileri kullanırken kaynak olarak TÜİK'i göster.</p></div>
-  <div><b>Yeniden üret</b><pre>TUIK_SDMX_API_KEY=... python tuik.py</pre><p style="margin:8px 0 0"><a href="tuik.py">tuik.py</a> · <a href="https://github.com/SETOsfk/setosfk.github.io/blob/main/.github/workflows/tuik.yml">zamanlanmış görev</a></p></div>
+  <div><b>Nasıl çalışıyor</b><p>Bir GitHub Actions görevi günde iki kez (10:15 ve 18:15) TÜİK'in resmi SDMX servisine bağlanır. Yeni veri varsa grafikleri, özet cümleleri ve indirme dosyalarını yeniler. Değerler TÜİK'in yayımladığı haliyledir.</p></div>
+  <div><b>Veri ve lisans</b><p>Kaynak: <a href="https://veriportali.tuik.gov.tr/">TÜİK Veri Portalı</a>. Bu sayfa TÜİK'in resmi sayfası değildir. Verileri kullanırken kaynak olarak TÜİK'i göster.</p></div>
+  <div><b>Kod</b><p><a href="tuik.py">tuik.py</a> · <a href="konular.py">konular.py</a> · <a href="tuik.js">tuik.js</a> · <a href="https://github.com/SETOsfk/setosfk.github.io/blob/main/.github/workflows/tuik.yml">zamanlanmış görev</a></p></div>
   <div><b>Yazar</b><a href="https://setosfk.github.io/">Sertan Şafak</a> · <a href="https://linkedin.com/in/sertansafak">LinkedIn</a> · <a href="https://github.com/SETOsfk">GitHub</a></div>
 </footer>
 </main>
 <script src="../../assets/d3.v7.min.js"></script>
 <script src="../../assets/pano.js"></script>
-<script>
-const AY = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
-const nf = (d) => new Intl.NumberFormat("tr-TR", { minimumFractionDigits: d, maximumFractionDigits: d });
-// "2026-11" | "2026-Q3" | "2026" -> Date + okunur etiket
-function donem(p) {
-  let m;
-  if ((m = /^(\d{4})-(\d{2})$/.exec(p))) return { t: new Date(+m[1], +m[2] - 1), s: `${AY[+m[2] - 1]} ${m[1]}`, f: "Aylık" };
-  if ((m = /^(\d{4})-Q(\d)$/.exec(p))) return { t: new Date(+m[1], (+m[2] - 1) * 3 + 1), s: `${m[1]} ${m[2]}. çeyrek`, f: "Çeyreklik" };
-  if ((m = /^(\d{4})$/.exec(p))) return { t: new Date(+m[1], 6), s: m[1], f: "Yıllık" };
-  return { t: new Date(p), s: p, f: "" };
-}
-const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-const fmt = (v, birim) => { const s = nf(1).format(v).replace("-", "−"); return birim === "%" ? "%" + s : s + (birim ? " " + birim : ""); };
-
-function grafik(el, pts, g) {
-  const box = el.querySelector(".bl-chart"), tip = box.querySelector(".bl-tip");
-  box.querySelector("svg")?.remove();
-  const W = box.clientWidth, H = box.clientHeight, M = { t: 10, r: 14, b: 22, l: 40 };
-  const data = pts.map(([p, v]) => ({ ...donem(p), v }));
-  const x = d3.scaleTime().domain(d3.extent(data, (d) => d.t)).range([M.l, W - M.r]);
-  const lo = d3.min(data, (d) => d.v), hi = d3.max(data, (d) => d.v);
-  const y = d3.scaleLinear().domain([Math.min(0, lo), hi]).nice(5).range([H - M.b, M.t]);
-  const C = { ink: css("--ink-2"), muted: css("--muted"), grid: css("--grid"), s: css("--series"), a: css("--accent"), font: css("--f-mono") };
-  const svg = d3.select(box).insert("svg", ".bl-tip").attr("viewBox", `0 0 ${W} ${H}`).attr("role", "img").attr("aria-label", g.ad);
-  svg.append("g").selectAll("line").data(y.ticks(5)).join("line").attr("x1", M.l).attr("x2", W - M.r).attr("y1", y).attr("y2", y).attr("stroke", C.grid);
-  svg.append("g").selectAll("text").data(y.ticks(5)).join("text").attr("x", M.l - 6).attr("y", (d) => y(d) + 4).attr("text-anchor", "end")
-    .attr("fill", C.muted).attr("font-family", C.font).attr("font-size", 10).text((d) => nf(0).format(d));
-  svg.append("g").selectAll("text").data(x.ticks(Math.max(2, Math.floor(W / 90)))).join("text").attr("x", x).attr("y", H - 6).attr("text-anchor", "middle")
-    .attr("fill", C.muted).attr("font-family", C.font).attr("font-size", 10).text((d) => d.getFullYear());
-  if (lo < 0) svg.append("line").attr("x1", M.l).attr("x2", W - M.r).attr("y1", y(0)).attr("y2", y(0)).attr("stroke", C.ink);
-  svg.append("path").datum(data).attr("fill", "none").attr("stroke", C.s).attr("stroke-width", 1.8)
-    .attr("d", d3.line().x((d) => x(d.t)).y((d) => y(d.v)));
-  const last = data[data.length - 1];
-  svg.append("circle").attr("cx", x(last.t)).attr("cy", y(last.v)).attr("r", 4).attr("fill", C.a);
-  const dot = svg.append("circle").attr("r", 3.5).attr("fill", C.ink).style("display", "none");
-  const bis = d3.bisector((d) => d.t).center;
-  svg.on("pointermove", (e) => {
-    const [mx] = d3.pointer(e), d = data[bis(data, x.invert(mx))];
-    dot.style("display", null).attr("cx", x(d.t)).attr("cy", y(d.v));
-    tip.style.display = "block"; tip.style.left = (x(d.t) / W) * 100 + "%"; tip.style.top = y(d.v) + "px";
-    tip.textContent = `${d.s}: ${fmt(d.v, g.birim)}`;
-  }).on("pointerleave", () => { dot.style("display", "none"); tip.style.display = "none"; });
-}
-
-// Grafiği başlık ve kaynak satırıyla PNG olarak indir
-function png(el, g) {
-  const src = el.querySelector(".bl-chart svg"), [W, H] = src.getAttribute("viewBox").split(" ").slice(2).map(Number);
-  const s = 2, pad = 44, NS = "http://www.w3.org/2000/svg";
-  const out = document.createElementNS(NS, "svg");
-  out.setAttribute("xmlns", NS); out.setAttribute("width", W); out.setAttribute("height", H + pad * 2);
-  out.innerHTML = `<rect width="100%" height="100%" fill="${css("--surface")}"/>` +
-    `<text x="12" y="28" font-family="Georgia,serif" font-size="17" font-weight="600" fill="${css("--ink")}">${g.ad}</text>` +
-    `<g transform="translate(0,${pad})">${src.innerHTML}</g>` +
-    `<text x="12" y="${H + pad + 28}" font-family="monospace" font-size="11" fill="${css("--muted")}">Kaynak: TÜİK, ${g.kaynak} (${g.akis}) · setosfk.github.io</text>`;
-  const img = new Image();
-  img.onload = () => {
-    const c = document.createElement("canvas"); c.width = W * s; c.height = (H + pad * 2) * s;
-    const x = c.getContext("2d"); x.scale(s, s); x.drawImage(img, 0, 0);
-    const a = document.createElement("a"); a.download = g.slug + ".png"; a.href = c.toDataURL("image/png"); a.click();
-  };
-  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(out));
-}
-
-fetch("veri/veri.json", { cache: "no-cache" }).then((r) => r.json()).then((D) => {
-  const root = document.getElementById("kartlar"); root.innerHTML = "";
-  const kart = D.gostergeler.map((g) => {
-    const pts = D.seriler[g.slug], [p1, v1] = pts[pts.length - 1], [, v0] = pts[pts.length - 2] || [, v1], d = donem(p1);
-    const fark = g.birim === "%" ? `${v1 - v0 >= 0 ? "+" : "−"}${nf(1).format(Math.abs(v1 - v0))} puan` : `%${nf(1).format(((v1 - v0) / Math.abs(v0)) * 100)}`;
-    const el = document.createElement("article"); el.className = "bl-card";
-    el.innerHTML = `<div class="bl-freq">${d.f} · ${pts.length} dönem</div><h2></h2>
-      <div class="bl-val"><b>${fmt(v1, g.birim)}</b><span>${d.s}. Önceki döneme göre ${fark}.</span></div>
-      <div class="bl-chart"><div class="bl-tip"></div></div>
-      <div class="bl-src">Kaynak: TÜİK, <span class="k"></span> (<code>${g.akis}</code>). İstersen bu veriyi indirebilirsin.
-        <div class="bl-dl"><a href="veri/${g.slug}.csv" download>CSV</a><a href="veri/${g.slug}.xlsx" download>Excel</a><button type="button">Grafik (PNG)</button></div></div>`;
-    el.querySelector("h2").textContent = g.ad; el.querySelector(".k").textContent = g.kaynak;
-    el.querySelector("button").onclick = () => png(el, g);
-    root.append(el);
-    return () => grafik(el, pts, g);
-  });
-  const ciz = () => kart.forEach((f) => f());
-  ciz(); addEventListener("resize", ciz); PD.on("theme", ciz);
-  const g0 = D.gostergeler[0], s0 = D.seriler[g0.slug], [p, v] = s0[s0.length - 1];
-  document.getElementById("ozet").innerHTML = `${g0.ad} ${donem(p).s} itibarıyla <b>${fmt(v, g0.birim)}</b>. Sayfa TÜİK'in resmi veri servisinden günde iki kez kendini günceller. Her grafiğin altında kaynağı ve indirme bağlantıları var.`;
-  const t = new Date(D.guncellendi.replace("Z", ":00Z"));
-  document.getElementById("mast-guncel").textContent = "Son veri değişikliği: " + t.toLocaleString("tr-TR", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Istanbul" });
-  document.getElementById("mast-n").textContent = D.gostergeler.length + " gösterge";
-}).catch(() => { document.getElementById("kartlar").innerHTML = '<p class="bl-empty">Veri dosyası henüz oluşmadı. İlk güncellemeden sonra burada görünecek.</p>'; });
-PD.theme.init(document.getElementById("pd-theme"));
-</script>
+<script src="tuik.js"></script>
+<script>PD.theme.init(document.getElementById("pd-theme")); TK.anaSayfa().catch(() => { document.getElementById("tk-defter").innerHTML = '<tr><td class="tk-empty">Veri dosyası henüz oluşmadı.</td></tr>'; });</script>
 </body>
 </html>
