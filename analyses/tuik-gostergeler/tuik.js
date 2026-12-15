@@ -251,11 +251,11 @@
     el.id = g.id;
     if (renk) el.style.setProperty("--k", renk);
     const dosya = `${TK.kok}veri/${konu}/${g.id}`;
-    el.innerHTML = `<header><div><h3>${esc(g.baslik)}</h3><p class="alt" title="${esc(g.alt || "")}">${esc(g.alt || "")}</p></div>
+    el.innerHTML = `<header><div><h3>${esc(g.baslik)}</h3><p class="cevap">${g.ozet || esc(g.alt || "")}</p></div>
         <div class="ic"><button type="button" class="tb" aria-pressed="false" title="Tabloyu göster" aria-label="Tabloyu göster">${IKON_TABLO}</button><a href="#${g.id}" title="Bu grafiğin bağlantısı" aria-label="Bu grafiğin bağlantısı">#</a></div></header>
       <div class="ch"></div>
       <div class="tbl">${tabloHTML(g)}</div>
-      <footer><span class="src" title="Kaynak: TÜİK, ${esc(g.kaynak)} (${g.akis})">Kaynak: TÜİK, ${esc(g.kaynak)}</span>
+      <footer><span class="src" title="${esc(g.alt || "")} Kaynak: TÜİK, ${esc(g.kaynak)} (${g.akis})">${g.ozet && g.alt ? esc(g.alt) + " " : ""}Kaynak: TÜİK, ${esc(g.kaynak)}</span>
         <span class="dl" aria-label="Bu veriyi indir"><a href="${dosya}.csv" download>CSV</a><a href="${dosya}.xlsx" download>Excel</a><button type="button" class="pn">PNG</button></span></footer>`;
     el.querySelector(".pn").onclick = () => png(el, g);
     el.querySelector(".tb").onclick = (e) => { const on = el.classList.toggle("tablo"); e.currentTarget.setAttribute("aria-pressed", on); };
@@ -299,7 +299,20 @@
     let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(hepsi, 150); });
     addEventListener("tk-tema", hepsi);
   }
-  const anlatim = (cumleler, renk) => `<article class="tile genis anlat"${renk ? ` style="--c:${renk}"` : ""}><header><div><h3>Kısaca: veriler ne söylüyor?</h3><p class="alt">Son verilerden otomatik yazılan özet</p></div></header><ol>${cumleler.map((s) => `<li><span>${s}</span></li>`).join("")}</ol></article>`;
+  // bölüm başlığı: okuru adım adım götüren numaralı başlıklar
+  function bolum(el, no, baslik, alt, link) {
+    const h = document.createElement("h2"); h.className = "bolum";
+    h.innerHTML = `<span class="no">${no}</span>${baslik}${link || ""}`;
+    el.before(h);
+    if (alt) { const p = document.createElement("p"); p.className = "bolum-alt"; p.textContent = alt; el.before(p); }
+  }
+  function ustYazi(metin) { const h = document.querySelector(".bar h1"); h.insertAdjacentHTML("beforebegin", `<span class="ust-yazi">${metin}</span>`); }
+  function anlatim(grid, maddeler) {
+    const s = document.createElement("section"); s.className = "anlat-blok";
+    s.innerHTML = `<ol>${maddeler.map((m) => `<li${m.renk ? ` style="--c:${m.renk}"` : ""}><span>${m.konu ? `<span class="konu">${esc(m.konu)}</span>` : ""}${m.href ? `<a href="${m.href}">${m.metin}</a>` : m.metin}</span></li>`).join("")}</ol>`;
+    grid.before(s);
+    return s;
+  }
 
   async function konuSayfasi(id) {
     const [K, O] = await Promise.all([fetch(`${TK.kok}veri/${id}.json`, { cache: "no-cache" }).then((r) => r.json()), fetch(`${TK.kok}veri/ozet.json`, { cache: "no-cache" }).then((r) => r.json())]);
@@ -307,7 +320,12 @@
     document.getElementById("guncel").textContent = "Güncellendi: " + saat(K.guncellendi);
     document.getElementById("say").textContent = `${K.grafikler.length} grafik · ${K.tum_setler.length} veri seti`;
     document.getElementById("kpis").innerHTML = K.grafikler.filter((g) => g.kpi).slice(0, 6).map((g) => kpiKart(g, K.renk, g.kpi, "#" + g.id)).join("");
-    const grid = document.getElementById("grid"); grid.innerHTML = anlatim(K.grafikler.map((g) => g.ozet).filter(Boolean).slice(0, 6));
+    ustYazi("TÜİK verileriyle Türkiye · Konu");
+    const grid = document.getElementById("grid"); grid.innerHTML = "";
+    const kpis = document.getElementById("kpis");
+    bolum(kpis, "01", "Bir bakışta", "En önemli göstergeler ve bir yıl önceye göre değişimleri. Yeşil iyi yönde, kırmızı kötü yönde değişim demek.");
+    // ponytail: ayrı "Kısaca" listesi yok; her grafiğin başında kendi cümlesi var, tekrar olmasın
+    bolum(grid, "02", "Grafikler ne anlatıyor?", "Her grafiğin başında ana bulgusu yazar, altında kaynağı. Verisini CSV, Excel ya da PNG olarak indirebilirsin.");
     const kutular = K.grafikler.map((g) => { const el = kutu(g, id); grid.append(el); return [el, g]; });
     cizdir(kutular);
     const var_ = new Set(K.grafikler.map((g) => g.akis));
@@ -336,6 +354,7 @@
     document.getElementById("guncel").textContent = "Güncellendi: " + saat(O.guncellendi);
     document.getElementById("say").textContent = `${A.analizler.length} analiz`;
     document.getElementById("kpis").remove();
+    ustYazi("TÜİK verileriyle Türkiye · Analiz");
     const grid = document.getElementById("grid"); grid.innerHTML = "";
     const kutular = A.analizler.map((a) => { const [el, g] = analizKart(a, O, false); grid.append(el); return [el, g]; });
     cizdir(kutular);
@@ -349,16 +368,23 @@
     document.getElementById("guncel").textContent = "Güncellendi: " + saat(O.guncellendi);
     document.getElementById("say").textContent = `${O.konular.length} konu · ${O.konular.reduce((a, k) => a + k.grafik_sayisi, 0)} grafik · ${O.konular.reduce((a, k) => a + k.set_sayisi, 0)} veri seti`;
     const V = O.konular.filter((k) => k.vitrin);
-    document.getElementById("kpis").innerHTML = V.map((k) => kpiKart(k.vitrin, k.renk, k.vitrin.kpi || k.vitrin.baslik, `${k.id}/`, k.ad)).join("");
+    ustYazi("Resmî istatistikler, sade bir dille");
+    const kpis = document.getElementById("kpis");
+    kpis.innerHTML = V.map((k) => kpiKart(k.vitrin, k.renk, k.vitrin.kpi || k.vitrin.baslik, `${k.id}/`, k.ad)).join("");
+    bolum(kpis, "01", "Türkiye bir bakışta", "Her konudan bir temel gösterge. Karta tıklayınca o konunun sayfası açılır.");
     try {
       const A = await fetch(`${TK.kok}veri/analizler.json`, { cache: "no-cache" }).then((r) => r.json());
       const on = document.getElementById("onegorus");
-      on.innerHTML = `<div class="bolum"><h2>Öne çıkan ön görüler</h2><a href="analizler/">Tüm analizler (${A.analizler.length}) →</a></div><div class="grid"></div>`;
+      on.innerHTML = `<div class="grid"></div>`;
+      bolum(on.firstChild, "02", "Verileri birlikte okuyunca", "Farklı veri setlerini yan yana koyduğumuzda çıkan bulgular ve basit ön görüler.", `<a href="analizler/">Tüm analizler (${A.analizler.length}) →</a>`);
       const kut = A.analizler.slice(0, 3).map((a) => { const [el, g] = analizKart(a, O, true); on.querySelector(".grid").append(el); return [el, g]; });
       cizdir(kut);
     } catch (e) {}
     const grid = document.getElementById("grid");
-    grid.innerHTML = anlatim(V.map((k) => `<a href="${k.id}/" style="--c:${k.renk}">${k.kisaca[0] || ""}</a>`).slice(0, 8));
+    grid.innerHTML = "";
+    const ak = anlatim(grid, V.filter((k) => k.kisaca[0]).map((k) => ({ metin: k.kisaca[0], konu: k.ad, renk: k.renk, href: `${k.id}/` })));
+    bolum(ak, "03", "Her konudan bir cümle", "Konu sayfasına gitmek için cümleye tıkla.");
+    bolum(grid, "04", "Konu konu grafikler", "Her konunun vitrin grafiği. Ayrıntı için sağ üstteki oka tıkla.");
     const kutular = V.map((k) => { const el = kutu(k.vitrin, k.id, k.renk); el.querySelector(".ic a").href = `${k.id}/`; el.querySelector(".ic a").title = el.querySelector(".ic a").ariaLabel = `${k.ad} sayfasına git`; el.querySelector(".ic a").textContent = "→"; grid.append(el); return [el, k.vitrin]; });
     cizdir(kutular);
   }

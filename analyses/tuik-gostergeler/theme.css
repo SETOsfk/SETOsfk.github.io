@@ -13,12 +13,12 @@
    Sol menü = rapor sayfaları, üstte gösterge kartları, altta eşit yükseklikte grafik kutuları.
    Her konunun kendi rengi var (--k). Tek yazı ailesi (Karla), sayılar tablo rakamlarıyla. */
 :root{color-scheme:light;
-  --bg:#f3f2f1;--surface:#ffffff;--surface-2:#f6f5f4;--ink:#1b1a19;--ink-2:#3b3a39;--muted:#605e5c;
-  --line:#e1dfdd;--grid:#edebe9;--side:#ffffff;--shadow:0 1px 2px rgba(0,0,0,.06),0 1px 6px rgba(0,0,0,.04);
-  --k:#3b3a39;--f-body:"Karla",system-ui,-apple-system,"Segoe UI",sans-serif;--f-mono:var(--f-body);--f-ax:var(--f-body)}
+  --bg:#f5efe6;--surface:#fffcf7;--surface-2:#f8f1e7;--ink:#2a221c;--ink-2:#4a3e35;--muted:#857464;
+  --line:#e9dfd2;--grid:#f0e7db;--side:#fbf6ef;--shadow:0 1px 2px rgba(80,55,30,.05),0 6px 20px -8px rgba(80,55,30,.14);
+  --k:#4a3e35;--f-body:"Karla",system-ui,-apple-system,"Segoe UI",sans-serif;--f-serif:"Spectral",Georgia,serif;--f-mono:var(--f-body);--f-ax:var(--f-body)}
 :root[data-theme="dark"]{color-scheme:dark;
-  --bg:#111110;--surface:#1c1b1a;--surface-2:#242322;--ink:#f3f2f1;--ink-2:#d6d4d2;--muted:#a19f9d;
-  --line:#33312f;--grid:#2a2928;--side:#171615;--shadow:none}
+  --bg:#1a1511;--surface:#241e19;--surface-2:#2c251f;--ink:#f5ece1;--ink-2:#dccfc0;--muted:#a8978a;
+  --line:#3a312a;--grid:#302821;--side:#1f1915;--shadow:none}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:400 14px/1.45 var(--f-body);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
@@ -164,10 +164,61 @@ a.kpi:hover{border-color:var(--muted)}
 .analiz .ch{height:210px;padding:0;flex:none}
 .analiz.genis .ch{height:290px}
 .analiz .tbl{inset:56px 0 38px}
-#onegorus .bolum{display:flex;align-items:baseline;justify-content:space-between;margin:4px 0 10px}
-#onegorus h2{margin:0;font-size:17px}
-#onegorus .bolum a{font-size:13px;font-weight:600;color:var(--ink-2)}
-#onegorus{margin-bottom:12px}
 @media (max-width:1280px){.tile.analiz:not(.genis){grid-column:span 6}}
 @media (max-width:1100px){.analiz.genis .govde{grid-template-columns:1fr}}
 @media (max-width:860px){.tile.analiz,.tile.analiz.genis{grid-column:span 12;height:auto}.daralt{display:none}.app.dar{grid-template-columns:1fr}}
+
+/* ---------- sıcak, okutan düzen ---------- */
+body{font-size:15px;line-height:1.55}
+@media (min-width:861px){.app:not(.dar){grid-template-columns:248px 1fr}}
+.side{border-right:0;box-shadow:inset -1px 0 0 var(--line)}
+.brand b{font:600 20px/1.2 var(--f-serif)}
+.side nav a{border-radius:10px}
+.btn{border-radius:999px}
+.main{padding:28px clamp(16px,3vw,44px) 40px;max-width:1560px}
+.bar{display:block;margin:6px 0 26px;padding-bottom:22px;border-bottom:1px solid var(--line)}
+.bar .ust-yazi{display:block;font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--k);margin-bottom:8px}
+.bar h1{font:600 clamp(30px,3.6vw,46px)/1.08 var(--f-serif);letter-spacing:-.02em}
+.bar h1 i{display:none}
+.bar p{font:400 clamp(17px,1.4vw,20px)/1.55 var(--f-serif);color:var(--ink-2);margin:12px 0 14px;max-width:62ch}
+.chip{background:var(--surface-2);border:0}
+h2.bolum{display:flex;align-items:baseline;gap:12px;font:600 23px/1.2 var(--f-serif);letter-spacing:-.01em;margin:34px 0 4px}
+h2.bolum .no{font:600 12px var(--f-body);letter-spacing:.1em;color:var(--k);text-transform:uppercase}
+h2.bolum a{margin-left:auto;font:600 14px var(--f-body);color:var(--ink-2);text-decoration:none;white-space:nowrap}
+h2.bolum a:hover{text-decoration:underline}
+p.bolum-alt{margin:0 0 14px;color:var(--muted);max-width:70ch}
+.kpis,.grid{gap:16px}
+.kpi,.tile,.setler{border:0;border-radius:16px;box-shadow:var(--shadow)}
+.kpi{padding:16px 18px 12px;min-height:140px}
+.kpi::before{width:100%;height:4px;bottom:auto;right:0;opacity:.85}
+.kpi .val{font:600 32px/1.15 var(--f-serif);letter-spacing:-.01em;margin-top:4px}
+a.kpi{transition:transform .15s,box-shadow .15s}
+a.kpi:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(80,55,30,.06),0 12px 28px -10px rgba(80,55,30,.25)}
+.tile{height:440px}
+.tile header{padding:16px 16px 4px 20px}
+.tile h3{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--k);line-height:1.35}
+.tile .cevap{margin:6px 0 0;font:400 17px/1.4 var(--f-serif);color:var(--ink);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.tile .cevap b{font-weight:600;background:linear-gradient(transparent 62%,color-mix(in srgb,var(--k) 22%,transparent) 0)}
+.tile .ch{padding:10px 14px 0}
+.tile footer{padding:9px 16px 12px 20px}
+.tile .tbl{inset:96px 0 44px}
+/* kısaca: numaralı okuma listesi */
+.anlat-blok ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:14px;counter-reset:n}
+.anlat-blok li{counter-increment:n;display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:start;background:var(--surface);border-radius:14px;box-shadow:var(--shadow);padding:16px 18px;font:400 16.5px/1.5 var(--f-serif);color:var(--ink-2)}
+.anlat-blok li::before{content:counter(n,decimal-leading-zero);font:600 26px/1 var(--f-serif);color:var(--c,var(--k));opacity:.9}
+.anlat-blok li b{color:var(--ink);font-weight:600}
+.anlat-blok li a{text-decoration:none;color:inherit}
+.anlat-blok li a:hover{text-decoration:underline;text-decoration-color:var(--c)}
+.anlat-blok .konu{display:block;font:600 11px var(--f-body);letter-spacing:.1em;text-transform:uppercase;color:var(--c);margin-bottom:3px}
+/* analiz kartları */
+.analiz h3{font:600 20px/1.3 var(--f-serif);letter-spacing:-.005em;text-transform:none;color:var(--ink)}
+.analiz .bulgu{font:400 16px/1.55 var(--f-serif)}
+.analiz .ongoru{border-radius:12px;border-left:0;padding:12px 14px}
+.analiz .ongoru p{font:400 16px/1.5 var(--f-serif)}
+.analiz .tbl{inset:76px 0 44px}
+.tile.analiz{min-height:460px}
+.tk-tip{border-radius:10px}
+@media (max-width:860px){.tile,.tile.genis,.tile.harita{height:400px}.bar h1{font-size:30px}.anlat-blok li{grid-template-columns:34px 1fr;font-size:15.5px}}
+.kpi .val{font-size:clamp(22px,1.9vw,30px);white-space:normal;overflow:visible}
+.analiz .govde{align-content:start}
+.analiz .ch{margin-top:auto}
