@@ -1,0 +1,33 @@
+name: TÜİK verilerini güncelle
+on:
+  schedule:
+    - cron: "15 7,15 * * *"   # her gün 10:15 ve 18:15 (TR); TÜİK bültenleri 10:00'da çıkar
+  workflow_dispatch:
+    inputs:
+      kesif:
+        description: "Katalog keşfi (veri/_kesif/)"
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency: tuik
+jobs:
+  guncelle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install openpyxl
+      - name: Veriyi çek
+        env:
+          TUIK_SDMX_API_KEY: ${{ secrets.TUIK_SDMX_API_KEY }}
+        run: python analyses/tuik-gostergeler/tuik.py ${{ inputs.kesif && 'kesif' || '' }}
+      - name: Değiştiyse kaydet
+        run: |
+          git add analyses/tuik-gostergeler/veri
+          git diff --cached --quiet && { echo "değişiklik yok"; exit 0; }
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "TÜİK verileri: $(date -u +%F)"
+          git push
