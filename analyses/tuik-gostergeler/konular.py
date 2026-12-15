@@ -418,6 +418,9 @@ K("cevre", "Çevre", "#3f7d20", ["3"],
       dict(id="cevre-vergi", baslik="Çevre için ne kadar vergi ödeniyor?", alt="Çevresel vergiler, türe göre (milyon TL).",
            tur="cizgi", birim="milyon TL", akis="DF_CEVRESEL_VERGI", ayir="CEVRESEL_VERGILER", haric=["_T"],
            ozet=lambda v: f"Çevresel vergilerin en büyük kalemi <b>{kucuk(v['seriler'][0]['ad'])}</b> ({son(v, v['seriler'][0]['ad'])[0]})."),
+      dict(id="sera-gazi", baslik="Kişi başına ne kadar sera gazı salıyoruz?", alt="Kişi başına toplam sera gazı emisyonu (ton CO₂ eşdeğeri).",
+           tur="cizgi", birim="ton", akis="DF_KISI_BASI_SERA_GAZ_EMISYON", sifirdan=False,
+           ozet=lambda v: f"{son(v)[0]} yılında kişi başına <b>{tr(son(v)[1])} ton</b> sera gazı salındı. {seri(v)[0][0]} yılında bu miktar {tr(seri(v)[0][1])} tondu."),
   ], vitrin="atik")
 
 
@@ -436,3 +439,50 @@ K("egitim", "Eğitim", "#9a3b6b", ["4"],
            tur="cizgi", birim="%", akis="DF_YUKSEKOGRETIM_MEZUN_ORAN", filtre={"CINSIYET": ["1", "2"]}, ayir="CINSIYET", adlar={"1": "Erkek", "2": "Kadın"},
            ozet=lambda v: f"25-34 yaşındaki kadınların <b>{oran(son(v, 'Kadın')[1])}</b>, erkeklerin {oran(son(v, 'Erkek')[1])} kadarı üniversite mezunu ({son(v, 'Kadın')[0]})."),
   ], vitrin="egitim-suresi")
+
+
+# ---------------- Ulaştırma ----------------
+K("ulastirma", "Ulaştırma", "#4b5563", ["15"],
+  "Yollarda kaç araç var, trafikte kaç kaza oluyor, kaç kişi hayatını kaybediyor?",
+  [
+      dict(id="arac-sayisi", baslik="Trafikte kaç araç var?", alt="Trafiğe kayıtlı motorlu kara taşıtı sayısı, türe göre.",
+           tur="cizgi", birim="araç", akis="DF_MOTORLU_KARA_TASIT_YIL_V3", filtre={"ARAC_TUR": ["1", "4", "6", "9", "5"]}, ayir="ARAC_TUR",
+           ozet=lambda v: f"{son(v, 'Otomobil')[0]} yılında trafikte <b>{buyuk(son(v, 'Otomobil')[1])}</b> otomobil vardı. {seri(v, 'Otomobil')[0][0]} yılında bu sayı {buyuk(seri(v, 'Otomobil')[0][1])} idi."),
+      dict(id="trafik-olu", baslik="Trafik kazalarında kaç kişi ölüyor?", alt="Trafik kazalarında ölen kişi sayısı (kaza yerinde ve 30 gün içinde).",
+           tur="cizgi", birim="kişi", akis="DF_TRAFIK_KAZA_KAYITLI_ARAC_OLU_YARALI_V1", filtre={"TRAFIK_KAZA_GOSTERGE": "10", "KAZA_OLUM_DURUM": ["1", "2"]}, ayir="KAZA_OLUM_DURUM",
+           adlar={"1": "Kaza yerinde", "2": "Hastanede (30 gün içinde)"},
+           ozet=lambda v: f"{son(v)[0]} yılında trafik kazalarında <b>{buyuk(sum(s['noktalar'][-1][1] for s in v['seriler']))}</b> kişi hayatını kaybetti."),
+      dict(id="kaza-sayisi", baslik="Yılda kaç ölümlü veya yaralanmalı kaza oluyor?", alt="Ölümlü ve yaralanmalı trafik kazası sayısı.",
+           tur="cizgi", birim="kaza", akis="DF_TRAFIK_KAZA_KAYITLI_ARAC_OLU_YARALI_V1", filtre={"TRAFIK_KAZA_GOSTERGE": "9"},
+           ozet=lambda v: f"{son(v)[0]} yılında <b>{buyuk(son(v)[1])}</b> ölümlü veya yaralanmalı trafik kazası oldu."),
+  ], vitrin="arac-sayisi")
+
+
+# ---------------- Tarım ----------------
+K("tarim", "Tarım", "#65792a", ["13"],
+  "Tarlada ve ahırda neler oluyor: traktör sayısı, süt üretimi ve tarımın diğer istatistikleri.",
+  [
+      dict(id="traktor", baslik="Tarlada kaç traktör var?", alt="Toplam traktör sayısı.",
+           tur="cizgi", birim="traktör", akis="DF_TARIM_MAK_TRAKTOR", filtre={"BEYGIR_GUCU": "_T", "TRAKTOR_TURU": "_T"}, sifirdan=False,
+           ozet=lambda v: f"{son(v)[0]} yılında Türkiye'de <b>{buyuk(son(v)[1])}</b> traktör vardı."),
+      dict(id="sut", baslik="Ayda ne kadar süt toplanıyor?", alt="Ticari süt işletmelerince toplanan inek sütü (ton).",
+           tur="cizgi", birim="ton", akis="DF_SUT_URUNLERI_AYLIK_V2", baslangic="2015-01", filtre={"FREQ": "M", "SUT_URUN_AYLIK": "1"},
+           ozet=lambda v: f"{dn(son(v)[0])} ayında süt işletmeleri <b>{buyuk(son(v)[1])} ton</b> inek sütü topladı."),
+      dict(id="sut-urunleri", baslik="Sütten en çok ne üretiliyor?", alt="Aylık süt ürünleri üretimi (ton), son ay.",
+           tur="cubuk", birim="ton", akis="DF_SUT_URUNLERI_AYLIK_V2", baslangic="2025-01", filtre={"FREQ": "M"}, ayir="SUT_URUN_AYLIK", haric=["1", "5"],
+           ozet=lambda v: f"Süt ürünleri arasında en çok <b>{kucuk(v['kategoriler'][0][0])}</b> üretiliyor ({buyuk(v['kategoriler'][0][1])} ton, {dn(v['donem'])})."),
+  ], vitrin="traktor")
+
+
+# ---------------- Kültür ve turizm ----------------
+K("turizm", "Turizm ve kültür", "#be185d", ["14", "10"],
+  "Turistler Türkiye'de ne kadar harcıyor, parayı en çok neye veriyor?",
+  [
+      dict(id="turizm-harcama", baslik="Turistler Türkiye'de ne kadar harcıyor?", alt="Yurt içi turizm tüketimi (cari fiyatlarla, TÜİK tablosundaki birimle): yabancı ziyaretçiler ve Türkiye'de yaşayanlar.",
+           tur="cizgi", birim="", akis="DF_TU_T1", filtre={"INDICATOR": ["T_YOYITT", "T_YYITT"], "TURIZM_URUN": "_T"}, ayir="INDICATOR",
+           adlar={"T_YOYITT": "Yabancı ziyaretçiler", "T_YYITT": "Türkiye'de yaşayanlar"},
+           ozet=lambda v: f"Yabancı ziyaretçilerin Türkiye'deki harcaması {seri(v, 'Yabancı ziyaretçiler')[0][0]} ile {son(v)[0]} arasında TL olarak <b>{tr(son(v, 'Yabancı ziyaretçiler')[1] / seri(v, 'Yabancı ziyaretçiler')[0][1])} katına</b> çıktı."),
+      dict(id="turizm-urun", baslik="Turistler parayı en çok neye harcıyor?", alt="İç turizm tüketimi, ürüne göre, son yıl.",
+           tur="cubuk", birim="", akis="DF_TU_T1", filtre={"INDICATOR": "T_ITT"}, ayir="TURIZM_URUN", haric=["_T", "1"],
+           ozet=lambda v: f"Turizm harcamalarının en büyük kalemi <b>{kucuk(v['kategoriler'][0][0])}</b>; toplamın %{tr(v['kategoriler'][0][1] / sum(x for _, x in v['kategoriler']) * 100, 0)} kadarı bu kaleme gidiyor ({v['donem']})."),
+  ], vitrin="turizm-harcama")
