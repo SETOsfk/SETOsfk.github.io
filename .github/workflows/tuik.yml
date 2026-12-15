@@ -15,7 +15,7 @@ concurrency: tuik
 jobs:
   guncelle:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -26,9 +26,9 @@ jobs:
           TUIK_SDMX_API_KEY: ${{ secrets.TUIK_TOKEN }}
         run: |
           case "${{ inputs.mod }}" in
-            kesif) python analyses/tuik-gostergeler/tuik.py kesif ;;
-            sonda) python analyses/tuik-gostergeler/tuik.py sonda analyses/tuik-gostergeler/sonda.txt ;;
-            *)     python analyses/tuik-gostergeler/tuik.py ;;
+            kesif) python -u analyses/tuik-gostergeler/tuik.py kesif ;;
+            sonda) TUIK_DENEME=1 TUIK_ZAMAN=150 python -u analyses/tuik-gostergeler/tuik.py sonda analyses/tuik-gostergeler/sonda.txt ;;
+            *)     python -u analyses/tuik-gostergeler/tuik.py ;;
           esac
       - name: Değiştiyse kaydet
         if: always()

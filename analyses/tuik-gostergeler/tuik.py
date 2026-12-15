@@ -15,11 +15,11 @@ BASE = "https://nsiws.tuik.gov.tr/rest/"
 TOKEN_URL = "https://giris.tuik.gov.tr/realms/web/protocol/openid-connect/token"
 OUT = Path(__file__).parent / "veri"
 
-def http(url, data=None, headers=None, tries=3):
+def http(url, data=None, headers=None, tries=int(os.environ.get("TUIK_DENEME", 3))):
     for i in range(tries):
         try:
             req = urllib.request.Request(url, data=data, headers=headers or {})
-            with urllib.request.urlopen(req, timeout=240) as r:
+            with urllib.request.urlopen(req, timeout=int(os.environ.get("TUIK_ZAMAN", 240))) as r:
                 return r.read()
         except urllib.error.HTTPError as e:
             if e.code in (400, 401, 403, 404) or i == tries - 1:
@@ -198,7 +198,11 @@ def tablo(g):
 def guncelle(_tok):
     from concurrent.futures import ThreadPoolExecutor
     import konular
-    names = {x["id"]: x["ad_tr"] for x in katalog(None)}
+    yerel = os.environ.get("TUIK_YEREL")  # geliştirme: sonda dosyalarından çevrimdışı dene
+    if yerel:
+        names = {x["id"]: x["ad_tr"] for x in csv.DictReader(open(OUT / "_kesif" / "katalog.csv", encoding="utf-8"))}
+    else:
+        names = {x["id"]: x["ad_tr"] for x in katalog(None)}
     # ponytail: konu → veri seti eşlemesi TÜİK kategori şemasından bir kez çıkarıldı (setler.json); şema değişirse kesif ile yenile
     setler = json.loads((Path(__file__).parent / "setler.json").read_text(encoding="utf-8"))
     for k in konular.KONULAR:
@@ -207,9 +211,14 @@ def guncelle(_tok):
     bas = {}
     for k in konular.KONULAR:
         for g in k["grafikler"]:
-            b = g.get("baslangic", "")
-            bas[g["akis"]] = min(bas.get(g["akis"], b), b) if g["akis"] in bas else b
+            for a, b in [(g["akis"], g.get("baslangic", ""))] + ([(g["devam"]["akis"], g["devam"].get("baslangic", ""))] if g.get("devam") else []):
+                bas[a] = min(bas[a], b) if a in bas else b
     def cek(a):
+        if yerel:
+            fs = sorted(Path(yerel).glob(f"data_{a}_all*.csv"))
+            if not fs:
+                return a, None
+            return a, [{code(k): v for k, v in r.items()} for r in csv.DictReader(open(fs[0], encoding="utf-8-sig"))]
         try:
             return a, rows(None, a, "all", **({"startPeriod": bas[a]} if bas[a] else {}))
         except (SystemExit, Exception) as e:
@@ -237,6 +246,14 @@ def guncelle(_tok):
                 if ham.get(g["akis"]) is None:
                     raise ValueError("akış alınamadı")
                 g["veri"] = cikar(ham[g["akis"]], g)
+                if g.get("devam"):  # eski baz yıllı seri biter, yenisi devam eder (ör. TÜFE 2003=100 → 2025=100)
+                    d = g["devam"]
+                    if ham.get(d["akis"]) is None:
+                        raise ValueError("devam akışı alınamadı")
+                    yeni = cikar(ham[d["akis"]], g | d)
+                    for s_, y_ in zip(g["veri"]["seriler"], yeni["seriler"]):
+                        son_ = s_["noktalar"][-1][0]
+                        s_["noktalar"] += [n for n in y_["noktalar"] if n[0] > son_]
                 g["kaynak"] = names.get(g["akis"], g["akis"])
                 g["ozet"] = g["ozet_f"](g["veri"]) if g["ozet_f"] else ""
             except Exception as e:
@@ -245,7 +262,7 @@ def guncelle(_tok):
                     continue
                 g = eski[g["id"]] | {"ozet_f": None}
             g.pop("ozet_f", None)
-            for x in ("filtre", "haric", "adlar", "sira"):
+            for x in ("filtre", "haric", "adlar", "sira", "devam"):
                 g.pop(x, None)
             grafikler.append(g)
             # indirme dosyaları
@@ -322,6 +339,7 @@ if __name__ == "__main__":
     a = sys.argv[1:]
     if a[:1] == ["sonda"]:
         sonda(open(a[1], encoding="utf-8").read().splitlines())
+    elif a == ["kesif"]:
+        kesif(token())
     else:
-        t = token()
-        kesif(t) if a == ["kesif"] else guncelle(t)
+        guncelle(None if os.environ.get("TUIK_YEREL") else token())

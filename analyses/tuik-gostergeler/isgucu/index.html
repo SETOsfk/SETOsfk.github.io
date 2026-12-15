@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>İş ve kazanç · TÜİK verileriyle Türkiye — Sertan Şafak</title>
+<meta name="description" content="Kaç kişi çalışıyor, kaç kişi iş arıyor, kim ne kazanıyor? TÜİK'in işgücü ve kazanç istatistikleri.">
+<meta name="author" content="Sertan Şafak">
+<link rel="canonical" href="https://setosfk.github.io/analyses/tuik-gostergeler/isgucu/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Sertan Şafak">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:title" content="İş ve kazanç · TÜİK verileriyle Türkiye">
+<meta property="og:description" content="Kaç kişi çalışıyor, kaç kişi iş arıyor, kim ne kazanıyor? TÜİK'in işgücü ve kazanç istatistikleri.">
+<meta property="og:url" content="https://setosfk.github.io/analyses/tuik-gostergeler/isgucu/">
+<meta property="og:image" content="https://setosfk.github.io/analyses/tuik-gostergeler/og/isgucu.png?v=20261215">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://setosfk.github.io/analyses/tuik-gostergeler/og/isgucu.png?v=20261215">
+<link rel="icon" href="../favicon.svg">
+<script>try{var t=localStorage.getItem("pd-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<link rel="stylesheet" href="../../../assets/pano.css">
+<link rel="stylesheet" href="../theme.css">
+<style>:root{--k:#2f5597;--k-soft:color-mix(in srgb,#2f5597 16%,transparent)}</style>
+</head>
+<body>
+<header class="pd-top"><div class="in">
+  <a class="pd-brand" href="https://setosfk.github.io/" title="Portfolyo"><b>Sertan Şafak</b></a>
+  <span class="pd-crumb">/ <a href="../">TÜİK verileriyle Türkiye</a></span>
+  <span class="sp"></span>
+  <button class="pd-iconbtn" id="pd-theme" type="button" aria-label="Temayı değiştir"></button>
+</div></header>
+<nav class="tk-nav" aria-label="Konular"><div class="in"></div></nav>
+<main class="pd-wrap">
+<section class="tk-head">
+  <div class="tk-kick"><span id="tk-sira">Konu</span><span>Kaynak: TÜİK</span></div>
+  <h1>İş ve kazanç</h1>
+  <p class="tk-giris">Kaç kişi çalışıyor, kaç kişi iş arıyor, kim ne kazanıyor? TÜİK'in işgücü ve kazanç istatistikleri.</p>
+  <div class="tk-meta"><span id="tk-guncel">Son veri değişikliği: —</span><span id="tk-say"></span></div>
+</section>
+<section class="tk-kisaca" aria-labelledby="kisaca-h">
+  <h2 id="kisaca-h">Kısaca<small>Verinin söylediği</small></h2>
+  <ol id="tk-kisaca"><li><span>Veriler yükleniyor.</span></li></ol>
+</section>
+<section class="tk-grid" id="tk-grid"><p class="tk-empty">Grafikler yükleniyor.</p></section>
+<section class="tk-setler">
+  <h2>Bu konudaki tüm TÜİK veri setleri</h2>
+  <p>Aşağıdaki liste TÜİK'in bu konuda yayımladığı veri setlerinin tamamıdır. İşaretli olanlar bu sayfadaki grafiklerde kullanılır. Diğerlerine <a href="https://veriportali.tuik.gov.tr/">TÜİK Veri Portalı</a> üzerinden ulaşabilirsin.</p>
+  <ul id="tk-setler"></ul>
+</section>
+<footer class="pd-foot">
+  <div><b>Nasıl çalışıyor</b><p>Bir GitHub Actions görevi günde iki kez TÜİK'in resmi SDMX servisine bağlanır. Yeni veri varsa grafikleri ve indirme dosyalarını yeniler. Değerler TÜİK'in yayımladığı haliyledir.</p></div>
+  <div><b>Veri ve lisans</b><p>Kaynak: <a href="https://veriportali.tuik.gov.tr/">TÜİK Veri Portalı</a>. Bu sayfa TÜİK'in resmi sayfası değildir. Verileri kullanırken kaynak olarak TÜİK'i göster. İl sınırları: <a href="https://github.com/alpers/Turkey-Maps-GeoJSON">alpers/Turkey-Maps-GeoJSON</a> (Apache 2.0).</p></div>
+  <div><b>Kod</b><p><a href="../tuik.py">tuik.py</a> · <a href="../konular.py">konular.py</a> · <a href="https://github.com/SETOsfk/setosfk.github.io/blob/main/.github/workflows/tuik.yml">zamanlanmış görev</a></p></div>
+  <div><b>Yazar</b><a href="https://setosfk.github.io/">Sertan Şafak</a> · <a href="https://linkedin.com/in/sertansafak">LinkedIn</a> · <a href="https://github.com/SETOsfk">GitHub</a></div>
+</footer>
+</main>
+<script src="../../../assets/d3.v7.min.js"></script>
+<script src="../../../assets/pano.js"></script>
+<script src="../tuik.js"></script>
+<script>PD.theme.init(document.getElementById("pd-theme")); TK.kok = "../"; TK.konuSayfasi("isgucu").catch(() => { document.getElementById("tk-grid").innerHTML = '<p class="tk-empty">Veri dosyası henüz oluşmadı.</p>'; });</script>
+</body>
+</html>
