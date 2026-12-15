@@ -300,6 +300,8 @@ def guncelle(_tok):
     (OUT / "ozet.json").write_text(json.dumps(ozet, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     if tum:
         tum.save(OUT / "tuik-tum-veriler.xlsx")
+    import analizler
+    analizler.uret()
     print("tamam:", sum(len(json.loads((OUT / f"{k['id']}.json").read_text())["grafikler"]) for k in konular.KONULAR), "grafik")
 
 
@@ -316,6 +318,23 @@ def sayfa_yaz(k):
             .replace("{{RENK}}", k["renk"]))
     d = Path(__file__).parent / k["id"]; d.mkdir(exist_ok=True)
     (d / "index.html").write_text(html, encoding="utf-8")
+
+def sayfalar():
+    import konular
+    """Tüm konu sayfalarını ve analiz sayfasını yazar; css/js bağlantılarına sürüm ekler (tarayıcı eski dosyayı tutmasın)."""
+    import hashlib, re
+    kok = Path(__file__).parent
+    for k in konular.KONULAR:
+        sayfa_yaz(k)
+    sayfa_yaz(dict(id="analizler", ad="Analizler ve ön görüler", renk="#1b1a19",
+                   giris="Farklı veri setlerini birlikte okuyan analizler ve son eğilimlerden çıkan basit ön görüler. Ön görüler resmi tahmin değildir."))
+    a = kok / "analizler" / "index.html"
+    a.write_text(a.read_text(encoding="utf-8").replace('TK.konuSayfasi("analizler")', "TK.analizSayfasi()"), encoding="utf-8")
+    surum = hashlib.md5((kok / "tuik.js").read_bytes() + (kok / "theme.css").read_bytes()).hexdigest()[:8]
+    for h in [kok / "index.html"] + [kok / k["id"] / "index.html" for k in konular.KONULAR] + [a]:
+        t = re.sub(r'(tuik\.js|theme\.css)(\?v=\w+)?"', lambda m: f'{m.group(1)}?v={surum}"', h.read_text(encoding="utf-8"))
+        h.write_text(t, encoding="utf-8")
+
 
 def sonda(yollar):
     """Geliştirme aracı: verilen REST yollarını çeker, süreyi yazar, veri/_kesif/sonda/ altına kaydeder."""
@@ -344,6 +363,11 @@ if __name__ == "__main__":
     a = sys.argv[1:]
     if a[:1] == ["sonda"]:
         sonda(open(a[1], encoding="utf-8").read().splitlines())
+    elif a == ["sayfalar"]:
+        sayfalar()
+    elif a == ["analiz"]:
+        import analizler
+        analizler.uret()
     elif a == ["kesif"]:
         kesif(token())
     else:

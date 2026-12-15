@@ -25,11 +25,12 @@
 <meta name="twitter:image" content="https://setosfk.github.io/analyses/tuik-gostergeler/og.png?v=20261215b">
 <link rel="icon" href="favicon.svg">
 <script>try{var t=localStorage.getItem("pd-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
-<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="theme.css?v=3117a7db">
 </head>
 <body>
 <div class="app">
 <aside class="side" aria-label="Rapor sayfaları">
+  <button class="daralt" id="daralt" type="button" aria-label="Menüyü daralt"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 4h11M2.5 8h11M2.5 12h11"/></svg></button>
   <a class="brand" href="./"><b>TÜİK Panosu</b><span>Türkiye'nin resmi istatistikleri</span></a>
   <nav id="menu"></nav>
   <div class="alt">
@@ -44,6 +45,7 @@
     <div class="meta"><span class="chip" id="guncel">Güncellendi: —</span><span class="chip" id="say"></span><span class="chip">Kaynak: TÜİK</span></div>
   </div>
   <section class="kpis" id="kpis" aria-label="Temel göstergeler"></section>
+  <section id="onegorus" aria-label="Öne çıkan ön görüler"></section>
   <section class="grid" id="grid"><p class="bos">Veriler yükleniyor.</p></section>
   
   <footer class="dip">
@@ -55,7 +57,7 @@
 </main>
 </div>
 <script src="./../../assets/d3.v7.min.js"></script>
-<script src="./tuik.js"></script>
+<script src="./tuik.js?v=3117a7db"></script>
 <script>TK.kok = "./"; TK.anaSayfa();</script>
 </body>
 </html>

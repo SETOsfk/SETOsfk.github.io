@@ -58,8 +58,8 @@
     // renk varlığa bağlı: Erkek/Kadın/Toplam her grafikte aynı renk
     const sabit = { Toplam: c.ink, Erkek: SLOT[0], Kadın: SLOT[1] }, kalan = SLOT.filter((r) => !g.veri.seriler.some((s) => sabit[s.ad] === r));
     let j = 0;
-    const S = g.veri.seriler.map((s) => ({ ad: s.ad, renk: !cok ? c.k : sabit[s.ad] || kalan[j++ % kalan.length], d: s.noktalar.map(([p, v]) => ({ ...donem(p), p, v })) }));
-    const lgH = cok ? lejant(box, S.map((s) => [s.ad, s.renk])).offsetHeight + 8 : 0;
+    const S = g.veri.seriler.map((s) => ({ ad: s.ad, kesik: s.kesik, renk: !cok ? c.k : s.kesik ? c.muted : sabit[s.ad] || kalan[j++ % kalan.length], d: s.noktalar.map(([p, v]) => ({ ...donem(p), p, v })) }));
+    const lgH = cok ? lejant(box, S.map((s) => [s.ad, s.renk, s.kesik ? `background:repeating-linear-gradient(90deg,${s.renk} 0 4px,transparent 4px 6px)` : ""])).offsetHeight + 8 : 0;
     const W = box.clientWidth - 20, H = Math.max(160, box.clientHeight - 4), M = { t: 10 + lgH, r: 58, b: 22, l: 42 };
     const etk = (v) => (g.birim === "%" || Math.abs(v) < 100 && v % 1 ? nf(1).format(v) : kisa(v));
     const all = S.flatMap((s) => s.d);
@@ -82,7 +82,7 @@
     }
     const line = d3.line().defined((d) => d.v != null).x((d) => x(d.t)).y((d) => y(d.v));
     if (!cok) svg.append("path").datum(S[0].d).attr("fill", c.k).attr("opacity", 0.08).attr("d", d3.area().x((d) => x(d.t)).y0(y(y.domain()[0])).y1((d) => y(d.v)));
-    S.forEach((s) => svg.append("path").datum(s.d).attr("fill", "none").attr("stroke", s.renk).attr("stroke-width", 2).attr("stroke-linejoin", "round").attr("d", line));
+    S.forEach((s) => svg.append("path").datum(s.d).attr("fill", "none").attr("stroke", s.renk).attr("stroke-width", 2).attr("stroke-linejoin", "round").attr("stroke-dasharray", s.kesik ? "5 4" : null).attr("d", line));
     // seri sonlarında değer etiketi (çakışmayı it)
     const ends = S.map((s) => ({ s, y: y(s.d[s.d.length - 1].v), last: s.d[s.d.length - 1] })).sort((a, b) => a.y - b.y);
     for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 13) ends[i].y = ends[i - 1].y + 13;
@@ -108,7 +108,7 @@
   function cubuk(box, g, card) {
     const W = box.clientWidth - 20, Hk = Math.max(120, box.clientHeight - 4);
     const sigar = Math.max(3, Math.floor(Hk / 19)), K = g.veri.kategoriler.slice(0, sigar);
-    const gap = 5, bh = Math.max(9, Math.min(20, Hk / K.length - gap)), fs = bh < 13 ? 10.5 : 12;
+    const gap = 5, bh = Math.max(9, Math.min(26, Hk / K.length - gap)), fs = bh < 13 ? 10.5 : 12;
     const lw = Math.min(220, Math.max(110, W * 0.45)), M = { t: 2, r: 70, l: lw };
     const H = Math.max(Hk, M.t + K.length * (bh + gap));
     const c = C(card), T = tip(box);
@@ -118,7 +118,7 @@
     const kes = Math.floor(lw / (fs * 0.52));
     r.append("text").attr("x", M.l - 8).attr("y", bh / 2 + fs * 0.35).attr("text-anchor", "end").attr("font-size", fs).attr("font-family", c.mono).attr("fill", c.ink)
       .text((d) => (d[0].length > kes ? d[0].slice(0, kes - 1) + "…" : d[0])).append("title").text((d) => d[0]);
-    r.append("path").attr("fill", c.k).attr("d", (d) => {
+    r.append("path").attr("fill", (d) => (g.vurgu_kat && d[0] === g.vurgu_kat ? c.ink : c.k)).attr("d", (d) => {
       const x0 = x(Math.min(0, d[1])), w = Math.max(1, Math.abs(x(d[1]) - x(0))), rr = Math.min(4, w / 2, bh / 2);
       return d[1] >= 0 ? `M${x0},0h${w - rr}a${rr},${rr} 0 0 1 ${rr},${rr}v${bh - 2 * rr}a${rr},${rr} 0 0 1 -${rr},${rr}h-${w - rr}z`
         : `M${x0 + w},0h-${w - rr}a${rr},${rr} 0 0 0 -${rr},${rr}v${bh - 2 * rr}a${rr},${rr} 0 0 0 ${rr},${rr}h${w - rr}z`;
@@ -270,11 +270,20 @@
   // ---------- kabuk ----------
   function saat(iso) { return new Date(iso.replace("Z", ":00Z")).toLocaleString("tr-TR", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Istanbul" }); }
   function menu(O, aktif) {
-    document.getElementById("menu").innerHTML = `<a href="${TK.kok}" style="--c:var(--ink-2)"${aktif ? "" : ' aria-current="page"'}><i></i>Genel bakış</a>` +
-      O.konular.map((k) => `<a href="${TK.kok}${k.id}/" style="--c:${k.renk}"${k.id === aktif ? ' aria-current="page"' : ""}><i></i>${esc(k.ad)}</a>`).join("");
+    document.getElementById("menu").innerHTML = `<a href="${TK.kok}" style="--c:var(--ink-2)"${aktif ? "" : ' aria-current="page"'} title="Genel bakış"><i></i><span>Genel bakış</span></a>` +
+      `<a href="${TK.kok}analizler/" style="--c:var(--ink-2)"${aktif === "analizler" ? ' aria-current="page"' : ""} title="Analizler ve ön görüler"><i class="yildiz"></i><span>Analizler ve ön görüler</span></a><hr>` +
+      O.konular.map((k) => `<a href="${TK.kok}${k.id}/" style="--c:${k.renk}"${k.id === aktif ? ' aria-current="page"' : ""} title="${esc(k.ad)}"><i></i><span>${esc(k.ad)}</span></a>`).join("");
     document.querySelector('#menu [aria-current="page"]')?.scrollIntoView({ inline: "center", block: "nearest" });
   }
+  function panel() {
+    const b = document.getElementById("daralt"), app = document.querySelector(".app");
+    const ayarla = (dar) => { app.classList.toggle("dar", dar); b.setAttribute("aria-expanded", !dar); b.title = b.ariaLabel = dar ? "Menüyü aç" : "Menüyü daralt"; };
+    let dar = false; try { dar = localStorage.getItem("tk-dar") === "1"; } catch (e) {}
+    ayarla(dar && innerWidth > 860);
+    b.onclick = () => { dar = !app.classList.contains("dar"); ayarla(dar); try { localStorage.setItem("tk-dar", dar ? "1" : "0"); } catch (e) {} setTimeout(() => dispatchEvent(new Event("resize")), 220); };
+  }
   function tema() {
+    panel();
     const b = document.getElementById("tema");
     const ayarla = () => { const d = document.documentElement.getAttribute("data-theme") === "dark"; b.textContent = d ? "Açık tema" : "Koyu tema"; };
     ayarla();
@@ -306,6 +315,34 @@
     if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
   }
 
+  function analizKart(a, O, kisa) {
+    const k = O.konular.find((x) => x.id === a.konu) || { renk: css("--ink-2"), ad: "" };
+    const el = document.createElement("article");
+    el.className = "tile analiz" + (kisa ? "" : " genis");
+    el.id = "a-" + a.id; el.style.setProperty("--k", k.renk);
+    el.innerHTML = `<header><div><span class="etiket"><i></i>${esc(k.ad)}</span><h3>${esc(a.baslik)}</h3></div>
+        <div class="ic"><button type="button" class="tb" aria-pressed="false" title="Tabloyu göster" aria-label="Tabloyu göster">${IKON_TABLO}</button><a href="${TK.kok}analizler/#a-${a.id}" title="Bu analizin bağlantısı" aria-label="Bu analizin bağlantısı">#</a></div></header>
+      <div class="govde"><div class="metin"><p class="bulgu">${a.bulgu}</p><div class="ongoru"><b>Ön görü</b><p>${a.ongoru}</p></div>${kisa ? "" : `<details class="yontem"><summary>Nasıl hesaplandı?</summary><p>${esc(a.yontem)}</p></details>`}</div><div class="ch"></div></div>
+      <div class="tbl">${tabloHTML(a.grafik)}</div>
+      <footer><span class="src">Kaynak: TÜİK, ${a.kaynaklar.map((x) => esc(x.ad)).join("; ")}</span><span class="dl">${a.kaynaklar.map((x, i) => `<a href="${TK.kok}${x.konu}/#${x.grafik}" title="Bu veriyi ilgili sayfada gör ve indir: ${esc(x.ad)}">Veri${a.kaynaklar.length > 1 ? " " + (i + 1) : ""}</a>`).join("")}<button type="button" class="pn">PNG</button></span></footer>`;
+    const g = { ...a.grafik, baslik: a.baslik, kaynak: a.kaynaklar.map((x) => x.ad).join("; "), akis: a.kaynaklar.map((x) => x.akis).join(", "), id: a.id };
+    el.querySelector(".pn").onclick = () => png(el, g);
+    el.querySelector(".tb").onclick = (e) => { const on = el.classList.toggle("tablo"); e.currentTarget.setAttribute("aria-pressed", on); };
+    return [el, g];
+  }
+  async function analizSayfasi() {
+    const [A, O] = await Promise.all([fetch(`${TK.kok}veri/analizler.json`, { cache: "no-cache" }).then((r) => r.json()), fetch(`${TK.kok}veri/ozet.json`, { cache: "no-cache" }).then((r) => r.json())]);
+    menu(O, "analizler"); tema();
+    document.getElementById("guncel").textContent = "Güncellendi: " + saat(O.guncellendi);
+    document.getElementById("say").textContent = `${A.analizler.length} analiz`;
+    document.getElementById("kpis").remove();
+    const grid = document.getElementById("grid"); grid.innerHTML = "";
+    const kutular = A.analizler.map((a) => { const [el, g] = analizKart(a, O, false); grid.append(el); return [el, g]; });
+    cizdir(kutular);
+    document.querySelector(".setler")?.remove();
+    if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  }
+
   async function anaSayfa() {
     const O = await fetch(`${TK.kok}veri/ozet.json`, { cache: "no-cache" }).then((r) => r.json());
     menu(O, null); tema();
@@ -313,11 +350,18 @@
     document.getElementById("say").textContent = `${O.konular.length} konu · ${O.konular.reduce((a, k) => a + k.grafik_sayisi, 0)} grafik · ${O.konular.reduce((a, k) => a + k.set_sayisi, 0)} veri seti`;
     const V = O.konular.filter((k) => k.vitrin);
     document.getElementById("kpis").innerHTML = V.map((k) => kpiKart(k.vitrin, k.renk, k.vitrin.kpi || k.vitrin.baslik, `${k.id}/`, k.ad)).join("");
+    try {
+      const A = await fetch(`${TK.kok}veri/analizler.json`, { cache: "no-cache" }).then((r) => r.json());
+      const on = document.getElementById("onegorus");
+      on.innerHTML = `<div class="bolum"><h2>Öne çıkan ön görüler</h2><a href="analizler/">Tüm analizler (${A.analizler.length}) →</a></div><div class="grid"></div>`;
+      const kut = A.analizler.slice(0, 3).map((a) => { const [el, g] = analizKart(a, O, true); on.querySelector(".grid").append(el); return [el, g]; });
+      cizdir(kut);
+    } catch (e) {}
     const grid = document.getElementById("grid");
     grid.innerHTML = anlatim(V.map((k) => `<a href="${k.id}/" style="--c:${k.renk}">${k.kisaca[0] || ""}</a>`).slice(0, 8));
     const kutular = V.map((k) => { const el = kutu(k.vitrin, k.id, k.renk); el.querySelector(".ic a").href = `${k.id}/`; el.querySelector(".ic a").title = el.querySelector(".ic a").ariaLabel = `${k.ad} sayfasına git`; el.querySelector(".ic a").textContent = "→"; grid.append(el); return [el, k.vitrin]; });
     cizdir(kutular);
   }
 
-  window.TK = { kok: "./", konuSayfasi, anaSayfa, sayi, donem };
+  window.TK = { kok: "./", konuSayfasi, anaSayfa, analizSayfasi, sayi, donem };
 })();
