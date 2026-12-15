@@ -157,6 +157,33 @@ def guncelle(tok):
     print("güncellendi:", ", ".join(f"{m['slug']} {m['son']}" for m in meta))
 
 
+def sonda(yollar):
+    """Geliştirme aracı: verilen REST yollarını çeker, süreyi yazar, veri/_kesif/sonda/ altına kaydeder."""
+    d = OUT / "_kesif" / "sonda"
+    d.mkdir(parents=True, exist_ok=True)
+    def bir(y):
+        y = y.strip()
+        if not y:
+            return
+        t0 = time.time()
+        acc = "application/xml" if not y.startswith("data/") else CSV_ACCEPT
+        yol, _, q = y.partition("?")
+        try:
+            b = get(None, yol, acc, **dict(urllib.parse.parse_qsl(q)))
+        except SystemExit as e:
+            print(f"HATA {time.time()-t0:5.1f}s {y} {e}"); return
+        ad = "".join(c if c.isalnum() or c in "-_." else "_" for c in y)[:150]
+        (d / (ad + (".csv" if acc == CSV_ACCEPT else ".xml"))).write_bytes(b)
+        print(f"ok   {time.time()-t0:5.1f}s {len(b):>9}B {y}")
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(6) as ex:
+        list(ex.map(bir, yollar))
+
+
 if __name__ == "__main__":
-    t = token()
-    kesif(t) if sys.argv[1:] == ["kesif"] else guncelle(t)
+    a = sys.argv[1:]
+    if a[:1] == ["sonda"]:
+        sonda(open(a[1], encoding="utf-8").read().splitlines())
+    else:
+        t = token()
+        kesif(t) if a == ["kesif"] else guncelle(t)

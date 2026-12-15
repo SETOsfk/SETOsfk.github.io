@@ -1,0 +1,8 @@
+dataflow/TR/DF_TUFE_SDMX_TT01/latest?references=all
+dataflow/TR/DF_ISGUCU_AYLIK_TEMEL_ISGUCU_C/latest?references=all
+dataflow/TR/DF_HH_ENERJI/latest?references=all
+availableconstraint/DF_TUFE_SDMX_TT01/all/all/all
+data/DF_TUFE_SDMX_TT01/all?startPeriod=2025-10
+data/DF_ISGUCU_AYLIK_TEMEL_ISGUCU_C/all?startPeriod=2025-06
+data/DF_HH_ENERJI/all
+data/DF_ADNKS_T26/all

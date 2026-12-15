@@ -4,10 +4,11 @@ on:
     - cron: "15 7,15 * * *"   # her gün 10:15 ve 18:15 (TR); TÜİK bültenleri 10:00'da çıkar
   workflow_dispatch:
     inputs:
-      kesif:
-        description: "Katalog keşfi (veri/_kesif/)"
-        type: boolean
-        default: false
+      mod:
+        description: "guncelle | kesif | sonda (sonda.txt'deki yolları çeker)"
+        type: choice
+        options: [guncelle, kesif, sonda]
+        default: guncelle
 permissions:
   contents: write
 concurrency: tuik
@@ -23,7 +24,12 @@ jobs:
       - name: Veriyi çek
         env:
           TUIK_SDMX_API_KEY: ${{ secrets.TUIK_TOKEN }}
-        run: python analyses/tuik-gostergeler/tuik.py ${{ inputs.kesif && 'kesif' || '' }}
+        run: |
+          case "${{ inputs.mod }}" in
+            kesif) python analyses/tuik-gostergeler/tuik.py kesif ;;
+            sonda) python analyses/tuik-gostergeler/tuik.py sonda analyses/tuik-gostergeler/sonda.txt ;;
+            *)     python analyses/tuik-gostergeler/tuik.py ;;
+          esac
       - name: Değiştiyse kaydet
         if: always()
         run: |
