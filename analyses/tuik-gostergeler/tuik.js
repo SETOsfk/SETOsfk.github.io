@@ -445,6 +445,7 @@
     const K = (await Promise.all(O.konular.map((k) => al(`veri/${k.id}.json`).catch(() => null)))).filter(Boolean);
     let A = [], MD = []; try { A = (await al("veri/analizler.json")).analizler; } catch (e) {}
     try { MD = await al("veri/tufe-maddeler.json"); } catch (e) {}
+    let DZ = []; try { DZ = await al("veri/dizin.json"); } catch (e) {}
     const metrik = [];
     K.forEach((k) => k.grafikler.forEach((g) => {
       if (g.tur !== "cizgi") return;
@@ -457,7 +458,7 @@
         ekle(`${k.id}.${g.id}.t`, `${konu_} (toplam)`, [...m].filter(([p]) => say.get(p) === SS.length).sort((a, b) => (a[0] < b[0] ? -1 : 1))); // yalnızca tüm serilerin olduğu dönemler
       }
     }));
-    KAT = { O, K, A, metrik, MD };
+    KAT = { O, K, A, metrik, MD, DZ };
     return KAT;
   }
 
@@ -488,6 +489,7 @@
     const ac_ = (el) => {
       const s = el.dataset.i != null ? SON[+el.dataset.i] : null;
       if (s && (s.g || s.madde)) { d.close(); onizle(s); return true; }
+      if (s && s.dset) { d.close(); setOnizle(s.dset, inp.value); return true; }
       location.href = el.dataset.href || el.href; d.close(); return true;
     };
     const ciz_ = async () => {
@@ -514,14 +516,21 @@
             metin: `TÜİK ${m.ad.toLocaleLowerCase("tr")} fiyatını tüketici fiyat endeksinde “${m.grup}” grubunda izliyor.${gr ? ` Bu grubun fiyatları son bir yılda %${nf(1).format(gr[1])} arttı (${donem(fg.veri.donem).s}).` : ""}` });
         });
         // TÜİK'in bu konudaki tüm veri setleri
-        K.K.forEach((k) => (k.tum_setler || []).forEach((s) => { if (bul(s.ad)) S.push({ p: 0.5, tip: "TÜİK veri seti", k: K.O.konular.find((x) => x.id === k.id) || k, set: { ...s, kullanilan: k.grafikler.some((g) => g.akis === s.id) }, href: `${TK.kok}${k.id}/#setler` }); }));
+        const dz = new Set();
+        K.DZ.forEach((x) => {
+          const ad = bul(x.ad), et = x.et.split("|").filter((e) => bul(e));
+          if (!ad && !et.length) return;
+          dz.add(x.id);
+          S.push({ p: ad ? 1.4 : 1.3, tip: "TÜİK veri seti", k: K.O.konular.find((y) => y.id === x.konu) || {}, dset: x, es: et.slice(0, 3), href: `${TK.kok}${x.konu}/#setler` });
+        });
+        K.K.forEach((k) => (k.tum_setler || []).forEach((s) => { if (!dz.has(s.id) && bul(s.ad)) S.push({ p: 0.5, tip: "TÜİK veri seti", k: K.O.konular.find((x) => x.id === k.id) || k, set: { ...s, kullanilan: k.grafikler.some((g) => g.akis === s.id) }, href: `${TK.kok}${k.id}/#setler` }); }));
         K.A.forEach((a) => { const k = K.O.konular.find((x) => x.id === a.konu) || {}; const p = eslesir(`${a.baslik} ${a.bulgu} ${a.ongoru} ${k.ad || ""}`, q); if (p) S.push({ p, tip: "Analiz", k, a, href: `${TK.kok}analizler/#a-${a.id}` }); });
         S.sort((a, b) => b.p - a.p);
         SON = S.slice(0, 30);
         out.innerHTML = S.length ? SON.map((s, i) => {
           const g = s.g, x = g ? kpi(g) : null;
-          const bas = g ? g.baslik : s.a ? s.a.baslik : s.madde ? s.madde.ad : s.set.ad;
-          const oz = s.deger ? s.deger : esc((g ? g.ozet || g.alt || "" : s.a ? s.a.ongoru : s.madde ? s.metin : `TÜİK veri seti (${s.set.id}). Bu panoda ${s.set.kullanilan ? "kullanılıyor" : "henüz grafiği yok; TÜİK Veri Portalı'ndan indirilebilir"}.`).replace(/<[^>]+>/g, ""));
+          const bas = g ? g.baslik : s.a ? s.a.baslik : s.madde ? s.madde.ad : s.dset ? s.dset.ad : s.set.ad;
+          const oz = s.dset ? `${s.es.length ? `İçinde geçen: ${s.es.map((e) => `<b>${esc(e)}</b>`).join(", ")} · ` : ""}${nf(0).format(s.dset.n)} seri · son veri ${donem(s.dset.son).s}` : s.deger ? s.deger : esc((g ? g.ozet || g.alt || "" : s.a ? s.a.ongoru : s.madde ? s.metin : `TÜİK veri seti (${s.set.id}). Bu panoda ${s.set.kullanilan ? "kullanılıyor" : "henüz grafiği yok; TÜİK Veri Portalı'ndan indirilebilir"}.`).replace(/<[^>]+>/g, ""));
           return `<div class="ara-s" role="option" data-i="${i}" data-href="${s.href}" style="--c:${s.k.renk}"><a href="${s.href}"><span class="ust"><i></i>${esc(s.k.ad || "")} · ${s.tip}</span><b>${esc(bas)}</b><span class="oz">${oz}</span></a>${x ? `<span class="deger">${x.v}${spark(x.seri, s.k.renk)}</span>` : ""}${s.metrik ? `<a class="kars" href="${TK.kok}olustur/?a=${s.metrik.id}" title="Bu göstergeyi başka bir göstergeyle karşılaştır">Karşılaştır</a>` : ""}</div>`;
         }).join("") : `<p class="ara-bos">“${esc(q)}” için sonuç bulunamadı. Daha genel bir kelime dene: fiyat, nüfus, enerji…</p>`;
       }
@@ -546,15 +555,7 @@
   }
 
   function onizle(s) {
-    let p = document.getElementById("onizle");
-    if (!p) {
-      p = document.createElement("dialog"); p.id = "onizle"; p.className = "onizle";
-      p.innerHTML = `<div class="oz-ust"><span class="ust"></span><button type="button" class="kapat" aria-label="Kapat">×</button></div><div class="oz-govde"></div><div class="oz-alt"></div>`;
-      document.body.append(p);
-      p.querySelector(".kapat").onclick = () => p.close();
-      p.addEventListener("click", (e) => { if (e.target === p) p.close(); });
-      addEventListener("resize", () => p.open && p._ciz && p._ciz());
-    }
+    const p = pencere();
     const k = s.k, gov = p.querySelector(".oz-govde");
     let g = s.g, not = "";
     if (s.madde) { // madde: kendi serisi yoksa grubunu vurgula
@@ -569,6 +570,60 @@
     p.querySelector("[data-geri]").onclick = () => { p.close(); TK.ara(document.querySelector("#ara input").value); };
     p.showModal();
     p._ciz = () => ciz(el, g); p._ciz();
+  }
+
+  // veri seti penceresi: içeriği, son değerleri ve aranan kalemi vurgulayan grafik
+  function pencere() {
+    let p = document.getElementById("onizle");
+    if (!p) {
+      p = document.createElement("dialog"); p.id = "onizle"; p.className = "onizle";
+      p.innerHTML = `<div class="oz-ust"><span class="ust"></span><button type="button" class="kapat" aria-label="Kapat">×</button></div><div class="oz-govde"></div><div class="oz-alt"></div>`;
+      document.body.append(p);
+      p.querySelector(".kapat").onclick = () => p.close();
+      p.addEventListener("click", (e) => { if (e.target === p) p.close(); });
+      addEventListener("resize", () => p.open && p._ciz && p._ciz());
+    }
+    return p;
+  }
+  async function setOnizle(x, q) {
+    const p = pencere(), k = KAT.O.konular.find((y) => y.id === x.konu) || {}, gov = p.querySelector(".oz-govde");
+    p.querySelector(".ust").innerHTML = `<i style="background:${k.renk}"></i>${esc(k.ad || "")} · TÜİK veri seti`;
+    gov.innerHTML = `<p class="oz-not">Yükleniyor…</p>`; p._ciz = null;
+    p.querySelector(".oz-alt").innerHTML = `<a class="btn" href="https://veriportali.tuik.gov.tr/" target="_blank" rel="noopener">TÜİK Veri Portalı</a><button type="button" class="btn ana" data-geri>Aramaya dön</button>`;
+    p.querySelector("[data-geri]").onclick = () => { p.close(); TK.ara(q); };
+    if (!p.open) p.showModal();
+    const D = await fetch(`${TK.kok}veri/dizin/${x.id}.json`).then((r) => r.json());
+    const B = D.boyut, es = (v) => q && eslesir(v, q) >= nrm(q).split(/\s+/).filter(Boolean).length;
+    // aranan kelimenin geçtiği boyut; yoksa en çok değeri olan boyut grafiğin eksenine konur
+    const say = B.map((_, j) => new Set(D.seriler.map((s) => s[0][j])).size);
+    let ana = B.findIndex((_, j) => D.seriler.some((s) => es(s[0][j])));
+    if (ana < 0) ana = say.indexOf(Math.max(...say));
+    const sec = {}, diger = B.map((b, j) => j).filter((j) => j !== ana);
+    diger.forEach((j) => { const v = [...new Set(D.seriler.map((s) => s[0][j]))]; sec[j] = v.find((z) => /yıllık/i.test(z)) || v[0]; });
+    const kullan = KAT.K.flatMap((kk) => kk.grafikler.filter((g) => g.akis === x.id).map((g) => `<a href="${TK.kok}${kk.id}/#${g.id}">${esc(g.baslik)}</a>`));
+    const ciz_ = () => {
+      const R = D.seriler.filter((s) => diger.every((j) => s[0][j] === sec[j]));
+      const m = new Map(); R.forEach((s) => m.set(s[0][ana], s));
+      let kat = [...m.values()].sort((a, b) => b[1] - a[1]);
+      const vur = kat.find((s) => es(s[0][ana]));
+      const sira = vur ? kat.indexOf(vur) + 1 : 0;
+      const ust = kat.slice(0, 18); if (vur && !ust.includes(vur)) ust.push(vur);
+      const birim = diger.some((j) => /%/.test(sec[j])) ? "%" : "";
+      const don = (vur || kat[0] || [, , ""])[2];
+      const g = { id: "set-" + x.id, tur: "cubuk", birim, baslik: B[ana] || x.ad, vurgu_kat: vur && vur[0][ana], veri: { kategoriler: ust.map((s) => [s[0][ana], s[1]]), donem: don } };
+      const el = gov.querySelector(".oz-kutu");
+      el.querySelector("h3").textContent = B[ana] || "Değerler";
+      el.querySelector(".cevap").innerHTML = vur ? `<b>${esc(vur[0][ana])}</b>: ${sayi(vur[1], birim)} (${donem(don).s}). ${kat.length} kalem arasında ${sira}. sırada.` : kat.length ? `En yüksek değer <b>${esc(kat[0][0][ana])}</b>: ${sayi(kat[0][1], birim)} (${donem(don).s}).` : "Bu seçim için değer yok.";
+      el._veri = kat;
+      if (kat.length) ciz(el, g); else el.querySelector(".ch").innerHTML = "";
+    };
+    gov.innerHTML = `<h2 class="oz-bas">${esc(x.ad)}</h2><p class="oz-not">TÜİK bu veri setinde ${nf(0).format(D.seriler.length)} seri yayımlıyor; en son veri ${donem(x.son).s}. ${Object.entries(D.sabit).slice(0, 4).map(([a, b]) => `${esc(a)}: ${esc(b)}`).join(" · ")}${kullan.length ? `<br>Panoda kullanıldığı grafik: ${kullan.join(", ")}.` : "<br>Bu veri seti henüz panoda grafiğe dönüştürülmedi; aşağıda TÜİK'in yayımladığı son değerler var."}</p>
+      <div class="oz-sec">${diger.map((j) => { const v = [...new Set(D.seriler.map((s) => s[0][j]))]; return v.length > 1 ? `<label><span>${esc(B[j])}</span><select data-j="${j}">${v.map((z) => `<option${z === sec[j] ? " selected" : ""}>${esc(z)}</option>`).join("")}</select></label>` : ""; }).join("")}</div>
+      <article class="tile oz-kutu"><header><div><h3></h3><p class="cevap"></p></div></header><div class="ch"></div><footer><span class="src">Kaynak: TÜİK, ${esc(x.ad)} (${x.id}) · son gözlemler</span><span class="dl"><button type="button" class="csv">CSV</button></span></footer></article>`;
+    gov.querySelectorAll(".oz-sec select").forEach((s) => (s.onchange = () => { sec[s.dataset.j] = s.value; ciz_(); }));
+    const kut = gov.querySelector(".oz-kutu");
+    kut.querySelector(".csv").onclick = () => { const s = [[B[ana], "Değer", "Dönem"], ...kut._veri.map((z) => [z[0][ana], z[1], z[2]])].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("\n"); const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + s], { type: "text/csv" })); a.download = `tuik-${x.id}.csv`; a.click(); };
+    p._ciz = ciz_; ciz_();
   }
 
   // =================== istatistik ===================

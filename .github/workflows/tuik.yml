@@ -5,9 +5,9 @@ on:
   workflow_dispatch:
     inputs:
       mod:
-        description: "guncelle | kesif | sonda (sonda.txt'deki yolları çeker)"
+        description: "guncelle | kesif | sonda | dizin (tüm veri setlerinin arama dizini)"
         type: choice
-        options: [guncelle, kesif, sonda]
+        options: [guncelle, kesif, sonda, dizin]
         default: guncelle
 permissions:
   contents: write
@@ -27,6 +27,7 @@ jobs:
         run: |
           case "${{ inputs.mod }}" in
             kesif) python -u analyses/tuik-gostergeler/tuik.py kesif ;;
+            dizin) python -u analyses/tuik-gostergeler/tuik.py dizin ;;
             sonda) TUIK_DENEME=1 TUIK_ZAMAN=150 python -u analyses/tuik-gostergeler/tuik.py sonda analyses/tuik-gostergeler/sonda.txt ;;
             *)     python -u analyses/tuik-gostergeler/tuik.py ;;
           esac

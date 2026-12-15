@@ -363,6 +363,77 @@ def sonda(yollar):
         list(ex.map(bir, yollar))
 
 
+DIZIN_ATLA = {"STRUCTURE", "STRUCTURE_ID", "ACTION", "TIME_PERIOD", "OBS_VALUE", "CONF_STATUS", "TIME_FORMAT",
+              "UNIT_MULT", "OBS_STATUS", "DECIMALS", "GIZLILIK", "ONDALIK", "BIRIM_CARPANI"}
+
+
+def dizin_isle(i, ad, konu, metin):
+    """lastNObservations=1 CSV'sinden veri seti dizini: boyutlar, her serinin son değeri."""
+    r = list(csv.DictReader(io.StringIO(metin)))
+    if not r:
+        return None
+    kol = [c for c in r[0] if c.split(":", 1)[0].strip() not in DIZIN_ATLA and ":" in c]
+    lab = lambda v: (v or "").split(": ", 1)[-1].strip()
+    seriler = []
+    for x in r:
+        try:
+            v = float(x.get("OBS_VALUE", ""))
+        except ValueError:
+            continue
+        seriler.append([[lab(x[c]) for c in kol], round(v, 4), next((x[c] for c in x if c.split(":", 1)[0] == "TIME_PERIOD"), "")])
+    # yalnızca değişen boyutlar anlamlı; sabit olanlar başlığa gider
+    deg = [j for j in range(len(kol)) if len({s[0][j] for s in seriler}) > 1]
+    sabit = {kol[j].split(":", 1)[-1].strip(): seriler[0][0][j] for j in range(len(kol)) if j not in deg and seriler and seriler[0][0][j]}
+    return dict(id=i, ad=ad, konu=konu, boyut=[kol[j].split(":", 1)[-1].strip() for j in deg], sabit=sabit,
+                seriler=[[[s[0][j] for j in deg], s[1], s[2]] for s in seriler][:4000])
+
+
+def dizin(tok):
+    """Her veri setinin son gözlemlerini çeker: arama veri setlerinin içinde de arasın diye.
+    Yavaş servis yüzünden süre sınırlı; biten dosyalar kalır, sonraki çalıştırma kalandan devam eder."""
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+    D = OUT / "dizin"; D.mkdir(exist_ok=True)
+    setler = {}
+    for k in __import__("konular").KONULAR:
+        f = OUT / f"{k['id']}.json"
+        if f.exists():
+            for x in json.loads(f.read_text(encoding="utf-8")).get("tum_setler", []):
+                setler.setdefault(x["id"], (x["ad"], k["id"]))
+    bitis = time.time() + float(os.environ.get("TUIK_SURE", 6000))
+    def bir(i):
+        f = D / f"{i}.json"
+        if f.exists() and time.time() - f.stat().st_mtime < 20 * 86400:
+            return "var"
+        if time.time() > bitis:
+            return "süre"
+        try:
+            metin = get(tok, f"data/{i}/all", CSV_ACCEPT, lastNObservations=1).decode("utf-8-sig")
+            d = dizin_isle(i, *setler[i], metin)
+        except (SystemExit, Exception) as e:
+            print("ALINAMADI", i, str(e)[:120], flush=True)
+            return "hata"
+        if d:
+            f.write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        return "tamam"
+    with ThreadPoolExecutor(6) as ex:
+        sonuc = list(ex.map(bir, sorted(setler)))
+    print({x: sonuc.count(x) for x in set(sonuc)}, flush=True)
+    dizin_ozet()
+
+
+def dizin_ozet():
+    """Arama için tek dosya: her veri setinin adı, konusu ve içinde geçen etiketler."""
+    D = OUT / "dizin"; out = []
+    for f in sorted(D.glob("*.json")):
+        d = json.loads(f.read_text(encoding="utf-8"))
+        et = sorted({e for s in d["seriler"] for e in s[0] if e} | set(d["sabit"].values()))
+        out.append(dict(id=d["id"], ad=d["ad"], konu=d["konu"], n=len(d["seriler"]),
+                        son=max((s[2] for s in d["seriler"]), default=""), et="|".join(et)[:20000]))
+    (OUT / "dizin.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print("dizin:", len(out))
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
     if a[:1] == ["sonda"]:
@@ -372,6 +443,10 @@ if __name__ == "__main__":
     elif a == ["analiz"]:
         import analizler
         analizler.uret()
+    elif a == ["dizin"]:
+        dizin(token())
+    elif a == ["dizin-ozet"]:
+        dizin_ozet()
     elif a == ["kesif"]:
         kesif(token())
     else:
