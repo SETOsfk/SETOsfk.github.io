@@ -483,7 +483,13 @@
     d.innerHTML = `<form method="dialog" class="ara-ust"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m13 13 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><input type="search" placeholder="Ne merak ediyorsun? Enflasyon, konut, işsizlik, nüfus…" aria-label="Göstergelerde ara" autocomplete="off"><button value="kapat" aria-label="Kapat">esc</button></form><div class="ara-sonuc" role="listbox"></div><p class="ara-alt">↑ ↓ ile gez, Enter ile aç · Karşılaştır ile iki göstergeyi yan yana koy</p>`;
     document.body.append(d);
     const inp = d.querySelector("input"), out = d.querySelector(".ara-sonuc");
-    let sec = 0, liste = [];
+    let sec = 0, liste = [], SON = [];
+    // sonuç seçilince sayfadan ayrılmadan küçük bir pencerede grafiği göster
+    const ac_ = (el) => {
+      const s = el.dataset.i != null ? SON[+el.dataset.i] : null;
+      if (s && (s.g || s.madde)) { d.close(); onizle(s); return true; }
+      location.href = el.dataset.href || el.href; d.close(); return true;
+    };
     const ciz_ = async () => {
       const q = inp.value.trim(), K = await katalog(), S = [];
       if (!q) {
@@ -511,11 +517,12 @@
         K.K.forEach((k) => (k.tum_setler || []).forEach((s) => { if (bul(s.ad)) S.push({ p: 0.5, tip: "TÜİK veri seti", k: K.O.konular.find((x) => x.id === k.id) || k, set: { ...s, kullanilan: k.grafikler.some((g) => g.akis === s.id) }, href: `${TK.kok}${k.id}/#setler` }); }));
         K.A.forEach((a) => { const k = K.O.konular.find((x) => x.id === a.konu) || {}; const p = eslesir(`${a.baslik} ${a.bulgu} ${a.ongoru} ${k.ad || ""}`, q); if (p) S.push({ p, tip: "Analiz", k, a, href: `${TK.kok}analizler/#a-${a.id}` }); });
         S.sort((a, b) => b.p - a.p);
-        out.innerHTML = S.length ? S.slice(0, 30).map((s) => {
+        SON = S.slice(0, 30);
+        out.innerHTML = S.length ? SON.map((s, i) => {
           const g = s.g, x = g ? kpi(g) : null;
           const bas = g ? g.baslik : s.a ? s.a.baslik : s.madde ? s.madde.ad : s.set.ad;
           const oz = s.deger ? s.deger : esc((g ? g.ozet || g.alt || "" : s.a ? s.a.ongoru : s.madde ? s.metin : `TÜİK veri seti (${s.set.id}). Bu panoda ${s.set.kullanilan ? "kullanılıyor" : "henüz grafiği yok; TÜİK Veri Portalı'ndan indirilebilir"}.`).replace(/<[^>]+>/g, ""));
-          return `<div class="ara-s" role="option" data-href="${s.href}" style="--c:${s.k.renk}"><a href="${s.href}"><span class="ust"><i></i>${esc(s.k.ad || "")} · ${s.tip}</span><b>${esc(bas)}</b><span class="oz">${oz}</span></a>${x ? `<span class="deger">${x.v}${spark(x.seri, s.k.renk)}</span>` : ""}${s.metrik ? `<a class="kars" href="${TK.kok}olustur/?a=${s.metrik.id}" title="Bu göstergeyi başka bir göstergeyle karşılaştır">Karşılaştır</a>` : ""}</div>`;
+          return `<div class="ara-s" role="option" data-i="${i}" data-href="${s.href}" style="--c:${s.k.renk}"><a href="${s.href}"><span class="ust"><i></i>${esc(s.k.ad || "")} · ${s.tip}</span><b>${esc(bas)}</b><span class="oz">${oz}</span></a>${x ? `<span class="deger">${x.v}${spark(x.seri, s.k.renk)}</span>` : ""}${s.metrik ? `<a class="kars" href="${TK.kok}olustur/?a=${s.metrik.id}" title="Bu göstergeyi başka bir göstergeyle karşılaştır">Karşılaştır</a>` : ""}</div>`;
         }).join("") : `<p class="ara-bos">“${esc(q)}” için sonuç bulunamadı. Daha genel bir kelime dene: fiyat, nüfus, enerji…</p>`;
       }
       liste = [...out.querySelectorAll(".ara-s,.ara-k")]; sec = 0; isaretle();
@@ -524,13 +531,44 @@
     let zz; inp.oninput = () => { clearTimeout(zz); zz = setTimeout(ciz_, 80); };
     inp.onkeydown = (e) => {
       if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); sec = Math.max(0, Math.min(liste.length - 1, sec + (e.key === "ArrowDown" ? 1 : -1))); isaretle(); }
-      if (e.key === "Enter" && liste[sec]) { e.preventDefault(); location.href = liste[sec].dataset.href || liste[sec].href; d.close(); }
+      if (e.key === "Enter" && liste[sec]) { e.preventDefault(); ac_(liste[sec]); }
     };
-    d.addEventListener("click", (e) => { if (e.target === d) d.close(); if (e.target.closest("a")) d.close(); });
+    d.addEventListener("click", (e) => {
+      if (e.target === d) return d.close();
+      const a = e.target.closest("a"); if (!a) return;
+      if (a.classList.contains("kars")) return d.close();
+      const s = a.closest(".ara-s"); if (s) { e.preventDefault(); ac_(s); } else d.close();
+    });
     TK.ara = (q = "") => { inp.value = q; d.showModal(); inp.focus(); ciz_(); };
     addEventListener("keydown", (e) => {
       if ((e.key === "k" && (e.metaKey || e.ctrlKey)) || (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) { e.preventDefault(); TK.ara(); }
     });
+  }
+
+  function onizle(s) {
+    let p = document.getElementById("onizle");
+    if (!p) {
+      p = document.createElement("dialog"); p.id = "onizle"; p.className = "onizle";
+      p.innerHTML = `<div class="oz-ust"><span class="ust"></span><button type="button" class="kapat" aria-label="Kapat">×</button></div><div class="oz-govde"></div><div class="oz-alt"></div>`;
+      document.body.append(p);
+      p.querySelector(".kapat").onclick = () => p.close();
+      p.addEventListener("click", (e) => { if (e.target === p) p.close(); });
+      addEventListener("resize", () => p.open && p._ciz && p._ciz());
+    }
+    const k = s.k, gov = p.querySelector(".oz-govde");
+    let g = s.g, not = "";
+    if (s.madde) { // madde: kendi serisi yoksa grubunu vurgula
+      const fy = KAT.K.find((x) => x.id === "fiyatlar"); g = fy && { ...fy.grafikler.find((x) => x.id === "gruplar"), vurgu_kat: s.madde.grup };
+      not = `<p class="oz-not">${esc(s.metin)} TÜİK ${esc(s.madde.ad.toLocaleLowerCase("tr"))} için ayrı bir seri yayımlıyorsa panoya eklenecek; şimdilik grubunun verisi gösteriliyor.</p>`;
+    }
+    p.querySelector(".ust").innerHTML = `<i style="background:${k.renk}"></i>${esc(k.ad || "")}`;
+    gov.innerHTML = not; if (!g) return;
+    const el = kutu(g, s.madde ? "fiyatlar" : k.id, k.renk); el.classList.add("oz-kutu"); gov.append(el);
+    const m = KAT.metrik.find((x) => x.g === s.g);
+    p.querySelector(".oz-alt").innerHTML = `<a class="btn" href="${TK.kok}${s.madde ? "fiyatlar" : k.id}/#${g.id}">Konu sayfasında aç</a>${m ? `<a class="btn" href="${TK.kok}olustur/?a=${m.id}">Başka bir göstergeyle karşılaştır</a>` : ""}<button type="button" class="btn ana" data-geri>Aramaya dön</button>`;
+    p.querySelector("[data-geri]").onclick = () => { p.close(); TK.ara(document.querySelector("#ara input").value); };
+    p.showModal();
+    p._ciz = () => ciz(el, g); p._ciz();
   }
 
   // =================== istatistik ===================
