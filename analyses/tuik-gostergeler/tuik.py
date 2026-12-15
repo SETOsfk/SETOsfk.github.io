@@ -23,11 +23,11 @@ SERIES = [
 ]
 
 
-def http(url, data=None, headers=None, tries=4):
+def http(url, data=None, headers=None, tries=3):
     for i in range(tries):
         try:
             req = urllib.request.Request(url, data=data, headers=headers or {})
-            with urllib.request.urlopen(req, timeout=120) as r:
+            with urllib.request.urlopen(req, timeout=90) as r:
                 return r.read()
         except urllib.error.HTTPError as e:
             if e.code in (400, 401, 403, 404) or i == tries - 1:
@@ -82,17 +82,18 @@ def kesif(tok):
             (d / ad).write_bytes(get(tok, yol.split("?")[0], "application/xml", **dict([yol.split("?")[1].split("=")])))
         except SystemExit as e:
             print("kategori alınamadı", e)
-    ozet = []
-    for x in flows:
+    def bir(x):
         try:
             r = rows(tok, x["id"], "all", lastNObservations=1)
         except SystemExit as e:
-            ozet.append(dict(id=x["id"], seri=0, son="", hata=str(e))); continue
-        son = max((y.get("TIME_PERIOD", "") for y in r), default="")
-        ozet.append(dict(id=x["id"], seri=len(r), son=son, hata=""))
+            return dict(id=x["id"], seri=0, son="", hata=str(e))
         if r:
             with open(d / f"{x['id']}.csv", "w", newline="", encoding="utf-8") as f:
                 w = csv.DictWriter(f, list(r[0])); w.writeheader(); w.writerows(r[:1500])
+        return dict(id=x["id"], seri=len(r), son=max((y.get("TIME_PERIOD", "") for y in r), default=""), hata="")
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(8) as ex:
+        ozet = list(ex.map(bir, flows))
     with open(d / "ozet.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, ["id", "seri", "son", "hata"]); w.writeheader(); w.writerows(ozet)
     print(f"{len(flows)} akış -> {d}")
