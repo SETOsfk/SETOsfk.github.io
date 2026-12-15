@@ -54,6 +54,18 @@ def yon(fark, art="arttı", az="azaldı", sabit="değişmedi"):
     return art if fark > 0 else az if fark < 0 else sabit
 
 
+
+def kucuk(s):
+    """Türkçe küçük harf: İ -> i, I -> ı."""
+    return s.replace("I", "ı").replace("İ", "i").lower()
+
+
+def harita_ozet(ne, fmt=lambda x: tr(x)):
+    def f(v):
+        (k, a, x), (k2, a2, x2) = v["iller"][0], v["iller"][-1]
+        return f"{ne} en yüksek olduğu il <b>{a}</b> ({fmt(x)}), en düşük olduğu il {a2} ({fmt(x2)})."
+    return f
+
 KONULAR = []
 
 
@@ -160,7 +172,7 @@ K("isgucu", "İş ve kazanç", "#2f5597", ["8"],
       dict(id="issizlik", baslik="İşsizlik ne durumda?", alt="İşsizlik oranı (15 yaş ve üstü, mevsim etkisinden arındırılmış), cinsiyete göre.",
            tur="cizgi", birim="%", akis="DF_ISGUCU_AYLIK_TEMEL_ISGUCU_C", baslangic="2014-01",
            filtre={"ISGUCU_GOSTERGE": "8", "TEMEL_YAS": "Y_GE15", "SEASONAL_ADJUST": "S"}, ayir="SEX",
-           adlar={"_T": "Toplam", "1": "Erkek", "2": "Kadın"}, sira=["Kadın", "Toplam", "Erkek"], sifirdan=False, ozet=_issiz),
+           adlar={"_T": "Toplam", "1": "Erkek", "2": "Kadın"}, sira=["Kadın", "Toplam", "Erkek"], vurgu="Toplam", sifirdan=False, ozet=_issiz),
       dict(id="genc-issizlik", baslik="Gençler iş bulabiliyor mu?", alt="İşsizlik oranı: 15-24 yaş ve 15 yaş üstü (mevsim etkisinden arındırılmış).",
            tur="cizgi", birim="%", akis="DF_ISGUCU_AYLIK_TEMEL_ISGUCU_C", baslangic="2014-01",
            filtre={"ISGUCU_GOSTERGE": "8", "SEX": "_T", "SEASONAL_ADJUST": "S"}, ayir="TEMEL_YAS",
@@ -176,4 +188,251 @@ K("isgucu", "İş ve kazanç", "#2f5597", ["8"],
            sira=["Atıl işgücü oranı", "Eksik istihdam + işsiz", "İşsiz + potansiyel işgücü", "İşsizlik oranı"], ozet=_atil),
       dict(id="meslek-kazanc", baslik="Hangi meslek ne kadar kazanıyor?", alt="Mesleklere göre ortalama brüt aylık kazanç (TL). En yüksek 15 meslek.",
            tur="cubuk", birim="TL", akis="DF_KAZANC_BILGI_SISTEMI", ayir="MESLEK_GRUBU", ilk=15, ozet=_meslek, genis=True),
+      dict(id="kayit-disi", baslik="Çalışanların ne kadarı kayıt dışı?", alt="Sosyal güvenlik kurumuna kayıtlı olmadan çalışanların oranı (%).",
+           tur="cizgi", birim="%", akis="DF_ISGUCU_CEYREK_SGK_KAYIT_C", baslangic="2014-Q1", filtre={"SGK_KAYIT": "3", "SEX": "_T"}, ayir="TARIM_TARIMDISI",
+           adlar={"_T": "Toplam", "1": "Tarım", "2": "Tarım dışı"}, sira=["Tarım", "Toplam", "Tarım dışı"], vurgu="Toplam",
+           ozet=lambda v: f"Çalışanların <b>{oran(son(v, 'Toplam')[1])}</b> kadarı kayıt dışı ({dn(son(v, 'Toplam')[0])}). Tarımda bu oran {oran(son(v, 'Tarım')[1])}."),
   ], vitrin="issizlik")
+
+
+# ---------------- Nüfus ve aile ----------------
+def _nufus(v):
+    p, x = son(v); p0, x0 = seri(v)[0]
+    return f"Türkiye'nin nüfusu {p} yılında <b>{buyuk(x)}</b> kişi. İlk sayım yılı olan {p0}'de nüfus {buyuk(x0)} idi."
+
+
+def _il(v):
+    (k, a, x), (k2, a2, x2) = v["iller"][0], v["iller"][-1]
+    return f"En kalabalık il <b>{a}</b> ({buyuk(x)} kişi). En az nüfuslu il {a2} ({buyuk(x2)} kişi)."
+
+
+def _yaslanma(v):
+    p, x = son(v, "65 yaş ve üstü"); _, c = son(v, "0-14 yaş")
+    x0 = seri(v, "65 yaş ve üstü")[0]
+    return f"65 yaş ve üstündekilerin nüfustaki payı <b>{oran(x)}</b> ({p}). Bu pay {x0[0]} yılında {oran(x0[1])} idi."
+
+
+def _tdh(v):
+    p, x = son(v)
+    return f"{p} yılında bir kadın ortalama <b>{tr(x, 2)}</b> çocuk doğurdu. Nüfusun kendini yenilemesi için bu sayının 2,1 olması gerekir."
+
+
+def _dogum(v):
+    p, x = son(v); p0, x0 = seri(v)[0]
+    return f"{p} yılında <b>{buyuk(x)}</b> bebek doğdu. {p0} yılında bu sayı {buyuk(x0)} idi."
+
+
+def _evlenme(v):
+    p, k = son(v, "Kadın"); _, e = son(v, "Erkek")
+    return f"Kadınlar ilk kez ortalama <b>{tr(k)}</b>, erkekler {tr(e)} yaşında evleniyor ({p})."
+
+
+def _olum(v):
+    (a, x), (b, y) = v["kategoriler"][:2]
+    return f"En sık ölüm nedeni <b>{kucuk(a)}</b> ({buyuk(x)} kişi). İkinci sırada {kucuk(b)} var."
+
+
+K("nufus", "Nüfus ve aile", "#0e7c66", ["11"],
+  "Kaç kişiyiz, nerede yaşıyoruz, kaç çocuk doğuyor, kaç yaşında evleniyoruz? TÜİK'in nüfus ve hayati istatistikleri.",
+  [
+      dict(id="nufus", baslik="Türkiye'nin nüfusu nasıl değişti?", alt="Toplam nüfus. 2007 öncesi genel nüfus sayımları, sonrası Adrese Dayalı Nüfus Kayıt Sistemi.",
+           tur="cizgi", birim="kişi", akis="DF_ADNKS_T26", filtre={"ADNKS_GOSTERGE": "NUFUS", "SEX": "_T", "YERLESIM_YERI_TUR": "_T"}, ozet=_nufus),
+      dict(id="il-nufus", baslik="Hangi ilde kaç kişi yaşıyor?", alt="İllere göre nüfus, son yıl.",
+           tur="harita", birim="kişi", akis="DF_ADNKS_T30", baslangic="2020", ayir="IKAMET_YERI", haric=["_T", "TR"], ozet=_il),
+      dict(id="yaslanma", baslik="Türkiye yaşlanıyor mu?", alt="Geniş yaş gruplarının nüfus içindeki payı (%).",
+           tur="cizgi", birim="%", akis="DF_ADNKS_T27", filtre={"ADNKS_GOSTERGE": "NUFUS_ORAN", "SEX": "_T"}, ayir="YAS_GRUBU", haric=["_T"],
+           adlar={"Y_LT14": "0-14 yaş", "Y15T64": "15-64 yaş", "Y_GE65": "65 yaş ve üstü"}, sira=["15-64 yaş", "0-14 yaş", "65 yaş ve üstü"], ozet=_yaslanma),
+      dict(id="dogurganlik", baslik="Bir kadın ortalama kaç çocuk doğuruyor?", alt="Toplam doğurganlık hızı. Kesikli çizgi: nüfusun kendini yenileme düzeyi (2,1).",
+           tur="cizgi", birim="çocuk", akis="DF_TEMEL_DOGUM_OLUM_C", filtre={"INDICATOR": "NG_TDH"}, esik=2.1, esik_adi="yenilenme düzeyi 2,1", sifirdan=False, ozet=_tdh),
+      dict(id="dogum-sayisi", baslik="Her yıl kaç bebek doğuyor?", alt="Canlı doğum sayısı.",
+           tur="cizgi", birim="bebek", akis="DF_TEMEL_DOGUM_OLUM_C", filtre={"INDICATOR": "NG_DS"}, sifirdan=False, ozet=_dogum),
+      dict(id="il-dogurganlik", baslik="Hangi ilde daha çok çocuk doğuyor?", alt="İllere göre toplam doğurganlık hızı (kadın başına çocuk), son yıl.",
+           tur="harita", birim="çocuk", akis="DF_DOGUM_IL_TDH_C", baslangic="2020", ayir="REF_AREA", haric=["TR"], ozet=harita_ozet("Doğurganlığın", lambda x: f"{tr(x, 2)} çocuk")),
+      dict(id="ilk-evlenme", baslik="Kaç yaşında evleniyoruz?", alt="Ortalama ilk evlenme yaşı, Türkiye.",
+           tur="cizgi", birim="yaş", akis="DF_EVLENME_ORT_ILK_EVL_YAS", filtre={"REF_AREA": "TR"}, ayir="SEX", adlar={"1": "Erkek", "2": "Kadın"}, sifirdan=False, ozet=_evlenme),
+      dict(id="evlenme-hizi", baslik="Hangi ilde daha çok evlilik oluyor?", alt="Kaba evlenme hızı (bin kişi başına evlenme), son yıl.",
+           tur="harita", birim="‰", akis="DF_KABA_EVLENME_HIZI", baslangic="2020", ayir="REF_AREA", haric=["TR"], ozet=harita_ozet("Evlenme hızının", lambda x: f"binde {tr(x)}")),
+      dict(id="bosanma-hizi", baslik="Hangi ilde daha çok boşanma oluyor?", alt="Kaba boşanma hızı (bin kişi başına boşanma), son yıl.",
+           tur="harita", birim="‰", akis="DF_KABA_BOSANMA_HIZI", baslangic="2020", ayir="REF_AREA", haric=["TR"], ozet=harita_ozet("Boşanma hızının", lambda x: f"binde {tr(x)}")),
+      dict(id="olum-nedeni", baslik="İnsanlar en çok neden ölüyor?", alt="Ana ölüm nedeni gruplarına göre ölüm sayısı, son yıl.",
+           tur="cubuk", birim="kişi", akis="DF_OLUM_90_NEDEN_CINS_C", baslangic="2023", filtre={"SEX": "_T"}, ayir="OLUM_NEDEN",
+           sadece_ust=True, haric=["_T", "_U"], ozet=_olum),
+  ], vitrin="nufus")
+
+
+# ---------------- Ekonominin nabzı ----------------
+def _guven(v):
+    p, x = son(v)
+    return f"Ekonomik güven endeksi {dn(p)} itibarıyla <b>{tr(x)}</b>. 100'ün altı, ekonomiye bakışın kötümser olduğunu gösterir."
+
+
+def _tuketici(v):
+    p, x = son(v)
+    return f"Tüketici güven endeksi <b>{tr(x)}</b> ({dn(p)}). Hanelerin çoğu geleceğe {'iyimser' if x >= 100 else 'karamsar'} bakıyor."
+
+
+def _konut(v):
+    p, x = son(v); _, y = once(v, 12)
+    return f"{dn(p)} ayında <b>{buyuk(x)}</b> konut satıldı. Bir yıl önceki aynı ayda {buyuk(y)} konut satılmıştı."
+
+
+def _getiri(v):
+    (a, x), (b, y) = v["kategoriler"][0], v["kategoriler"][-1]
+    return f"Son 12 ayda enflasyondan arındırılmış en yüksek getiriyi <b>{a}</b> sağladı ({oran(x)}). En kötü sonuç {b} oldu ({oran(y)})."
+
+
+K("ekonomi", "Ekonominin nabzı", "#8a5a00", ["9"],
+  "Güven, konut satışları, üretim ve yatırım getirileri: ekonominin bu ayki halini gösteren kısa dönemli göstergeler.",
+  [
+      dict(id="ekonomik-guven", baslik="Ekonomiye güven nasıl?", alt="Ekonomik güven endeksi. Kesikli çizgi 100: iyimserlik ve kötümserlik sınırı.",
+           tur="cizgi", birim="", akis="DF_EKONOMIK_GUVEN_SDMX_C", baslangic="2012-01", filtre={"ENDEKS_DEGISIM": "1"}, esik=100, esik_adi="100", sifirdan=False, ozet=_guven),
+      dict(id="tuketici-guven", baslik="Haneler geleceğe nasıl bakıyor?", alt="Tüketici güven endeksi (mevsim etkisinden arındırılmış).",
+           tur="cizgi", birim="", akis="DF_TUKETICI_EGILIM_SDMX", baslangic="2012-01", filtre={"ENDEKS_DEGISIM": "1", "SEASONAL_ADJUST": "S", "EKONOMIK_GUVEN_GRUP": "2"},
+           esik=100, esik_adi="100", sifirdan=False, ozet=_tuketici),
+      dict(id="konut-satis", baslik="Ayda kaç konut satılıyor?", alt="Aylık konut satış sayısı, ilk el ve ikinci el.",
+           tur="cizgi", birim="konut", akis="DF_SATIS_SEKLI_SATIS_DURUMU_V3", baslangic="2013-01",
+           filtre={"INDICATOR": "MII_KSS", "FREQ": "M", "SATIS_ADET_PAY": "1", "KONUT_ISYERI_GSTERGE": "3", "SATIS_TURU": ["_T", "2", "3"]}, ayir="SATIS_TURU",
+           adlar={"_T": "Toplam", "2": "İlk el", "3": "İkinci el"}, sira=["Toplam", "İkinci el", "İlk el"], ozet=_konut),
+      dict(id="yabanciya-satis", baslik="Yabancılara kaç konut satılıyor?", alt="Yabancılara yapılan aylık konut satışı.",
+           tur="cizgi", birim="konut", akis="DF_YABANCILARA_SATIS_V3", baslangic="2013-01", filtre={"INDICATOR": "MII_KSS", "FREQ": "M", "SATIS_ADET_PAY": "1"},
+           ozet=lambda v: f"{dn(son(v)[0])} ayında yabancılara <b>{buyuk(son(v)[1])}</b> konut satıldı."),
+      dict(id="reel-getiri", baslik="Son 12 ayda hangi yatırım enflasyonu yendi?", alt="Finansal yatırım araçlarının son 12 aylık reel getirisi (TÜFE ile arındırılmış). Sıfırın altı: paranın değeri eridi.",
+           tur="cubuk", birim="%", akis="DF_FINANSAL_YATIRIM_ARAC_REEL_GETIRI", baslangic="2024-01", filtre={"DONEM": "A", "GETIRI": "3"}, ayir="INDICATOR", ozet=_getiri),
+      dict(id="insaat-uretim", baslik="İnşaat faaliyeti ne durumda?", alt="İnşaat üretim endeksi (mevsim ve takvim etkilerinden arındırılmış, 2021=100).",
+           tur="cizgi", birim="", akis="DF_INSAAT_URETIM_ENDEKS_C", baslangic="2015-01",
+           filtre={"ACTIVITY_NACE_REV2": "F", "SEASONAL_ADJUST": "Y", "DEGISIM_TUR": "1"}, sifirdan=False),
+  ], vitrin="ekonomik-guven")
+
+
+# ---------------- Ulusal hesaplar ----------------
+def _kbgsyh(v):
+    (k, a, x), (k2, a2, x2) = v["iller"][0], v["iller"][-1]
+    return f"Kişi başına gelirin en yüksek olduğu il <b>{a}</b> ({tr(x, 0)} dolar). En düşük il {a2} ({tr(x2, 0)} dolar); arada yaklaşık {tr(x / x2)} kat fark var."
+
+
+def _kbtr(v):
+    p, x = son(v)
+    return f"Türkiye'de kişi başına gelir {p} yılında <b>{tr(x, 0)} dolar</b>."
+
+
+K("milli-gelir", "Milli gelir", "#5b3f8c", ["16"],
+  "Türkiye ne kadar üretiyor, gelir illere nasıl dağılıyor? TÜİK'in ulusal ve bölgesel hesapları.",
+  [
+      dict(id="kisi-basi-tr", baslik="Kişi başına gelir ne kadar?", alt="Kişi başına gayrisafi yurt içi hasıla, ABD doları.",
+           tur="cizgi", birim="$", akis="DF_UH_BH_KISI_BASI", baslangic="2004", filtre={"REF_AREA": "TR", "UNIT_MEASURE": "USD"}, ozet=_kbtr),
+      dict(id="kisi-basi-il", baslik="Hangi ilde kişi başına gelir daha yüksek?", alt="İllere göre kişi başına GSYH (ABD doları), son yıl.",
+           tur="harita", birim="$", akis="DF_UH_BH_KISI_BASI", baslangic="2004", filtre={"DUZEY_SEVIYE": "3", "UNIT_MEASURE": "USD"}, ayir="REF_AREA", ozet=_kbgsyh),
+      dict(id="buyume-katki", baslik="Büyümeye en çok hangi iller katkı verdi?", alt="İllerin Türkiye GSYH büyümesine katkısı (yüzde puan), son yıl. İlk 15 il.",
+           tur="cubuk", birim="puan", akis="DF_UH_BH_KATKI", baslangic="2004", filtre={"DUZEY_SEVIYE": "3"}, ayir="REF_AREA", ilk=15,
+           ozet=lambda v: f"Türkiye'nin büyümesine en çok <b>{v['kategoriler'][0][0]}</b> katkı verdi ({tr(v['kategoriler'][0][1], 2)} puan, {v['donem']})."),
+      dict(id="sektor-pay", baslik="Ekonomide hangi sektör ne kadar yer tutuyor?", alt="Sektörlerin gayrisafi katma değer içindeki payı (%), Türkiye, son yıl.",
+           tur="cubuk", birim="%", akis="DF_UH_BH_PAY_SEKTOREL", baslangic="2004", filtre={"REF_AREA": "TR", "KIRILIM_SEVIYE": "A10"}, ayir="FAALIYET_KOD",
+           haric=["B1G", "B1GQ", "D21X31", "C"],
+           ozet=lambda v: f"Ekonomideki en büyük pay <b>{kucuk(v['kategoriler'][0][0])}</b> sektörüne ait ({oran(v['kategoriler'][0][1])})."),
+  ], vitrin="kisi-basi-tr")
+
+
+# ---------------- Enerji ----------------
+def _hh(v):
+    (a, x), (b, y) = v["kategoriler"][:2]
+    t = sum(z for _, z in v["kategoriler"])
+    return f"Evlerde en çok <b>{kucuk(a)}</b> kullanılıyor; toplam tüketimdeki payı %{tr(x / t * 100, 0)}. İkinci sırada {kucuk(b)} var."
+
+
+def _hh_alan(v):
+    (a, x), = v["kategoriler"][:1]
+    t = sum(z for _, z in v["kategoriler"])
+    return f"Evde harcanan enerjinin en büyük kısmı <b>{kucuk(a)}</b> için kullanılıyor (%{tr(x / t * 100, 0)})."
+
+
+def _sanayi(v):
+    (a, x), = v["kategoriler"][:1]
+    return f"Sanayide en çok enerji tüketen sektör <b>{kucuk(a)}</b>."
+
+
+K("enerji", "Enerji", "#c2570c", ["5"],
+  "Evlerde ve fabrikalarda hangi enerji kaynağı ne kadar kullanılıyor, elektrik ve yakıt fiyatları nasıl değişiyor?",
+  [
+      dict(id="hanehalki-kaynak", baslik="Evlerde en çok hangi enerji kullanılıyor?", alt="Hanelerin nihai enerji tüketimi, kaynağa göre (terajul), son yıl.",
+           tur="cubuk", birim="TJ", akis="DF_HH_ENERJI", filtre={"KULLANIM_ALANI": "_T"}, ayir="ENERJI_KAYNAK", haric=["T"],
+           adlar={"11K": "Kömür", "1311": "Doğal gaz", "14": "Elektrik", "1512": "Güneş", "1513": "Jeotermal", "HT11": "Katı biyokütle (odun vb.)", "O4600": "Petrol ürünleri", "P98": "Diğer"}, ozet=_hh),
+      dict(id="hanehalki-alan", baslik="Evde enerjiyi en çok ne için harcıyoruz?", alt="Hanelerin nihai enerji tüketimi, kullanım alanına göre (terajul), son yıl.",
+           tur="cubuk", birim="TJ", akis="DF_HH_ENERJI", filtre={"ENERJI_KAYNAK": "T"}, ayir="KULLANIM_ALANI", haric=["_T"],
+           adlar={"1": "Isınma", "2": "Serinletme", "3": "Sıcak su", "4": "Yemek pişirme", "5": "Aydınlatma ve elektrikli ev aletleri", "_O": "Diğer"}, ozet=_hh_alan),
+      dict(id="akaryakit", baslik="Akaryakıt fiyatları nasıl değişti?", alt="Ortalama perakende fiyat (TL/litre). TÜFE için derlenen fiyatlar.",
+           tur="cizgi", birim="TL", akis="DF_TUFE_SDMX_TT07", baslangic="2025-01", filtre={"COICOP_2018": ["0722101", "0722201", "0722301"]}, ayir="COICOP_2018",
+           adlar={"0722101": "Motorin", "0722201": "Benzin", "0722301": "LPG"}, sifirdan=False,
+           ozet=lambda v: f"{dn(son(v, 'Benzin')[0])} ayında benzinin litresi ortalama <b>{tr(son(v, 'Benzin')[1], 2)} TL</b>, motorinin litresi {tr(son(v, 'Motorin')[1], 2)} TL."),
+      dict(id="elektrik-gaz", baslik="Elektrik ve doğal gaz fiyatı ne kadar?", alt="Ortalama tüketici fiyatı: elektrik (TL/kWh) ve doğal gaz (TL/m³).",
+           tur="cizgi", birim="TL", akis="DF_TUFE_SDMX_TT07", baslangic="2025-01", filtre={"COICOP_2018": ["0451001", "0452101"]}, ayir="COICOP_2018",
+           adlar={"0451001": "Elektrik", "0452101": "Doğal gaz"}, sifirdan=False,
+           ozet=lambda v: f"Elektriğin kilovatsaati <b>{tr(son(v, 'Elektrik')[1], 2)} TL</b>, doğal gazın metreküpü {tr(son(v, 'Doğal gaz')[1], 2)} TL ({dn(son(v, 'Elektrik')[0])})."),
+      dict(id="sanayi-enerji", baslik="Sanayide enerjiyi en çok kim tüketiyor?", alt="Sanayi sektörlerinin yıllık nihai enerji tüketimi (terajul), son yıl. İlk 12 sektör.",
+           tur="cubuk", birim="TJ", akis="DF_SANAYI_ENERJI_YILLIK_NIHAI_TUKETIM_TJ", filtre={"ENERJI_KAYNAK": "T"}, ayir="BOLUM_VE_GRUPLAR", haric=["_T", "C231", "C235", "C23K", "C24A", "C24B"], ilk=12, genis=True,
+           adlar={"F414243": "İnşaat", "C23": "Çimento, cam, seramik vb. (metalik olmayan mineraller)", "C24": "Ana metal sanayii (demir-çelik vb.)"}, ozet=_sanayi),
+  ], vitrin="hanehalki-kaynak")
+
+
+# ---------------- Dış ticaret ----------------
+def _hadler(v):
+    p, x = son(v)
+    d = "ucuz kaldığını" if x < 100 else "değerlendiğini"
+    return f"Dış ticaret hadleri {dn(p)} ayında <b>{tr(x)}</b>. Bu sayı, sattığımız malların aldıklarımıza göre 2021'e kıyasla {d} gösteriyor."
+
+
+def _hizmet(v):
+    (a, x), (b, y) = v["kategoriler"][:2]
+    return f"Türkiye'nin en çok sattığı hizmet <b>{kucuk(a)}</b> ({tr(x / 1000)} milyar dolar, {v['donem']}). İkinci sırada {kucuk(b)} var."
+
+
+HIZMET = ["SA", "SB", "SC", "SD", "SE", "SF", "SG", "SH", "SI", "SJ", "SK", "SL"]
+K("dis-ticaret", "Dış ticaret", "#0b6e99", ["17"],
+  "Türkiye dünyaya ne satıyor, ne alıyor? Mal ve hizmet ticaretinin miktarı ve değeri.",
+  [
+      dict(id="hadler", baslik="Sattığımız mallar aldıklarımıza göre ne kadar değerli?", alt="Dış ticaret hadleri endeksi (ihracat birim değeri / ithalat birim değeri × 100).",
+           tur="cizgi", birim="", akis="DF_DIS_TICARET_HADLERI_V1", baslangic="2013-01", filtre={"FREQ": "M", "DTE_SEKTOR_KODLARI": "T", "SITC_REV4_205": "_Z"},
+           esik=100, esik_adi="100", sifirdan=False, ozet=_hadler),
+      dict(id="ihracat-miktar", baslik="Ne kadar mal satıyoruz?", alt="İhracat miktar endeksi (2021=100). Fiyattan bağımsız olarak satılan malın hacmi.",
+           tur="cizgi", birim="", akis="DF_IHRACAT_MIKTAR_ENDEKS_V1", baslangic="2013-01", filtre={"FREQ": "M", "DTE_SEKTOR_KODLARI": "T", "SITC_REV4_205": "_Z"}, sifirdan=False,
+           ozet=lambda v: f"İhracat miktar endeksi {dn(son(v)[0])} ayında <b>{tr(son(v)[1])}</b>. Bir yıl önce {tr(once(v, 12)[1])} idi."),
+      dict(id="ithalat-miktar", baslik="Ne kadar mal alıyoruz?", alt="İthalat miktar endeksi (2021=100).",
+           tur="cizgi", birim="", akis="DF_ITHALAT_MIKTAR_ENDEKS_V1", baslangic="2013-01", filtre={"FREQ": "M", "DTE_SEKTOR_KODLARI": "T", "SITC_REV4_205": "_Z"}, sifirdan=False),
+      dict(id="hizmet-ihracati", baslik="Dünyaya en çok hangi hizmeti satıyoruz?", alt="Hizmet ihracatı, türe göre (milyon dolar), son yıl.",
+           tur="cubuk", birim="milyon $", akis="DF_UHTI_HIZMET_TURU_C", filtre={"EKONOMIK_GOSTERGE": "13", "HIZMET_TUR": HIZMET}, ayir="HIZMET_TUR", ozet=_hizmet),
+      dict(id="hizmet-dengesi", baslik="Hizmet ticaretinde ne kadar fazla veriyoruz?", alt="Hizmet ihracatı ve ithalatı (milyon dolar).",
+           tur="cizgi", birim="milyon $", akis="DF_UHTI_HIZMET_TURU_C", filtre={"EKONOMIK_GOSTERGE": ["13", "14"], "HIZMET_TUR": "S"}, ayir="EKONOMIK_GOSTERGE",
+           adlar={"13": "Hizmet ihracatı", "14": "Hizmet ithalatı"}),
+  ], vitrin="hadler")
+
+
+# ---------------- Çevre ----------------
+K("cevre", "Çevre", "#3f7d20", ["3"],
+  "Ne kadar çöp üretiyoruz, ne kadar su çekiyoruz, çevre için ne kadar vergi ödüyoruz?",
+  [
+      dict(id="atik", baslik="Kişi başına ne kadar çöp çıkıyor?", alt="Belediyelerin topladığı kişi başına günlük ortalama atık (kg/kişi-gün).",
+           tur="cizgi", birim="kg", akis="DF_ATIK_BELEDIYE_HIZMET_YONETIM_GOSTERGE_V1", filtre={"BELEDIYE_ATIK_GOSTERGE": "7"}, sifirdan=False,
+           ozet=lambda v: f"Belediyeler {son(v)[0]} yılında kişi başına günde ortalama <b>{tr(son(v)[1], 2)} kg</b> atık topladı."),
+      dict(id="su", baslik="Kişi başına ne kadar su çekiliyor?", alt="Belediye şebekesi için kişi başına günlük çekilen su (litre).",
+           tur="cizgi", birim="litre", akis="DF_SU_ATIKSU_BELEDIYE_GOSTERGE_V1", filtre={"BELEDIYE_NITELIK_SU": "11"}, sifirdan=False,
+           ozet=lambda v: f"Belediye şebekesine {son(v)[0]} yılında kişi başına günde <b>{tr(son(v)[1], 0)} litre</b> su çekildi."),
+      dict(id="cevre-vergi", baslik="Çevre için ne kadar vergi ödeniyor?", alt="Çevresel vergiler, türe göre (milyon TL).",
+           tur="cizgi", birim="milyon TL", akis="DF_CEVRESEL_VERGI", ayir="CEVRESEL_VERGILER", haric=["_T"],
+           ozet=lambda v: f"Çevresel vergilerin en büyük kalemi <b>{kucuk(v['seriler'][0]['ad'])}</b> ({son(v, v['seriler'][0]['ad'])[0]})."),
+  ], vitrin="atik")
+
+
+# ---------------- Eğitim ----------------
+K("egitim", "Eğitim", "#9a3b6b", ["4"],
+  "Kaç yıl okula gidiyoruz, gençlerin ne kadarı üniversite bitiriyor, iller arasında fark ne kadar?",
+  [
+      dict(id="egitim-suresi", baslik="Ortalama kaç yıl okula gidiyoruz?", alt="25 yaş ve üstü nüfusun ortalama eğitim süresi (yıl).",
+           tur="cizgi", birim="yıl", akis="DF_ORTALAMA_EGITIM_SURE", filtre={"REF_AREA": "TR", "CINSIYET": ["1", "2"]}, ayir="CINSIYET",
+           adlar={"1": "Erkek", "2": "Kadın"}, sifirdan=False,
+           ozet=lambda v: f"Erkekler ortalama <b>{tr(son(v, 'Erkek')[1])} yıl</b>, kadınlar {tr(son(v, 'Kadın')[1])} yıl okula gitmiş ({son(v, 'Erkek')[0]})."),
+      dict(id="il-egitim", baslik="Hangi ilde eğitim süresi daha uzun?", alt="İllere göre ortalama eğitim süresi (yıl), son yıl.",
+           tur="harita", birim="yıl", akis="DF_ORTALAMA_EGITIM_SURE", filtre={"DUZEY_SEVIYE": "3", "CINSIYET": "_T"}, ayir="REF_AREA",
+           ozet=harita_ozet("Eğitim süresinin", lambda x: f"{tr(x)} yıl")),
+      dict(id="universite", baslik="Gençlerin ne kadarı üniversite bitirdi?", alt="25-34 yaş nüfusta yükseköğretim mezunlarının oranı (%).",
+           tur="cizgi", birim="%", akis="DF_YUKSEKOGRETIM_MEZUN_ORAN", filtre={"CINSIYET": ["1", "2"]}, ayir="CINSIYET", adlar={"1": "Erkek", "2": "Kadın"},
+           ozet=lambda v: f"25-34 yaşındaki kadınların <b>{oran(son(v, 'Kadın')[1])}</b>, erkeklerin {oran(son(v, 'Erkek')[1])} kadarı üniversite mezunu ({son(v, 'Kadın')[0]})."),
+  ], vitrin="egitim-suresi")

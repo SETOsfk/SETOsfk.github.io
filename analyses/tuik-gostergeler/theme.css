@@ -114,3 +114,5 @@ a{color:inherit}
 .tk-all{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--accent);padding:16px 18px;margin:10px 0 26px;display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap}
 .tk-all p{margin:0;max-width:70ch}
 .tk-empty{padding:30px 0;color:var(--muted)}
+
+.tk-setler summary{cursor:pointer;font-family:var(--mono,monospace);font-size:13px;margin:8px 0;color:var(--k)}

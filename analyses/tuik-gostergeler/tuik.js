@@ -161,7 +161,7 @@
   function buyuk(g) {
     const v = g.veri;
     if (g.tur === "cizgi") {
-      const s = v.seriler[0], [p, x] = s.noktalar[s.noktalar.length - 1];
+      const s = v.seriler.find((z) => z.ad === g.vurgu) || v.seriler[0], [p, x] = s.noktalar[s.noktalar.length - 1];
       return { v: sayi(x, g.birim), d: `${v.seriler.length > 1 ? s.ad + " · " : ""}${donem(p).s}` };
     }
     if (g.tur === "cubuk") return { v: sayi(v.kategoriler[0][1], g.birim), d: `${v.kategoriler[0][0]} · ${donem(v.donem).s}` };
@@ -247,7 +247,7 @@
 
   function spark(g, renk) {
     if (!g || g.tur !== "cizgi") return "";
-    const d = g.veri.seriler[0].noktalar.slice(-40), W = 130, H = 32;
+    const d = (g.veri.seriler.find((z) => z.ad === g.vurgu) || g.veri.seriler[0]).noktalar.slice(-40), W = 130, H = 32;
     const x = d3.scaleLinear().domain([0, d.length - 1]).range([2, W - 4]), y = d3.scaleLinear().domain(d3.extent(d, (p) => p[1])).range([H - 3, 3]);
     const p = d3.line().x((_, i) => x(i)).y((q) => y(q[1]))(d);
     return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><path d="${p}" fill="none" stroke="${renk}" stroke-width="1.6"/><circle cx="${x(d.length - 1)}" cy="${y(d[d.length - 1][1])}" r="2.6" fill="${renk}"/></svg>`;

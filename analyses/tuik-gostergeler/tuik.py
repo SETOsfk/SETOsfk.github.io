@@ -156,7 +156,7 @@ def cikar(r, g):
     haric = set(g.get("haric", []))
     ad = lambda x: g.get("adlar", {}).get(code(x[ayir]), etiket(x[ayir])) if ayir else g.get("seri_adi", "")
     if ayir:
-        out = [x for x in out if code(x[ayir]) not in haric]
+        out = [x for x in out if code(x[ayir]) not in haric and not (g.get("sadece_ust") and "_" in code(x[ayir]).strip("_"))]
     if tur == "cizgi":
         d = tekil(out, lambda x: (ad(x), x["TIME_PERIOD"]), g)
         seriler = {}
@@ -290,7 +290,7 @@ def guncelle(_tok):
         bas_g = next((g for g in grafikler if g["id"] == k.get("vitrin")), grafikler[0] if grafikler else None)
         ozet["konular"].append(dict(id=k["id"], ad=k["ad"], renk=k["renk"], giris=k["giris"], kisaca=kisa[:1],
                                     grafik_sayisi=len(grafikler), set_sayisi=len(k.get("setler", [])),
-                                    guncellendi=sayfa["guncellendi"], vitrin=bas_g and {x: bas_g[x] for x in ("id", "baslik", "tur", "birim", "veri")}))
+                                    guncellendi=sayfa["guncellendi"], vitrin=bas_g and {x: bas_g[x] for x in ("id", "baslik", "tur", "birim", "veri", "vurgu") if x in bas_g}))
         sayfa_yaz(k)
     (OUT / "ozet.json").write_text(json.dumps(ozet, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     if tum:

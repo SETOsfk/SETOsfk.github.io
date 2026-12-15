@@ -37,4 +37,4 @@ jobs:
           git diff --cached --quiet && { echo "değişiklik yok"; exit 0; }
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -m "TÜİK verileri: $(date -u +%F)"
-          git push
+          for i in 1 2 3; do git pull --rebase -X theirs && git push && break; sleep 5; done
