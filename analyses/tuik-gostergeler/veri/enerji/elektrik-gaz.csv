@@ -1,4 +1,13 @@
 seri,donem,deger
+Doğal gaz,2025-01,9.4261
+Doğal gaz,2025-02,9.4537
+Doğal gaz,2025-03,9.5816
+Doğal gaz,2025-04,9.7505
+Doğal gaz,2025-05,9.8034
+Doğal gaz,2025-06,9.8705
+Doğal gaz,2025-07,12.5073
+Doğal gaz,2025-08,12.5852
+Doğal gaz,2025-09,12.647
 Doğal gaz,2025-10,12.7118
 Doğal gaz,2025-11,12.8149
 Doğal gaz,2025-12,12.8986
@@ -13,6 +22,15 @@ Doğal gaz,2026-08,19.8884
 Doğal gaz,2026-09,20.1384
 Doğal gaz,2026-10,20.4387
 Doğal gaz,2026-11,19.5571
+Elektrik,2025-01,2.2172
+Elektrik,2025-02,2.4545
+Elektrik,2025-03,2.4376
+Elektrik,2025-04,2.9447
+Elektrik,2025-05,3.0153
+Elektrik,2025-06,2.9879
+Elektrik,2025-07,3.0525
+Elektrik,2025-08,3.0565
+Elektrik,2025-09,3.0358
 Elektrik,2025-10,3.0493
 Elektrik,2025-11,3.0437
 Elektrik,2025-12,3.0631
