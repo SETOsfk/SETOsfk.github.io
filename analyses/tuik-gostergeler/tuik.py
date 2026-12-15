@@ -69,7 +69,7 @@ def get(_tok, path, accept, **q):
                 _TOK["t"] = token()
             kullanilan = _TOK["t"]
         try:
-            return http(url, headers={"Authorization": "Bearer " + kullanilan, "Accept": accept})
+            return http(url, headers={"Authorization": "Bearer " + kullanilan, "Accept": accept, "Accept-Language": "tr"})
         except SystemExit as e:
             if deneme or "HTTP 401" not in str(e):
                 raise
