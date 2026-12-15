@@ -1,0 +1,38 @@
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-style:normal;font-display:swap;src:url(fonts/barlow-condensed-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-style:normal;font-display:swap;src:url(fonts/barlow-condensed-latin-ext-700-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Barlow";font-weight:400;font-style:normal;font-display:swap;src:url(fonts/barlow-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Barlow";font-weight:400;font-style:normal;font-display:swap;src:url(fonts/barlow-latin-ext-400-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Barlow";font-weight:500;font-style:normal;font-display:swap;src:url(fonts/barlow-latin-500-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Barlow";font-weight:500;font-style:normal;font-display:swap;src:url(fonts/barlow-latin-ext-500-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Barlow";font-weight:600;font-style:normal;font-display:swap;src:url(fonts/barlow-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Barlow";font-weight:600;font-style:normal;font-display:swap;src:url(fonts/barlow-latin-ext-600-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+
+/* Istanbul reservoirs — "waterworks". Condensed signage type, water blues, a red low-level alarm. */
+:root:not([data-theme="dark"]) { color-scheme: light;
+  --bg: #e9f3f6; --surface: #ffffff; --surface-2: #dbeaf0; --ink: #0b2e40; --ink-2: #24495c; --muted: #557283;
+  --line: #c6dbe3; --grid: #e1edf1; --accent: #e63946; --accent-soft: rgba(230, 57, 70, .1);
+  --water: #0077b6; --water-2: #7fd1e8; --water-soft: rgba(0, 119, 182, .14); --land: #e4ece4; --sea: #d7ebf3; --hatch: #cfe0e6;
+  --f-display: "Barlow Condensed", "Arial Narrow", sans-serif; --f-body: "Barlow", system-ui, sans-serif; --r: 4px;
+}
+:root[data-theme="dark"] { color-scheme: dark;
+  --bg: #061a26; --surface: #0b2533; --surface-2: #10303f; --ink: #e3f3f8; --ink-2: #b9d6e1; --muted: #7ea3b3;
+  --line: #1a4255; --grid: #12384a; --accent: #ff5d68; --accent-soft: rgba(255, 93, 104, .14);
+  --water: #4cc9f0; --water-2: #1d6b88; --water-soft: rgba(76, 201, 240, .16); --land: #0f2c37; --sea: #082230; --hatch: #12313d;
+}
+.pd-top { background: var(--water); color: #fff; border: 0; }
+.pd-top a, .pd-top .pd-crumb, .pd-top .pd-crumb a, .pd-top b { color: #fff !important; }
+.pd-title, .pd-chapter h2, .pd-kpi .val, .pd-readout h3 { font-family: var(--f-display); font-weight: 700; text-transform: uppercase; letter-spacing: .01em; }
+.pd-title { font-size: clamp(2.4rem, 5.4vw, 4rem); line-height: .95; }
+.pd-kicker { color: var(--water); }
+.pd-answer b { color: var(--water); }
+/* KPIs as gauges: a water column filling from the bottom */
+.pd-kpi { border: 2px solid var(--water); border-radius: 0 0 14px 14px; border-top: 0; position: relative; overflow: hidden;
+  background: linear-gradient(to top, var(--water-soft) 0 38%, var(--surface) 38%); }
+.pd-kpi::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 6px; background: repeating-linear-gradient(90deg, var(--water) 0 2px, transparent 2px 12px); }
+.pd-kpi .val { font-size: 2.6rem; color: var(--water); }
+.pd-kpi.is-crit { border-color: var(--accent); background: linear-gradient(to top, var(--accent-soft) 0 18%, var(--surface) 18%); }
+.pd-kpi.is-crit .val { color: var(--accent); }
+.pd-card, .pd-chart { border-radius: 4px; border-top: 4px solid var(--water); }
+.pd-chapter .num { background: var(--water); color: #fff; border-radius: 0; font-family: var(--f-display); }
+.pd-btn.primary { background: var(--water); border-color: var(--water); }
+.pd-seg button[aria-pressed="true"] { background: var(--water); color: #fff; }

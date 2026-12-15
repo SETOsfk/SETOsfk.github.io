@@ -1,0 +1,44 @@
+@font-face{font-family:"Space Mono";font-weight:400;font-style:normal;font-display:swap;src:url(fonts/space-mono-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Space Mono";font-weight:400;font-style:normal;font-display:swap;src:url(fonts/space-mono-latin-ext-400-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Space Mono";font-weight:700;font-style:normal;font-display:swap;src:url(fonts/space-mono-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Space Mono";font-weight:700;font-style:normal;font-display:swap;src:url(fonts/space-mono-latin-ext-700-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+
+/* Shopping audit — "the receipt". Thermal-paper column, mono type, dotted leaders, one red AUDIT stamp. */
+:root:not([data-theme="dark"]) { color-scheme: light;
+  --bg: #dedbd3; --surface: #fffffb; --surface-2: #f2f0ea; --ink: #1d1d1b; --ink-2: #3c3c38; --muted: #77776f;
+  --line: #d6d3ca; --accent: #d62828; --accent-2: #f77f00; --accent-soft: rgba(214, 40, 40, .08);
+  --neutral-mark: #a8a69d; --alt: #4a4a46; --paper: #fffffb;
+  --mono: "Space Mono", ui-monospace, Menlo, monospace;
+}
+:root[data-theme="dark"] { color-scheme: dark;
+  --bg: #2b2a33; --surface: #3a3944; --surface-2: #44434f; --ink: #f1efe8; --ink-2: #d4d2ca; --muted: #a7a59e;
+  --line: #55545f; --accent: #ff6b6b; --accent-2: #ffb347; --accent-soft: rgba(255, 107, 107, .12);
+  --neutral-mark: #7c7a86; --alt: #c9c7c0; --paper: #3a3944;
+}
+body, button, input, select, h1, h2, h3 { font-family: var(--mono) !important; }
+body { font-size: 15px; }
+.wrap { background: var(--paper); max-width: 1080px; padding: 2rem 2.4rem 3rem; margin-top: 1.5rem; margin-bottom: 2rem; position: relative;
+  box-shadow: 0 2px 12px rgba(0,0,0,.12);
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 18px 100%;
+          mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 18px 100%; }
+.hero { text-align: center; border-bottom: 2px dashed var(--ink); padding-bottom: 1.5rem; }
+.hero .lede { margin-left: auto; margin-right: auto; }
+.kicker { justify-content: center; }
+h1 { text-transform: uppercase; font-size: clamp(1.7rem, 3.6vw, 2.5rem); letter-spacing: -.02em; }
+h1::before, h1::after { content: "* * *"; display: block; font-size: .5em; color: var(--muted); letter-spacing: .5em; }
+h2 { text-transform: uppercase; font-size: 1.25rem; border-bottom: 2px dashed var(--ink); padding-bottom: .4rem; }
+h2::before { content: "# "; color: var(--accent); }
+/* KPIs as receipt lines */
+.kpis { display: block; border-bottom: 2px dashed var(--ink); padding: .6rem 0 1rem; }
+.kpi { display: grid; grid-template-columns: 1fr auto; align-items: baseline; background: none; border: 0; border-radius: 0; box-shadow: none; padding: .35rem 0; }
+.kpi .l { grid-column: 1; text-transform: uppercase; font-size: .85rem; color: var(--ink) !important; overflow: hidden; white-space: nowrap; }
+.kpi .l::after { content: " ............................................................................................................"; color: var(--muted); }
+.kpi .v { grid-column: 2; font-size: 1.5rem; font-weight: 700; padding-left: .5rem; }
+.kpi .c { grid-column: 1 / -1; font-size: .78rem; }
+.kpi.hi .v { color: var(--accent); border: 3px solid var(--accent); padding: 0 .4rem; transform: rotate(-3deg); }
+.card { border-radius: 0; box-shadow: none; border: 1px dashed var(--line); background: var(--paper); }
+.chip, .pill, .btn { border-radius: 0; }
+svg .bar { fill: var(--ink); } svg .bar.n { fill: var(--neutral-mark); } svg .mk { fill: var(--accent); }
+footer { border-top: 2px dashed var(--ink); text-align: center; }
+footer::after { content: "||| ||||| || |||| | ||| || |||||"; display: block; margin-top: 1rem; font-size: 1.6rem; letter-spacing: -.05em; }
+.hero h1 { margin-left: auto; margin-right: auto; }

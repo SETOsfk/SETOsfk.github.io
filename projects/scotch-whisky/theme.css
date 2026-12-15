@@ -1,0 +1,38 @@
+@font-face{font-family:"Alegreya SC";font-weight:700;font-style:normal;font-display:swap;src:url(fonts/alegreya-sc-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Alegreya SC";font-weight:700;font-style:normal;font-display:swap;src:url(fonts/alegreya-sc-latin-ext-700-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Alegreya Sans";font-weight:400;font-style:normal;font-display:swap;src:url(fonts/alegreya-sans-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Alegreya Sans";font-weight:400;font-style:normal;font-display:swap;src:url(fonts/alegreya-sans-latin-ext-400-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Alegreya Sans";font-weight:700;font-style:normal;font-display:swap;src:url(fonts/alegreya-sans-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Alegreya Sans";font-weight:700;font-style:normal;font-display:swap;src:url(fonts/alegreya-sans-latin-ext-700-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+
+/* Scotch whisky — "cask & label". Oak, copper and peat; small caps like a distillery label. */
+:root:not([data-theme="dark"]) { color-scheme: light;
+  --bg: #ede3cf; --surface: #f8f1e1; --surface-2: #e6d8bb; --ink: #2b1c0d; --ink-2: #503a22; --muted: #7d6648;
+  --line: #d8c6a3; --accent: #9c4a11; --accent-2: #c8892b; --accent-soft: rgba(156, 74, 17, .1);
+  --neutral-mark: #b3a181; --alt: #46663f; --land: #e2d2b0; --land-line: #c7b089; --good: #46663f;
+  --disp: "Alegreya SC", Georgia, serif; --body: "Alegreya Sans", system-ui, sans-serif;
+}
+:root[data-theme="dark"] { color-scheme: dark;
+  --bg: #1e160e; --surface: #2a1f14; --surface-2: #34271a; --ink: #f1e3c8; --ink-2: #d8c4a0; --muted: #a58f6d;
+  --line: #45341f; --accent: #e39a3f; --accent-2: #f2c069; --accent-soft: rgba(227, 154, 63, .14);
+  --neutral-mark: #6f5c42; --alt: #94b97f; --land: #2f2418; --land-line: #4b3923; --good: #94b97f;
+}
+body { font-family: var(--body); font-size: 17px;
+  background-image: repeating-linear-gradient(90deg, rgba(120,80,30,.035) 0 2px, transparent 2px 9px); }
+.brand, h1, h2, .kpi .v, .chart h3, .detail h3, .box h3 { font-family: var(--disp); font-weight: 700; }
+.hero { text-align: center; border: 3px double var(--accent); padding: 2.2rem 1.5rem; margin-top: 1.5rem; background: var(--surface); }
+.hero .lede { margin-left: auto; margin-right: auto; }
+.kicker { justify-content: center; color: var(--accent); letter-spacing: .25em; }
+h1 { font-size: clamp(2.2rem, 5vw, 3.6rem); color: var(--ink); }
+h1::after { content: ""; display: block; width: 120px; height: 3px; margin: .9rem auto 0; background: var(--accent); }
+h2 { color: var(--accent); font-size: 2rem; }
+h2::before { content: "❦ "; color: var(--accent-2); }
+.kpi { border: 1px solid var(--accent); outline: 3px double var(--accent); outline-offset: 3px; border-radius: 50% / 18%; text-align: center; background: var(--surface); }
+.kpi .v { color: var(--accent); font-size: 2.4rem; }
+.kpi.hi { background: var(--accent); } .kpi.hi .v, .kpi.hi .l, .kpi.hi .c { color: var(--surface) !important; }
+.card { border-radius: 0; border: 1px solid var(--line); box-shadow: inset 0 0 0 5px var(--surface), inset 0 0 0 6px var(--line); }
+.chip, .pill, .btn { border-radius: 0; font-family: var(--disp); }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); }
+svg .bar { fill: var(--accent); } svg .bar.alt { fill: var(--alt); }
+svg.map .land { fill: var(--land); stroke: var(--land-line); }
+.hero h1 { margin-left: auto; margin-right: auto; }

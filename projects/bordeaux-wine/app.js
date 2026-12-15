@@ -155,7 +155,7 @@ $("#lang").addEventListener("click", () => {
 });
 $("#theme").addEventListener("click", () => {
   const cur = document.documentElement.getAttribute("data-theme") ||
-    (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    "light";
   const nxt = cur === "dark" ? "light" : "dark";
   document.documentElement.setAttribute("data-theme", nxt);
   try { localStorage.setItem("pd-theme", nxt); } catch (e) {}

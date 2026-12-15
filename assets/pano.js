@@ -35,7 +35,7 @@
     current() {
       const t = document.documentElement.getAttribute("data-theme");
       if (t) return t;
-      return global.matchMedia && global.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      return "light"; // each page has its own signature light look; dark is opt-in via the toggle
     },
     init(btn) {
       let saved = null;

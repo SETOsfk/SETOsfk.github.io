@@ -1,0 +1,36 @@
+@font-face{font-family:"Anton";font-weight:400;font-style:normal;font-display:swap;src:url(fonts/anton-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Anton";font-weight:400;font-style:normal;font-display:swap;src:url(fonts/anton-latin-ext-400-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Karla";font-weight:400;font-style:normal;font-display:swap;src:url(fonts/karla-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Karla";font-weight:400;font-style:normal;font-display:swap;src:url(fonts/karla-latin-ext-400-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Karla";font-weight:500;font-style:normal;font-display:swap;src:url(fonts/karla-latin-500-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Karla";font-weight:500;font-style:normal;font-display:swap;src:url(fonts/karla-latin-ext-500-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Karla";font-weight:600;font-style:normal;font-display:swap;src:url(fonts/karla-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Karla";font-weight:600;font-style:normal;font-display:swap;src:url(fonts/karla-latin-ext-600-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Karla";font-weight:700;font-style:normal;font-display:swap;src:url(fonts/karla-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Karla";font-weight:700;font-style:normal;font-display:swap;src:url(fonts/karla-latin-ext-700-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+
+/* Album attention — "gig poster". Riso pink + blue, heavy condensed type, misregistered shadows. */
+:root:not([data-theme="dark"]) { color-scheme: light;
+  --bg: #f6efe2; --surface: #fffaf0; --surface-2: #f0e5d1; --ink: #1b1530; --ink-2: #3c3354; --muted: #6f6680;
+  --line: #e4d7c0; --grid: #efe4d0; --accent: #ff3d9a; --accent-soft: rgba(255, 61, 154, .12);
+  --water: #0067b1; --water-2: #8fc4ea; --water-soft: rgba(0, 103, 177, .13);
+  --f-display: "Anton", Impact, sans-serif; --f-body: "Karla", system-ui, sans-serif; --r: 0px;
+}
+:root[data-theme="dark"] { color-scheme: dark;
+  --bg: #1d1238; --surface: #271a49; --surface-2: #31225a; --ink: #fbeefd; --ink-2: #dccfe9; --muted: #a596c2;
+  --line: #3d2d68; --grid: #2d2052; --accent: #ff5fb8; --accent-soft: rgba(255, 95, 184, .16);
+  --water: #47c6ff; --water-2: #2a5f8d; --water-soft: rgba(71, 198, 255, .16);
+}
+.pd-title, .pd-chapter h2, .pd-kpi .val, .pd-date .m { font-family: var(--f-display); font-weight: 400; text-transform: uppercase; letter-spacing: .01em; }
+.pd-title { font-size: clamp(2.6rem, 6.5vw, 5rem); line-height: .95; color: var(--ink); text-shadow: 4px 4px 0 var(--accent); }
+.pd-kicker { color: var(--accent); font-weight: 700; }
+.pd-answer b { background: var(--accent); color: #fff; padding: 0 .25em; }
+.pd-kpis { gap: 18px; }
+.pd-kpi { border: 3px solid var(--ink); border-radius: 0; box-shadow: 7px 7px 0 var(--water); background: var(--surface); }
+.pd-kpi:nth-child(even) { box-shadow: 7px 7px 0 var(--accent); transform: rotate(.6deg); }
+.pd-kpi:nth-child(odd) { transform: rotate(-.6deg); }
+.pd-kpi .val { font-size: 2.9rem; color: var(--ink); }
+.pd-card, .pd-chart { border: 3px solid var(--ink); border-radius: 0; box-shadow: 8px 8px 0 var(--accent-soft); }
+.pd-chapter .num { font-family: var(--f-display); background: var(--accent); color: #fff; border-radius: 50%; }
+.pd-btn, .pd-seg, .pd-chip { border-radius: 0 !important; }
+.pd-btn.primary { background: var(--accent); border-color: var(--ink); color: #fff; }

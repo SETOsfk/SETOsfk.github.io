@@ -1,0 +1,40 @@
+@font-face{font-family:"Spectral";font-weight:400;font-style:normal;font-display:swap;src:url(fonts/spectral-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Spectral";font-weight:400;font-style:normal;font-display:swap;src:url(fonts/spectral-latin-ext-400-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Spectral";font-weight:400;font-style:italic;font-display:swap;src:url(fonts/spectral-latin-400-italic.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Spectral";font-weight:400;font-style:italic;font-display:swap;src:url(fonts/spectral-latin-ext-400-italic.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Spectral";font-weight:600;font-style:normal;font-display:swap;src:url(fonts/spectral-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Spectral";font-weight:600;font-style:normal;font-display:swap;src:url(fonts/spectral-latin-ext-600-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Spectral";font-weight:600;font-style:italic;font-display:swap;src:url(fonts/spectral-latin-600-italic.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Spectral";font-weight:600;font-style:italic;font-display:swap;src:url(fonts/spectral-latin-ext-600-italic.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+
+/* Credit risk — "the bank ledger". Green ruled paper, serif headings, accounting double rules, red ink for losses. */
+:root:not([data-theme="dark"]) { color-scheme: light;
+  --bg: #eef3ec; --surface: #fbfdf8; --surface-2: #e4ece0; --ink: #1c2a22; --ink-2: #344b3e; --muted: #5f7468;
+  --line: #c9d8c8; --grid: #dce8da; --accent: #b3261e; --accent-soft: rgba(179, 38, 30, .08);
+  --water: #1b5e3b; --water-2: #9cc9a9; --water-soft: rgba(27, 94, 59, .12);
+  --f-display: "Spectral", Georgia, serif; --f-body: "Spectral", Georgia, serif; --r: 2px;
+}
+:root[data-theme="dark"] { color-scheme: dark;
+  --bg: #0e1c16; --surface: #13251d; --surface-2: #1a3027; --ink: #e5efe6; --ink-2: #c0d3c5; --muted: #87a291;
+  --line: #24402f; --grid: #1c3427; --accent: #ff7b6e; --accent-soft: rgba(255, 123, 110, .13);
+  --water: #6fcf97; --water-2: #2f6b47; --water-soft: rgba(111, 207, 151, .14);
+}
+body { font-size: 16.5px; }
+.pd-title, .pd-chapter h2 { font-family: var(--f-display); font-weight: 600; }
+.pd-title { font-size: clamp(2.2rem, 4.8vw, 3.4rem); }
+.pd-kicker { color: var(--water); }
+/* KPIs as ledger columns with the accountant's double underline */
+.pd-kpis { gap: 0; border: 1px solid var(--line); background: var(--surface); }
+.pd-kpi { border: 0; border-right: 1px solid var(--line); border-radius: 0; box-shadow: none; background: transparent; }
+.pd-kpi:last-child { border-right: 0; }
+.pd-kpi .lab { border-bottom: 1px solid var(--water); padding-bottom: .3rem; color: var(--water); }
+.pd-kpi .val { font-family: var(--f-mono); color: var(--ink); display: inline-block; border-bottom: 4px double var(--ink); padding-bottom: 2px; }
+.pd-kpi.is-crit .val { color: var(--accent); border-color: var(--accent); }
+/* ruled paper with a red margin line */
+.pd-card, .pd-chart { border-radius: 0; box-shadow: none; position: relative;
+  background-image: linear-gradient(90deg, transparent 22px, var(--accent-soft) 22px 24px, transparent 24px),
+                    repeating-linear-gradient(to bottom, transparent 0 27px, var(--grid) 27px 28px); }
+.pd-chapter { border-top: 1px solid var(--water); }
+.pd-chapter .num { font-family: var(--f-mono); border-radius: 0; background: transparent; color: var(--water); border: 1px solid var(--water); }
+.pd-table th { color: var(--water); border-bottom: 2px solid var(--water); }
+.pd-btn.primary { background: var(--water); border-color: var(--water); }

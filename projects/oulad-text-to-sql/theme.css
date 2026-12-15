@@ -1,0 +1,56 @@
+@font-face{font-family:"Crimson Pro";font-weight:400;font-style:normal;font-display:swap;src:url(fonts/crimson-pro-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Crimson Pro";font-weight:400;font-style:normal;font-display:swap;src:url(fonts/crimson-pro-latin-ext-400-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Crimson Pro";font-weight:400;font-style:italic;font-display:swap;src:url(fonts/crimson-pro-latin-400-italic.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Crimson Pro";font-weight:400;font-style:italic;font-display:swap;src:url(fonts/crimson-pro-latin-ext-400-italic.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Crimson Pro";font-weight:600;font-style:normal;font-display:swap;src:url(fonts/crimson-pro-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Crimson Pro";font-weight:600;font-style:normal;font-display:swap;src:url(fonts/crimson-pro-latin-ext-600-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Crimson Pro";font-weight:600;font-style:italic;font-display:swap;src:url(fonts/crimson-pro-latin-600-italic.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Crimson Pro";font-weight:600;font-style:italic;font-display:swap;src:url(fonts/crimson-pro-latin-ext-600-italic.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"JetBrains Mono";font-weight:400;font-style:normal;font-display:swap;src:url(fonts/jetbrains-mono-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"JetBrains Mono";font-weight:400;font-style:normal;font-display:swap;src:url(fonts/jetbrains-mono-latin-ext-400-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"JetBrains Mono";font-weight:600;font-style:normal;font-display:swap;src:url(fonts/jetbrains-mono-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"JetBrains Mono";font-weight:600;font-style:normal;font-display:swap;src:url(fonts/jetbrains-mono-latin-ext-600-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+
+/* Text-to-SQL — "the translator". Left page: plain language (serif). Right page: SQL (mono, dark). */
+:root:not([data-theme="dark"]) { color-scheme: light;
+  --bg: #fbf8f1; --surface: #ffffff; --surface-2: #f1ece0; --ink: #14213d; --ink-2: #33415c; --muted: #6b7280;
+  --line: #e4dccb; --accent: #14213d; --accent-2: #fca311; --accent-soft: rgba(252, 163, 17, .16);
+  --code-bg: #14213d; --code-ink: #e5e9f2; --kw: #fca311; --fn: #8ecae6;
+  --serif: "Crimson Pro", Georgia, serif; --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+:root[data-theme="dark"] { color-scheme: dark;
+  --bg: #0d1424; --surface: #131c30; --surface-2: #1a2540; --ink: #f3efe4; --ink-2: #c9cfdc; --muted: #8d97ab;
+  --line: #26324d; --accent: #fca311; --accent-2: #fca311; --accent-soft: rgba(252, 163, 17, .14);
+  --code-bg: #060b16; --code-ink: #e5e9f2;
+}
+body { font-family: var(--serif); font-size: 19px; background: var(--bg); }
+.top .in, .crumb, .kicker, h4, th, .badge, .pill, .note, footer { font-family: var(--mono); }
+.brand { font-family: var(--serif); font-size: 1.2rem; font-style: italic; }
+.kicker b { color: var(--accent-2); }
+h1 { font-family: var(--serif); font-weight: 600; font-size: clamp(2.4rem, 5vw, 3.6rem); letter-spacing: -.01em; line-height: 1.05; }
+.lede { font-size: 1.25rem; }
+.notice { font-family: var(--mono); font-size: .8rem; background: transparent; border: 1px dashed var(--line); border-left: 4px solid var(--accent-2); }
+h2 { font-family: var(--serif); font-style: italic; font-weight: 600; font-size: 1.9rem; border-bottom: 1px solid var(--ink); padding-bottom: .2rem; }
+.qs .chip { font-family: var(--serif); font-size: 1.02rem; border-radius: 2px; border: 1px solid var(--line); background: var(--surface); }
+.qs .chip[aria-pressed="true"] { background: var(--accent-soft); color: var(--ink); border-color: var(--accent-2); box-shadow: inset 4px 0 0 var(--accent-2); }
+.qs .chip.bad { border-style: dashed; }
+
+/* The translator: question on the left, SQL on the right, result underneath. */
+#out { display: grid; grid-template-columns: 1fr 1fr; padding: 0; overflow: hidden; border-radius: 6px; border: 1px solid var(--line); gap: 0; }
+#out > * { grid-column: 1 / -1; margin: 0; padding: 1.1rem 1.4rem; }
+#out > :nth-child(1) { grid-column: 1; background: var(--surface); position: relative; }
+#out > :nth-child(2) { grid-column: 2; background: var(--code-bg); color: var(--code-ink); position: relative; }
+#out > :nth-child(1) h4::after { content: " · Türkçe / English"; color: var(--muted); }
+#out > :nth-child(2)::before { content: "→"; position: absolute; left: -1.05rem; top: 50%; transform: translateY(-50%); width: 2.1rem; height: 2.1rem; border-radius: 50%; background: var(--accent-2); color: #14213d; display: grid; place-items: center; font: 600 1.1rem var(--mono); z-index: 1; }
+#out > :nth-child(1) .row span:first-child { font-size: 1.6rem !important; line-height: 1.25; font-style: italic; }
+#out > :nth-child(2) h4 { color: var(--kw); }
+#out > :nth-child(2) pre { background: transparent; border: 0; color: var(--code-ink); font-family: var(--mono); font-size: .92rem; padding: 0; white-space: pre-wrap; }
+#out > :nth-child(2) .ask { color: var(--code-ink); font-size: 1.15rem; font-style: italic; }
+#out pre .kw { color: var(--kw); font-weight: 600; }
+#out > :nth-child(n+3) { border-top: 1px solid var(--line); }
+#out .tbl, .sumtbl { font-family: var(--mono); font-size: .85rem; }
+.badge { border-radius: 2px; }
+.sumtbl { border-radius: 2px; }
+.sumtbl td:first-child { font-family: var(--serif); font-size: 1.05rem; }
+.sumtbl td:not(:first-child) { position: relative; }
+@media (max-width: 760px) { #out > :nth-child(1), #out > :nth-child(2) { grid-column: 1 / -1; } #out > :nth-child(2)::before { left: 50%; top: -1.05rem; transform: translateX(-50%) rotate(90deg); } }

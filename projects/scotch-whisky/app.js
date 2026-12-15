@@ -182,7 +182,7 @@ function paintNumbers() {
 function paintAll() { paintStatic(); if (D) { paintNumbers(); renderLeft(); renderDetail(); renderShelf(); renderCharts(); } }
 $("#lang").addEventListener("click", () => { L = L === "tr" ? "en" : "tr"; try { localStorage.setItem("whisky-lang", L); } catch (e) {} paintAll(); });
 $("#theme").addEventListener("click", () => {
-  const cur = document.documentElement.getAttribute("data-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  const cur = document.documentElement.getAttribute("data-theme") || "light";
   const nxt = cur === "dark" ? "light" : "dark";
   document.documentElement.setAttribute("data-theme", nxt);
   try { localStorage.setItem("pd-theme", nxt); } catch (e) {}
