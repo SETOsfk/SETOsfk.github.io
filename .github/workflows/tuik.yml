@@ -22,7 +22,7 @@ jobs:
       - run: pip install openpyxl
       - name: Veriyi çek
         env:
-          TUIK_SDMX_API_KEY: ${{ secrets.TUIK_SDMX_API_KEY }}
+          TUIK_SDMX_API_KEY: ${{ secrets.TUIK_TOKEN }}
         run: python analyses/tuik-gostergeler/tuik.py ${{ inputs.kesif && 'kesif' || '' }}
       - name: Değiştiyse kaydet
         run: |
