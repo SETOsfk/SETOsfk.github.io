@@ -300,7 +300,8 @@ K("ekonomi", "Ekonominin nabzı", "#8a5a00", ["9"],
            tur="cubuk", birim="%", akis="DF_FINANSAL_YATIRIM_ARAC_REEL_GETIRI", baslangic="2024-01", filtre={"DONEM": "A", "GETIRI": "3"}, ayir="INDICATOR", ozet=_getiri),
       dict(id="insaat-uretim", baslik="İnşaat faaliyeti ne durumda?", alt="İnşaat üretim endeksi (mevsim ve takvim etkilerinden arındırılmış, 2021=100).",
            tur="cizgi", birim="", akis="DF_INSAAT_URETIM_ENDEKS_C", baslangic="2015-01",
-           filtre={"ACTIVITY_NACE_REV2": "F", "SEASONAL_ADJUST": "Y", "DEGISIM_TUR": "1"}, sifirdan=False),
+           filtre={"ACTIVITY_NACE_REV2": "F", "SEASONAL_ADJUST": "Y", "DEGISIM_TUR": "1"}, sifirdan=False,
+           ozet=lambda v: f"İnşaat üretim endeksi {dn(son(v)[0])} ayında <b>{tr(son(v)[1])}</b>. Bir yıl önce {tr(once(v, 12)[1])} idi; inşaat faaliyeti {yon(son(v)[1] - once(v, 12)[1], 'hızlandı', 'yavaşladı')}."),
   ], vitrin="ekonomik-guven")
 
 
@@ -396,12 +397,14 @@ K("dis-ticaret", "Dış ticaret", "#0b6e99", ["17"],
            tur="cizgi", birim="", akis="DF_IHRACAT_MIKTAR_ENDEKS_V1", baslangic="2013-01", filtre={"FREQ": "M", "DTE_SEKTOR_KODLARI": "T", "SITC_REV4_205": "_Z"}, sifirdan=False,
            ozet=lambda v: f"İhracat miktar endeksi {dn(son(v)[0])} ayında <b>{tr(son(v)[1])}</b>. Bir yıl önce {tr(once(v, 12)[1])} idi."),
       dict(id="ithalat-miktar", baslik="Ne kadar mal alıyoruz?", alt="İthalat miktar endeksi (2021=100).",
-           tur="cizgi", birim="", akis="DF_ITHALAT_MIKTAR_ENDEKS_V1", baslangic="2013-01", filtre={"FREQ": "M", "DTE_SEKTOR_KODLARI": "T", "SITC_REV4_205": "_Z"}, sifirdan=False),
+           tur="cizgi", birim="", akis="DF_ITHALAT_MIKTAR_ENDEKS_V1", baslangic="2013-01", filtre={"FREQ": "M", "DTE_SEKTOR_KODLARI": "T", "SITC_REV4_205": "_Z"}, sifirdan=False,
+           ozet=lambda v: f"İthalat miktar endeksi {dn(son(v)[0])} ayında <b>{tr(son(v)[1])}</b>. Bir yıl önce {tr(once(v, 12)[1])} idi."),
       dict(id="hizmet-ihracati", baslik="Dünyaya en çok hangi hizmeti satıyoruz?", alt="Hizmet ihracatı, türe göre (milyon dolar), son yıl.",
            tur="cubuk", birim="milyon $", akis="DF_UHTI_HIZMET_TURU_C", filtre={"EKONOMIK_GOSTERGE": "13", "HIZMET_TUR": HIZMET}, ayir="HIZMET_TUR", ozet=_hizmet),
       dict(id="hizmet-dengesi", baslik="Hizmet ticaretinde ne kadar fazla veriyoruz?", alt="Hizmet ihracatı ve ithalatı (milyon dolar).",
            tur="cizgi", birim="milyon $", akis="DF_UHTI_HIZMET_TURU_C", filtre={"EKONOMIK_GOSTERGE": ["13", "14"], "HIZMET_TUR": "S"}, ayir="EKONOMIK_GOSTERGE",
-           adlar={"13": "Hizmet ihracatı", "14": "Hizmet ithalatı"}),
+           adlar={"13": "Hizmet ihracatı", "14": "Hizmet ithalatı"},
+           ozet=lambda v: f"Türkiye {son(v)[0]} yılında hizmet ticaretinde <b>{tr((son(v, 'Hizmet ihracatı')[1] - son(v, 'Hizmet ithalatı')[1]) / 1000)} milyar dolar</b> fazla verdi."),
   ], vitrin="hadler")
 
 
