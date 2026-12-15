@@ -59,7 +59,7 @@
     const sabit = { Toplam: c.ink, Erkek: SLOT[0], Kadın: SLOT[1] }, kalan = SLOT.filter((r) => !g.veri.seriler.some((s) => sabit[s.ad] === r));
     let j = 0;
     const S = g.veri.seriler.map((s) => ({ ad: s.ad, kesik: s.kesik, renk: !cok ? c.k : s.kesik ? c.muted : sabit[s.ad] || kalan[j++ % kalan.length], d: s.noktalar.map(([p, v]) => ({ ...donem(p), p, v })) }));
-    const lgH = cok ? lejant(box, S.map((s) => [s.ad, s.renk, s.kesik ? `background:repeating-linear-gradient(90deg,${s.renk} 0 4px,transparent 4px 6px)` : ""])).offsetHeight + 8 : 0;
+    const lgH = cok ? lejant(box, S.map((s) => [s.ad, s.renk, s.kesik ? `background:repeating-linear-gradient(90deg,${s.renk} 0 4px,transparent 4px 6px);width:14px;height:3px;border-radius:1px` : ""])).offsetHeight + 8 : 0;
     const W = box.clientWidth - 20, H = Math.max(160, box.clientHeight - 4), M = { t: 10 + lgH, r: 58, b: 22, l: 42 };
     const etk = (v) => (g.birim === "%" || Math.abs(v) < 100 && v % 1 ? nf(1).format(v) : kisa(v));
     const all = S.flatMap((s) => s.d);
@@ -70,7 +70,7 @@
     const svg = d3.select(box).insert("svg", ".tk-legend").attr("viewBox", `0 0 ${W} ${H}`).attr("role", "img").attr("aria-label", g.baslik);
     const yt = y.ticks(4);
     M.l = 12 + 6.2 * d3.max(yt, (d) => kisa(d).length); x.range([M.l, W - M.r]);
-    svg.append("g").selectAll("line").data(yt).join("line").attr("x1", M.l).attr("x2", W - M.r).attr("y1", y).attr("y2", y).attr("stroke", c.grid);
+    svg.append("g").selectAll("line").data(yt).join("line").attr("x1", M.l).attr("x2", W - M.r).attr("y1", y).attr("y2", y).attr("stroke", c.grid).attr("stroke-dasharray", (d) => (d === yt[0] ? null : "2 4"));
     svg.append("g").selectAll("text").data(yt).join("text").attr("x", M.l - 6).attr("y", (d) => y(d) + 3.5).attr("text-anchor", "end").attr("fill", c.muted).attr("font-family", c.mono).attr("font-size", 10.5).text(kisa);
     const xt = x.ticks(Math.max(2, Math.floor((W - M.l - M.r) / 70)));
     const uzun = (x.domain()[1] - x.domain()[0]) > 3 * 365 * 864e5;
@@ -80,18 +80,29 @@
       svg.append("line").attr("x1", M.l).attr("x2", W - M.r).attr("y1", y(g.esik)).attr("y2", y(g.esik)).attr("stroke", c.muted).attr("stroke-dasharray", "4 4");
       svg.append("text").attr("x", W - M.r - 4).attr("text-anchor", "end").attr("y", y(g.esik) - 5).attr("paint-order", "stroke").attr("stroke", c.surf).attr("stroke-width", 3).attr("fill", c.muted).attr("font-family", c.mono).attr("font-size", 10.5).text(g.esik_adi || "");
     }
-    const line = d3.line().defined((d) => d.v != null).x((d) => x(d.t)).y((d) => y(d.v));
-    if (!cok) svg.append("path").datum(S[0].d).attr("fill", c.k).attr("opacity", 0.08).attr("d", d3.area().x((d) => x(d.t)).y0(y(y.domain()[0])).y1((d) => y(d.v)));
-    S.forEach((s) => svg.append("path").datum(s.d).attr("fill", "none").attr("stroke", s.renk).attr("stroke-width", 2).attr("stroke-linejoin", "round").attr("stroke-dasharray", s.kesik ? "5 4" : null).attr("d", line));
+    const egri = d3.curveMonotoneX, line = d3.line().defined((d) => d.v != null).x((d) => x(d.t)).y((d) => y(d.v)).curve(egri);
+    const gid = "gr-" + (g.id || Math.random().toString(36).slice(2)) + "-" + Math.round(W);
+    const S0 = S.filter((s) => !s.kesik);
+    const alanli = S0.length <= 2 ? S0 : [];
+    const defs = svg.append("defs");
+    alanli.forEach((s, i) => {
+      const lg = defs.append("linearGradient").attr("id", gid + i).attr("x1", 0).attr("x2", 0).attr("y1", 0).attr("y2", 1);
+      lg.append("stop").attr("offset", 0).attr("stop-color", s.renk).attr("stop-opacity", cok ? 0.16 : 0.32);
+      lg.append("stop").attr("offset", 1).attr("stop-color", s.renk).attr("stop-opacity", 0);
+      svg.append("path").datum(s.d).attr("fill", `url(#${gid}${i})`).attr("d", d3.area().defined((d) => d.v != null).x((d) => x(d.t)).y0(H - M.b).y1((d) => y(d.v)).curve(egri));
+    });
+    S.forEach((s) => svg.append("path").datum(s.d).attr("fill", "none").attr("stroke", s.renk).attr("stroke-width", s.kesik ? 2 : 2.6).attr("stroke-linejoin", "round").attr("stroke-linecap", "round").attr("stroke-dasharray", s.kesik ? "5 5" : null).attr("d", line));
     // seri sonlarında değer etiketi (çakışmayı it)
     const ends = S.map((s) => ({ s, y: y(s.d[s.d.length - 1].v), last: s.d[s.d.length - 1] })).sort((a, b) => a.y - b.y);
     for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 13) ends[i].y = ends[i - 1].y + 13;
     ends.forEach((e) => {
-      svg.append("circle").attr("cx", x(e.last.t)).attr("cy", y(e.last.v)).attr("r", 4).attr("fill", e.s.renk).attr("stroke", c.surf).attr("stroke-width", 2);
+      svg.append("circle").attr("cx", x(e.last.t)).attr("cy", y(e.last.v)).attr("r", 9).attr("fill", e.s.renk).attr("opacity", 0.18);
+      svg.append("circle").attr("cx", x(e.last.t)).attr("cy", y(e.last.v)).attr("r", 4.5).attr("fill", e.s.renk).attr("stroke", c.surf).attr("stroke-width", 2);
       svg.append("text").attr("x", x(e.last.t) + 8).attr("y", e.y + 4).attr("font-family", c.mono).attr("font-size", 11).attr("font-weight", 600).attr("fill", c.ink).text(etk(e.last.v));
     });
     const dot = svg.append("g").style("display", "none");
-    const vl = dot.append("line").attr("y1", M.t).attr("y2", H - M.b).attr("stroke", c.muted).attr("stroke-dasharray", "2 3");
+    const vl = dot.append("line").attr("y1", M.t).attr("y2", H - M.b).attr("stroke", c.muted).attr("stroke-opacity", 0.5);
+    const hn = S.map((s) => dot.append("circle").attr("r", 5).attr("fill", s.renk).attr("stroke", c.surf).attr("stroke-width", 2));
     const tarih = [...new Set(all.map((d) => +d.t))].sort((a, b) => a - b);
     svg.append("rect").attr("x", M.l).attr("y", M.t).attr("width", W - M.l - M.r).attr("height", H - M.t - M.b).attr("fill", "transparent")
       .on("pointermove", (e) => {
@@ -99,6 +110,7 @@
         const satir = S.map((s) => [s, s.d.find((d) => +d.t === t)]).filter((z) => z[1]);
         if (!satir.length) return;
         dot.style("display", null); vl.attr("x1", x(t)).attr("x2", x(t));
+        S.forEach((s, i) => { const d = s.d.find((z) => +z.t === t); hn[i].style("display", d ? null : "none"); if (d) hn[i].attr("cx", x(t)).attr("cy", y(d.v)); });
         const k = box.clientWidth ? (box.clientWidth - 20) / W : 1;
         T.show(10 + x(t) * k, d3.min(satir, (z) => y(z[1].v)) * k, `<b>${satir[0][1].s}</b><br>` + satir.map(([s, d]) => `${cok ? esc(s.ad) + ": " : ""}${sayi(d.v, g.birim)}`).join("<br>"));
       }).on("pointerleave", () => { dot.style("display", "none"); T.hide(); });
@@ -118,12 +130,16 @@
     const kes = Math.floor(lw / (fs * 0.52));
     r.append("text").attr("x", M.l - 8).attr("y", bh / 2 + fs * 0.35).attr("text-anchor", "end").attr("font-size", fs).attr("font-family", c.mono).attr("fill", c.ink)
       .text((d) => (d[0].length > kes ? d[0].slice(0, kes - 1) + "…" : d[0])).append("title").text((d) => d[0]);
-    r.append("path").attr("fill", (d) => (g.vurgu_kat && d[0] === g.vurgu_kat ? c.ink : c.k)).attr("d", (d) => {
-      const x0 = x(Math.min(0, d[1])), w = Math.max(1, Math.abs(x(d[1]) - x(0))), rr = Math.min(4, w / 2, bh / 2);
+    const bid = "bg-" + (g.id || "x") + "-" + Math.round(W), bl = svg.append("defs").append("linearGradient").attr("id", bid);
+    bl.append("stop").attr("offset", 0).attr("stop-color", c.k).attr("stop-opacity", 0.55);
+    bl.append("stop").attr("offset", 1).attr("stop-color", c.k);
+    r.append("rect").attr("x", M.l).attr("width", W - M.r - M.l).attr("height", bh).attr("rx", bh / 2).attr("fill", c.grid).attr("opacity", 0.7);
+    r.append("path").attr("fill", (d) => (g.vurgu_kat && d[0] === g.vurgu_kat ? c.ink : `url(#${bid})`)).attr("d", (d) => {
+      const x0 = x(Math.min(0, d[1])), w = Math.max(1, Math.abs(x(d[1]) - x(0))), rr = Math.min(bh / 2, w / 2);
       return d[1] >= 0 ? `M${x0},0h${w - rr}a${rr},${rr} 0 0 1 ${rr},${rr}v${bh - 2 * rr}a${rr},${rr} 0 0 1 -${rr},${rr}h-${w - rr}z`
         : `M${x0 + w},0h-${w - rr}a${rr},${rr} 0 0 0 -${rr},${rr}v${bh - 2 * rr}a${rr},${rr} 0 0 0 ${rr},${rr}h${w - rr}z`;
     });
-    r.append("text").attr("x", (d) => x(Math.max(0, d[1])) + 6).attr("y", bh / 2 + fs * 0.35).attr("font-family", c.mono).attr("font-size", fs - 0.5).attr("fill", c.ink).text((d) => kisa(d[1]));
+    r.append("text").attr("x", (d) => x(Math.max(0, d[1])) + 7).attr("y", bh / 2 + fs * 0.35).attr("font-family", c.mono).attr("font-size", fs - 0.5).attr("font-weight", 600).attr("fill", c.ink).text((d) => kisa(d[1]));
     if (x.domain()[0] < 0) svg.append("line").attr("x1", x(0)).attr("x2", x(0)).attr("y1", 0).attr("y2", H).attr("stroke", c.muted);
     r.append("rect").attr("x", 0).attr("width", W).attr("y", -gap / 2).attr("height", bh + gap).attr("fill", "transparent")
       .on("pointermove", (e, d) => { const [mx, my] = d3.pointer(e, box); T.show(mx, my, `<b>${esc(d[0])}</b><br>${sayi(d[1], g.birim)} · ${donem(g.veri.donem).s}`); }).on("pointerleave", T.hide);
@@ -164,8 +180,8 @@
     const svg = d3.select(box).insert("svg", ".tk-tip").attr("viewBox", `0 0 ${W} ${H}`).attr("role", "img").attr("aria-label", g.baslik);
     v.yaslar.forEach((y, i) => {
       const yy = H - 22 - (i + 1) * (bh + 2), e = v.erkek[i], k = v.kadin[i];
-      svg.append("rect").attr("x", mid - lab / 2 - x(e)).attr("y", yy).attr("width", x(e)).attr("height", bh).attr("fill", SLOT[0]);
-      svg.append("rect").attr("x", mid + lab / 2).attr("y", yy).attr("width", x(k)).attr("height", bh).attr("fill", SLOT[1]);
+      svg.append("rect").attr("x", mid - lab / 2 - x(e)).attr("y", yy).attr("width", x(e)).attr("height", bh).attr("rx", Math.min(3, bh / 2)).attr("fill", SLOT[0]);
+      svg.append("rect").attr("x", mid + lab / 2).attr("y", yy).attr("width", x(k)).attr("height", bh).attr("rx", Math.min(3, bh / 2)).attr("fill", SLOT[1]);
       svg.append("text").attr("x", mid).attr("y", yy + bh / 2 + 3.5).attr("text-anchor", "middle").attr("font-family", c.mono).attr("font-size", 9.5).attr("fill", c.muted).text(y);
       svg.append("rect").attr("x", 0).attr("y", yy).attr("width", W).attr("height", bh + 2).attr("fill", "transparent")
         .on("pointermove", (ev) => { const [a, b] = d3.pointer(ev, box); T.show(a, b, `<b>${esc(y)} yaş</b><br>Erkek: ${sayi(e)}<br>Kadın: ${sayi(k)}<br>Nüfusun %${nf(1).format(((e + k) / tot) * 100)} kadarı`); })
@@ -294,7 +310,7 @@
     };
   }
   function cizdir(kutular) {
-    const hepsi = () => kutular.forEach(([el, g]) => ciz(el, g));
+    const hepsi = () => kutular.forEach(([el, g]) => { if (el.offsetParent) ciz(el, g); });
     hepsi();
     let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(hepsi, 150); });
     addEventListener("tk-tema", hepsi);
@@ -325,6 +341,16 @@
     const kpis = document.getElementById("kpis");
     bolum(kpis, "01", "Bir bakışta", "En önemli göstergeler ve bir yıl önceye göre değişimleri. Yeşil iyi yönde, kırmızı kötü yönde değişim demek.");
     // ponytail: ayrı "Kısaca" listesi yok; her grafiğin başında kendi cümlesi var, tekrar olmasın
+    try {
+      const A = await fetch(`${TK.kok}veri/analizler.json`, { cache: "no-cache" }).then((r) => r.json());
+      const bu = A.analizler.filter((a) => a.konu === id);
+      if (bu.length) {
+        const on = document.createElement("section"); on.className = "grid"; grid.before(on);
+        const kut = bu.map((a) => { const [el, g] = analizKart(a, O, true); el.classList.add("yarim"); on.append(el); return [el, g]; });
+        bolum(on, "", "Analiz ve ön görü", "Bu konunun verileri başka verilerle birlikte okununca çıkanlar.", `<a href="${TK.kok}analizler/#konu=${id}">Tüm analizler →</a>`);
+        cizdir(kut);
+      }
+    } catch (e) {}
     bolum(grid, "02", "Grafikler ne anlatıyor?", "Her grafiğin başında ana bulgusu yazar, altında kaynağı. Verisini CSV, Excel ya da PNG olarak indirebilirsin.");
     const kutular = K.grafikler.map((g) => { const el = kutu(g, id); grid.append(el); return [el, g]; });
     cizdir(kutular);
@@ -356,10 +382,26 @@
     document.getElementById("kpis").remove();
     ustYazi("TÜİK verileriyle Türkiye · Analiz");
     const grid = document.getElementById("grid"); grid.innerHTML = "";
-    const kutular = A.analizler.map((a) => { const [el, g] = analizKart(a, O, false); grid.append(el); return [el, g]; });
+    const kutular = A.analizler.map((a) => { const [el, g] = analizKart(a, O, false); el.classList.replace("genis", "yarim"); el.dataset.konu = a.konu; grid.append(el); return [el, g]; });
+    // konu seçici: kullanıcı ilgilendiği alanı seçer, yalnızca o konunun analizleri kalır
+    const konular = O.konular.filter((k) => A.analizler.some((a) => a.konu === k.id));
+    const sec = document.createElement("div"); sec.className = "secici"; sec.setAttribute("role", "group"); sec.ariaLabel = "Konuya göre süz";
+    sec.innerHTML = `<button type="button" data-k="" style="--c:var(--ink)">Tümü <span>${A.analizler.length}</span></button>` +
+      konular.map((k) => `<button type="button" data-k="${k.id}" style="--c:${k.renk}"><i></i>${esc(k.ad)} <span>${A.analizler.filter((a) => a.konu === k.id).length}</span></button>`).join("");
+    grid.before(sec);
+    bolum(sec, "", "İlgilendiğin konuyu seç", "Her kart iki şey söyler: veriler birlikte okununca ne görülüyor ve bu gidişle ne bekleniyor. Ön görüler resmî tahmin değildir.");
+    const sur = (k) => {
+      sec.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.k === k));
+      kutular.forEach(([el]) => el.classList.toggle("gizli", !!k && el.dataset.konu !== k));
+      history.replaceState(null, "", k ? "#konu=" + k : location.pathname);
+      dispatchEvent(new Event("resize"));
+    };
+    sec.onclick = (e) => { const b = e.target.closest("button"); if (b) sur(b.dataset.k); };
+    const ilk = /konu=([\w-]+)/.exec(location.hash);
+    sur(ilk && konular.some((k) => k.id === ilk[1]) ? ilk[1] : "");
     cizdir(kutular);
     document.querySelector(".setler")?.remove();
-    if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+    if (location.hash.startsWith("#a-")) document.querySelector(location.hash)?.scrollIntoView();
   }
 
   async function anaSayfa() {
