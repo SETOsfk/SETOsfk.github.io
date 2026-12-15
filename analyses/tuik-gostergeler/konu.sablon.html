@@ -49,12 +49,12 @@
     <span>Veriler günde iki kez (10.15 ve 18.15) TÜİK'in resmi veri servisinden otomatik çekilir ve TÜİK'in yayımladığı haliyle gösterilir.</span>
     <span>Bu sayfa TÜİK'in resmi sayfası değildir. Verileri kullanırken kaynak olarak TÜİK'i göster.</span>
     <span>İl sınırları: <a href="https://github.com/alpers/Turkey-Maps-GeoJSON">alpers/Turkey-Maps-GeoJSON</a> (Apache 2.0).</span>
-    <span>Kod: <a href="../tuik.py">tuik.py</a> · <a href="../konular.py">konular.py</a> · <a href="https://github.com/SETOsfk/setosfk.github.io/blob/main/.github/workflows/tuik.yml">zamanlanmış görev</a></span>
+    <span>Kod: <a href="../tuik.py">tuik.py</a> · <a href="../konular.py">konular.py</a> · <a href="../TASARIM.md">tasarım sistemi</a> · <a href="https://github.com/SETOsfk/setosfk.github.io/blob/main/.github/workflows/tuik.yml">zamanlanmış görev</a></span>
   </footer>
 </main>
 </div>
 <script src="../../../assets/d3.v7.min.js"></script>
 <script src="../tuik.js"></script>
-<script>TK.kok = "../"; TK.konuSayfasi("{{ID}}").catch(() => { document.getElementById("grid").innerHTML = '<p class="bos">Veri dosyası henüz oluşmadı.</p>'; });</script>
+<script>TK.kok = "../"; TK.konuSayfasi("{{ID}}").catch((e) => { console.error(e); const g = document.getElementById("grid"); if (g) g.innerHTML = '<p class="bos">Veri dosyası henüz oluşmadı.</p>'; });</script>
 </body>
 </html>

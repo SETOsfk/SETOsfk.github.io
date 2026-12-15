@@ -20,7 +20,7 @@
 <meta name="twitter:image" content="https://setosfk.github.io/analyses/tuik-gostergeler/og/fiyatlar.png?v=20261215d">
 <link rel="icon" href="../favicon.svg">
 <script>try{var t=localStorage.getItem("pd-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
-<link rel="stylesheet" href="../theme.css?v=226f5f7b">
+<link rel="stylesheet" href="../theme.css?v=0b1b8517">
 <style>:root{--k:#d92d20}</style>
 </head>
 <body>
@@ -49,12 +49,12 @@
     <span>Veriler günde iki kez (10.15 ve 18.15) TÜİK'in resmi veri servisinden otomatik çekilir ve TÜİK'in yayımladığı haliyle gösterilir.</span>
     <span>Bu sayfa TÜİK'in resmi sayfası değildir. Verileri kullanırken kaynak olarak TÜİK'i göster.</span>
     <span>İl sınırları: <a href="https://github.com/alpers/Turkey-Maps-GeoJSON">alpers/Turkey-Maps-GeoJSON</a> (Apache 2.0).</span>
-    <span>Kod: <a href="../tuik.py">tuik.py</a> · <a href="../konular.py">konular.py</a> · <a href="https://github.com/SETOsfk/setosfk.github.io/blob/main/.github/workflows/tuik.yml">zamanlanmış görev</a></span>
+    <span>Kod: <a href="../tuik.py">tuik.py</a> · <a href="../konular.py">konular.py</a> · <a href="../TASARIM.md">tasarım sistemi</a> · <a href="https://github.com/SETOsfk/setosfk.github.io/blob/main/.github/workflows/tuik.yml">zamanlanmış görev</a></span>
   </footer>
 </main>
 </div>
 <script src="../../../assets/d3.v7.min.js"></script>
-<script src="../tuik.js?v=226f5f7b"></script>
-<script>TK.kok = "../"; TK.konuSayfasi("fiyatlar").catch(() => { document.getElementById("grid").innerHTML = '<p class="bos">Veri dosyası henüz oluşmadı.</p>'; });</script>
+<script src="../tuik.js?v=0b1b8517"></script>
+<script>TK.kok = "../"; TK.konuSayfasi("fiyatlar").catch((e) => { console.error(e); const g = document.getElementById("grid"); if (g) g.innerHTML = '<p class="bos">Veri dosyası henüz oluşmadı.</p>'; });</script>
 </body>
 </html>

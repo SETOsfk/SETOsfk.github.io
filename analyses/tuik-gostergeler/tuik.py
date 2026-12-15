@@ -330,8 +330,12 @@ def sayfalar():
                    giris="Farklı veri setlerini birlikte okuyan analizler ve son eğilimlerden çıkan basit ön görüler. Ön görüler resmi tahmin değildir."))
     a = kok / "analizler" / "index.html"
     a.write_text(a.read_text(encoding="utf-8").replace('TK.konuSayfasi("analizler")', "TK.analizSayfasi()"), encoding="utf-8")
+    sayfa_yaz(dict(id="olustur", ad="Karşılaştır, tara, pano oluştur", renk="#0071e3",
+                   giris="TÜİK göstergelerini yan yana koy, ilişkilerin istatistiksel olarak anlamlı olup olmadığını gör, kendi panonu oluştur ve düzenlenebilir rapor olarak indir."))
+    o = kok / "olustur" / "index.html"
+    o.write_text(o.read_text(encoding="utf-8").replace('TK.konuSayfasi("olustur")', "TK.olusturSayfasi()"), encoding="utf-8")
     surum = hashlib.md5((kok / "tuik.js").read_bytes() + (kok / "theme.css").read_bytes()).hexdigest()[:8]
-    for h in [kok / "index.html"] + [kok / k["id"] / "index.html" for k in konular.KONULAR] + [a]:
+    for h in [kok / "index.html"] + [kok / k["id"] / "index.html" for k in konular.KONULAR] + [a, o]:
         t = re.sub(r'(tuik\.js|theme\.css)(\?v=\w+)?"', lambda m: f'{m.group(1)}?v={surum}"', h.read_text(encoding="utf-8"))
         h.write_text(t, encoding="utf-8")
 

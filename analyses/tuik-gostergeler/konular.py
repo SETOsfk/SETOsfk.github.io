@@ -500,7 +500,7 @@ KPI = {
     "atil-isgucu": ("Atıl işgücü oranı", "Atıl işgücü oranı"), "kayit-disi": ("Kayıt dışı çalışma", "Toplam"),
     "nufus": ("Nüfus",), "yaslanma": ("65 yaş ve üstü payı", "65 yaş ve üstü"), "dogurganlik": ("Doğurganlık hızı",),
     "dogum-sayisi": ("Yıllık doğum",), "ilk-evlenme": ("Kadınlarda ilk evlenme yaşı", "Kadın"),
-    "ekonomik-guven": ("Ekonomik güven endeksi",), "tuketici-guven": ("Tüketici güven endeksi",), "konut-satis": ("Aylık konut satışı", "Toplam"),
+    "ekonomik-guven": ("Ekonomik güven endeksi",), "tuketici-guven": ("Tüketici güven endeksi",), "konut-satis": ("Aylık konut satışı", None, {"kpi_toplam": True}),
     "yabanciya-satis": ("Yabancıya konut satışı",), "insaat-uretim": ("İnşaat üretim endeksi",),
     "kisi-basi-tr": ("Kişi başına gelir",), "kisi-basi-il": ("En yüksek gelirli il",), "sektor-pay": ("En büyük sektörün payı",), "buyume-katki": ("Büyümeye en çok katkı",),
     "akaryakit": ("Benzin, litre", "Benzin"), "elektrik-gaz": ("Elektrik, kWh", "Elektrik"), "hanehalki-alan": ("Evde ısınmanın payı", None, {"kpi_pay": True}),
