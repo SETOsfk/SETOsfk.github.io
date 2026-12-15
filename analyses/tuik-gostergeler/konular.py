@@ -522,3 +522,13 @@ for _k in KONULAR:
                 _g.setdefault("vurgu", t[1])
             if len(t) > 2:
                 _g.update(t[2])
+
+# Değişimin yönü: +1 artış iyi haber, -1 artış kötü haber, yoksa nötr (gri).
+YON = {"enflasyon-yillik": -1, "enflasyon-aylik": -1, "ufe": -1, "insaat-maliyet": -1, "issizlik": -1, "genc-issizlik": -1, "katilim": 1,
+       "atil-isgucu": -1, "kayit-disi": -1, "ekonomik-guven": 1, "tuketici-guven": 1, "insaat-uretim": 1, "kisi-basi-tr": 1, "akaryakit": -1,
+       "elektrik-gaz": -1, "hadler": 1, "ihracat-miktar": 1, "hizmet-dengesi": 1, "atik": -1, "sera-gazi": -1, "egitim-suresi": 1, "universite": 1,
+       "trafik-olu": -1, "kaza-sayisi": -1}
+for _k in KONULAR:
+    for _g in _k["grafikler"]:
+        if _g["id"] in YON:
+            _g["yon"] = YON[_g["id"]]

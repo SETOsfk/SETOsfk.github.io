@@ -74,11 +74,11 @@
     svg.append("g").selectAll("text").data(yt).join("text").attr("x", M.l - 6).attr("y", (d) => y(d) + 3.5).attr("text-anchor", "end").attr("fill", c.muted).attr("font-family", c.mono).attr("font-size", 10.5).text(kisa);
     const xt = x.ticks(Math.max(2, Math.floor((W - M.l - M.r) / 70)));
     const uzun = (x.domain()[1] - x.domain()[0]) > 3 * 365 * 864e5;
-    svg.append("g").selectAll("text").data(xt).join("text").attr("x", x).attr("y", H - 6).attr("text-anchor", "middle").attr("fill", c.muted).attr("font-family", c.mono).attr("font-size", 10.5).text((d) => (uzun ? d.getFullYear() : d3.timeFormat("%m/%y")(d)));
+    svg.append("g").selectAll("text").data(xt).join("text").attr("x", x).attr("y", H - 6).attr("text-anchor", "middle").attr("fill", c.muted).attr("font-family", c.mono).attr("font-size", 10.5).text((d) => (uzun ? d.getFullYear() : AY[d.getMonth()].slice(0, 3) + " " + String(d.getFullYear()).slice(2)));
     if (lo < 0) svg.append("line").attr("x1", M.l).attr("x2", W - M.r).attr("y1", y(0)).attr("y2", y(0)).attr("stroke", c.muted);
     if (g.esik != null) {
       svg.append("line").attr("x1", M.l).attr("x2", W - M.r).attr("y1", y(g.esik)).attr("y2", y(g.esik)).attr("stroke", c.muted).attr("stroke-dasharray", "4 4");
-      svg.append("text").attr("x", M.l + 4).attr("y", y(g.esik) - 4).attr("fill", c.muted).attr("font-family", c.mono).attr("font-size", 10.5).text(g.esik_adi || "");
+      svg.append("text").attr("x", W - M.r - 4).attr("text-anchor", "end").attr("y", y(g.esik) - 5).attr("paint-order", "stroke").attr("stroke", c.surf).attr("stroke-width", 3).attr("fill", c.muted).attr("font-family", c.mono).attr("font-size", 10.5).text(g.esik_adi || "");
     }
     const line = d3.line().defined((d) => d.v != null).x((d) => x(d.t)).y((d) => y(d.v));
     if (!cok) svg.append("path").datum(S[0].d).attr("fill", c.k).attr("opacity", 0.08).attr("d", d3.area().x((d) => x(d.t)).y0(y(y.domain()[0])).y1((d) => y(d.v)));
@@ -134,18 +134,25 @@
   let GEO;
   async function harita(box, g, card) {
     GEO = GEO || (await fetch(TK.kok + "il.json").then((r) => r.json()));
-    const W = box.clientWidth - 20, H = Math.max(150, box.clientHeight - 26), c = C(card), T = tip(box);
+    const yan = box.clientWidth > 560 ? 190 : 0, c = C(card), T = tip(box);
+    const W = box.clientWidth - 20 - yan, H = Math.max(150, box.clientHeight - 26);
+    if (yan) {
+      const il = g.veri.iller, sat = (d, i) => `<li><span>${i}. ${esc(d[1])}</span><b>${g.birim === "%" ? "%" : ""}${kisa(d[2]) === nf(0).format(d[2]) && d[2] % 1 ? nf(2).format(d[2]) : kisa(d[2])}</b></li>`;
+      const r = document.createElement("div"); r.className = "tk-rank";
+      r.innerHTML = `<h4>En yüksek 5 il</h4><ol>${il.slice(0, 5).map((d, i) => sat(d, i + 1)).join("")}</ol><h4>En düşük 5 il</h4><ol>${il.slice(-5).map((d, i) => sat(d, il.length - 4 + i)).join("")}</ol>`;
+      box.append(r);
+    }
     const deg = new Map(g.veri.iller.map(([kod, ad, v]) => [norm(ad), { ad, v }]));
     const vals = g.veri.iller.map((d) => d[2]);
     const col = d3.scaleQuantile().domain(vals).range(d3.quantize(d3.interpolateRgb(css("--grid"), c.k), 6).slice(1));
     const pr = d3.geoMercator().fitExtent([[0, 4], [W, H]], GEO), path = d3.geoPath(pr);
-    const svg = d3.select(box).insert("svg", ".tk-tip").attr("viewBox", `0 0 ${W} ${H}`).attr("role", "img").attr("aria-label", g.baslik).style("height", H + "px");
+    const svg = d3.select(box).insert("svg", ".tk-tip").attr("viewBox", `0 0 ${W} ${H}`).attr("role", "img").attr("aria-label", g.baslik).style("height", H + "px").style("width", W + "px");
     svg.append("g").selectAll("path").data(GEO.features).join("path").attr("d", path).attr("stroke", c.surf).attr("stroke-width", 0.8)
       .attr("fill", (f) => { const d = deg.get(norm(f.properties.ad)); return d ? col(d.v) : c.grid; })
       .on("pointermove", (e, f) => { const d = deg.get(norm(f.properties.ad)), [mx, my] = d3.pointer(e, box); d3.select(e.currentTarget).attr("stroke", c.ink).raise(); T.show(mx, my, `<b>${esc(f.properties.ad)}</b><br>${d ? sayi(d.v, g.birim) : "veri yok"}`); })
       .on("pointerleave", (e) => { d3.select(e.currentTarget).attr("stroke", c.surf); T.hide(); });
     const q = [d3.min(vals), ...col.quantiles(), d3.max(vals)];
-    lejant(box, col.range().map((r, i) => [`${kisa(q[i])}–${kisa(q[i + 1])}`, r, "height:10px;width:16px"]), true);
+    lejant(box, col.range().map((r, i) => [`${kisa(q[i])}–${kisa(q[i + 1])}`, r, "height:10px;width:16px"]), true).style.right = yan + 16 + "px";
   }
 
   // ---------- piramit ----------
@@ -186,7 +193,8 @@
       let fark = "";
       if (o) {
         const d = g.birim === "%" ? x - o[1] : ((x - o[1]) / Math.abs(o[1])) * 100, ok = d > 0 ? "▲" : d < 0 ? "▼" : "■";
-        fark = `<b>${ok} ${g.birim === "%" ? nf(1).format(Math.abs(d)) + " puan" : "%" + nf(1).format(Math.abs(d))}</b> bir yılda · `;
+        const durum = !g.yon || Math.abs(d) < 0.05 ? "notr" : d * g.yon > 0 ? "iyi" : "kotu";
+        fark = `<b class="d ${durum}" title="${durum === "iyi" ? "Olumlu yönde değişim" : durum === "kotu" ? "Olumsuz yönde değişim" : "Yön yorumu yok"}">${ok} ${g.birim === "%" ? nf(1).format(Math.abs(d)) + " puan" : "%" + nf(1).format(Math.abs(d))}</b> bir yılda · `;
       }
       return { v: sayi(x, kpiBirim(g.birim)), ctx: `${fark}${donem(p).s}`, seri: n.slice(-36) };
     }
@@ -204,11 +212,11 @@
     const p = d3.line().x((_, i) => x(i)).y((q) => y(q[1]))(seri);
     return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${p}" fill="none" stroke="${renk}" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>`;
   }
-  function kpiKart(g, renk, etiket, href) {
+  function kpiKart(g, renk, etiket, href, ust) {
     const k = kpi(g);
     if (!k) return "";
     const tag = href ? "a" : "div";
-    return `<${tag} class="kpi" style="--c:${renk}"${href ? ` href="${href}"` : ""} title="${esc(g.baslik)}"><span class="lab">${esc(etiket)}</span><span class="val">${k.v}</span><span class="ctx">${k.ctx}</span>${spark(k.seri, renk)}</${tag}>`;
+    return `<${tag} class="kpi" style="--c:${renk}"${href ? ` href="${href}"` : ""} title="${esc(g.baslik)}">${ust ? `<span class="ust">${esc(ust)}</span>` : ""}<span class="lab">${esc(etiket)}</span><span class="val">${k.v}</span><span class="ctx">${k.ctx}</span>${spark(k.seri, renk)}</${tag}>`;
   }
 
   function tabloHTML(g) {
@@ -255,7 +263,7 @@
   }
   function ciz(el, g) {
     const box = el.querySelector(".ch");
-    box.querySelectorAll("svg,.tk-legend").forEach((n) => n.remove());
+    box.querySelectorAll("svg,.tk-legend,.tk-rank").forEach((n) => n.remove());
     CIZ[g.tur](box, g, el);
   }
 
@@ -304,7 +312,7 @@
     document.getElementById("guncel").textContent = "Güncellendi: " + saat(O.guncellendi);
     document.getElementById("say").textContent = `${O.konular.length} konu · ${O.konular.reduce((a, k) => a + k.grafik_sayisi, 0)} grafik · ${O.konular.reduce((a, k) => a + k.set_sayisi, 0)} veri seti`;
     const V = O.konular.filter((k) => k.vitrin);
-    document.getElementById("kpis").innerHTML = V.map((k) => kpiKart(k.vitrin, k.renk, `${k.ad}: ${k.vitrin.kpi || k.vitrin.baslik}`, `${k.id}/`)).join("");
+    document.getElementById("kpis").innerHTML = V.map((k) => kpiKart(k.vitrin, k.renk, k.vitrin.kpi || k.vitrin.baslik, `${k.id}/`, k.ad)).join("");
     const grid = document.getElementById("grid");
     grid.innerHTML = anlatim(V.map((k) => `<a href="${k.id}/" style="--c:${k.renk}">${k.kisaca[0] || ""}</a>`).slice(0, 8));
     const kutular = V.map((k) => { const el = kutu(k.vitrin, k.id, k.renk); el.querySelector(".ic a").href = `${k.id}/`; el.querySelector(".ic a").title = el.querySelector(".ic a").ariaLabel = `${k.ad} sayfasına git`; el.querySelector(".ic a").textContent = "→"; grid.append(el); return [el, k.vitrin]; });
