@@ -33,8 +33,11 @@ jobs:
       - name: Değiştiyse kaydet
         if: always()
         run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add analyses/tuik-gostergeler/veri
           git diff --cached --quiet && { echo "değişiklik yok"; exit 0; }
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -m "TÜİK verileri: $(date -u +%F)"
-          for i in 1 2 3; do git pull --rebase -X theirs && git push && break; sleep 5; done
+          git commit -m "TÜİK verileri: $(date -u +%F)"
+          git checkout -- . && git clean -fdq -- analyses/tuik-gostergeler  # yalnızca veri kaydedilir; diğer üretilen dosyalar atılır
+          for i in 1 2 3; do git pull --rebase -X theirs && git push && exit 0; sleep 5; done
+          echo "push başarısız"; exit 1

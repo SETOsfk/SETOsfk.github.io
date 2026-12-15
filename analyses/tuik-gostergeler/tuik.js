@@ -359,6 +359,7 @@
     cizdir(kutular);
     const var_ = new Set(K.grafikler.map((g) => g.akis));
     document.getElementById("setler").innerHTML = K.tum_setler.map((s) => `<li class="${var_.has(s.id) ? "var" : ""}">${esc(s.ad)}<code>${s.id}</code></li>`).join("");
+    if (location.hash === "#setler") document.querySelector(".setler").open = true;
     if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
   }
 
@@ -442,7 +443,8 @@
     const al = (u) => fetch(TK.kok + u, { cache: "no-cache" }).then((r) => r.json());
     const O = await al("veri/ozet.json");
     const K = (await Promise.all(O.konular.map((k) => al(`veri/${k.id}.json`).catch(() => null)))).filter(Boolean);
-    let A = []; try { A = (await al("veri/analizler.json")).analizler; } catch (e) {}
+    let A = [], MD = []; try { A = (await al("veri/analizler.json")).analizler; } catch (e) {}
+    try { MD = await al("veri/tufe-maddeler.json"); } catch (e) {}
     const metrik = [];
     K.forEach((k) => k.grafikler.forEach((g) => {
       if (g.tur !== "cizgi") return;
@@ -455,7 +457,7 @@
         ekle(`${k.id}.${g.id}.t`, `${konu_} (toplam)`, [...m].filter(([p]) => say.get(p) === SS.length).sort((a, b) => (a[0] < b[0] ? -1 : 1))); // yalnızca tüm serilerin olduğu dönemler
       }
     }));
-    KAT = { O, K, A, metrik };
+    KAT = { O, K, A, metrik, MD };
     return KAT;
   }
 
@@ -488,11 +490,32 @@
         out.innerHTML = `<h4>Konular</h4>` + K.O.konular.map((k) => `<a class="ara-k" role="option" href="${TK.kok}${k.id}/" style="--c:${k.renk}"><i></i><b>${esc(k.ad)}</b><span>${esc(k.giris)}</span></a>`).join("");
       } else {
         K.K.forEach((k) => k.grafikler.forEach((g) => { const p = eslesir(`${g.baslik} ${g.kpi || ""} ${(g.veri.seriler || []).map((s) => s.ad).join(" ")} ${k.ad} ${g.alt || ""} ${g.ozet || ""}`, q); if (p) S.push({ p: p + 0.5, tip: "Grafik", k, g, href: `${TK.kok}${k.id}/#${g.id}`, metrik: g.tur === "cizgi" ? K.metrik.find((m) => m.g === g) : null }); }));
+        // grafiklerin içindeki değerler: çubuk kategorileri, iller, seriler
+        const bul = (ad) => eslesir(ad, q) >= nrm(q).split(/\s+/).filter(Boolean).length;
+        K.K.forEach((k) => k.grafikler.forEach((g) => {
+          const v = g.veri, D = g.tur === "cubuk" ? v.kategoriler.map(([a, x]) => [a, x, v.donem]) : g.tur === "harita" ? v.iller.map(([, a, x]) => [a, x, v.donem]) : g.tur === "cizgi" ? v.seriler.filter((s) => s.ad).map((s) => [s.ad, s.noktalar[s.noktalar.length - 1][1], s.noktalar[s.noktalar.length - 1][0]]) : [];
+          const es = D.filter((d) => bul(d[0])).slice(0, 3);
+          if (!es.length) return;
+          const var_ = S.find((s) => s.g === g);
+          const met = es.map((d) => `${esc(d[0])}: <b>${sayi(d[1], g.birim)}</b> (${donem(d[2]).s})`).join(" · ");
+          if (var_) { var_.deger = met; var_.p += 1; } else S.push({ p: 1.5, tip: "Grafikteki değer", k, g, deger: met, href: `${TK.kok}${k.id}/#${g.id}`, metrik: g.tur === "cizgi" ? K.metrik.find((m) => m.g === g) : null });
+        }));
+        // TÜFE maddeleri (ekmek, süt, kira…): hangi grupta izlendiği ve o grubun son yıllık artışı
+        const fg = (K.K.find((k) => k.id === "fiyatlar") || { grafikler: [] }).grafikler.find((g) => g.id === "gruplar");
+        K.MD.filter((m) => bul(m.ad)).slice(0, 4).forEach((m) => {
+          const gr = fg && fg.veri.kategoriler.find((c) => c[0] === m.grup);
+          S.push({ p: 1.2, tip: "TÜFE maddesi", k: K.O.konular.find((x) => x.id === "fiyatlar") || {}, madde: m, href: `${TK.kok}fiyatlar/#gruplar`,
+            metin: `TÜİK ${m.ad.toLocaleLowerCase("tr")} fiyatını tüketici fiyat endeksinde “${m.grup}” grubunda izliyor.${gr ? ` Bu grubun fiyatları son bir yılda %${nf(1).format(gr[1])} arttı (${donem(fg.veri.donem).s}).` : ""}` });
+        });
+        // TÜİK'in bu konudaki tüm veri setleri
+        K.K.forEach((k) => (k.tum_setler || []).forEach((s) => { if (bul(s.ad)) S.push({ p: 0.5, tip: "TÜİK veri seti", k: K.O.konular.find((x) => x.id === k.id) || k, set: { ...s, kullanilan: k.grafikler.some((g) => g.akis === s.id) }, href: `${TK.kok}${k.id}/#setler` }); }));
         K.A.forEach((a) => { const k = K.O.konular.find((x) => x.id === a.konu) || {}; const p = eslesir(`${a.baslik} ${a.bulgu} ${a.ongoru} ${k.ad || ""}`, q); if (p) S.push({ p, tip: "Analiz", k, a, href: `${TK.kok}analizler/#a-${a.id}` }); });
         S.sort((a, b) => b.p - a.p);
         out.innerHTML = S.length ? S.slice(0, 30).map((s) => {
           const g = s.g, x = g ? kpi(g) : null;
-          return `<div class="ara-s" role="option" data-href="${s.href}" style="--c:${s.k.renk}"><a href="${s.href}"><span class="ust"><i></i>${esc(s.k.ad || "")} · ${s.tip}</span><b>${esc(g ? g.baslik : s.a.baslik)}</b><span class="oz">${(g ? g.ozet || g.alt || "" : s.a.ongoru).replace(/<[^>]+>/g, "")}</span></a>${x ? `<span class="deger">${x.v}${spark(x.seri, s.k.renk)}</span>` : ""}${s.metrik ? `<a class="kars" href="${TK.kok}olustur/?a=${s.metrik.id}" title="Bu göstergeyi başka bir göstergeyle karşılaştır">Karşılaştır</a>` : ""}</div>`;
+          const bas = g ? g.baslik : s.a ? s.a.baslik : s.madde ? s.madde.ad : s.set.ad;
+          const oz = s.deger ? s.deger : esc((g ? g.ozet || g.alt || "" : s.a ? s.a.ongoru : s.madde ? s.metin : `TÜİK veri seti (${s.set.id}). Bu panoda ${s.set.kullanilan ? "kullanılıyor" : "henüz grafiği yok; TÜİK Veri Portalı'ndan indirilebilir"}.`).replace(/<[^>]+>/g, ""));
+          return `<div class="ara-s" role="option" data-href="${s.href}" style="--c:${s.k.renk}"><a href="${s.href}"><span class="ust"><i></i>${esc(s.k.ad || "")} · ${s.tip}</span><b>${esc(bas)}</b><span class="oz">${oz}</span></a>${x ? `<span class="deger">${x.v}${spark(x.seri, s.k.renk)}</span>` : ""}${s.metrik ? `<a class="kars" href="${TK.kok}olustur/?a=${s.metrik.id}" title="Bu göstergeyi başka bir göstergeyle karşılaştır">Karşılaştır</a>` : ""}</div>`;
         }).join("") : `<p class="ara-bos">“${esc(q)}” için sonuç bulunamadı. Daha genel bir kelime dene: fiyat, nüfus, enerji…</p>`;
       }
       liste = [...out.querySelectorAll(".ara-s,.ara-k")]; sec = 0; isaretle();
@@ -562,6 +585,7 @@
     if (f === "M") { const a = +p.slice(5); return a === 12 ? `${y + 1}-01` : `${y}-${String(a + 1).padStart(2, "0")}`; }
     const t = f === "Q" ? 4 : 2, a = +p.slice(6); return a === t ? `${y + 1}-${f}1` : `${y}-${f}${a + 1}`;
   }
+  const aralik = (m) => { const a = m.n[0][0].slice(0, 4), b = m.n[m.n.length - 1][0].slice(0, 4); return a === b ? a : `${a}–${b}`; };
   const nf2 = (v) => (Math.abs(v) >= 100 ? nf(0) : Math.abs(v) >= 1 ? nf(2) : nf(3)).format(v).replace(/^-/, "−");
   const pyaz = (p) => (p < 0.001 ? "0,001'den küçük" : nf(3).format(p));
 
@@ -672,7 +696,7 @@
     document.getElementById("say").textContent = `${K.metrik.length} gösterge`;
     document.querySelector(".setler")?.remove();
     const M = (id) => K.metrik.find((m) => m.id === id);
-    const secHTML = (id) => `<select id="${id}">${K.K.map((k) => `<optgroup label="${esc(k.ad)}">${K.metrik.filter((m) => m.konu === k).map((m) => `<option value="${m.id}">${esc(m.ad)}</option>`).join("")}</optgroup>`).join("")}</select>`;
+    const secHTML = (id) => `<select id="${id}">${K.K.map((k) => `<optgroup label="${esc(k.ad)}">${K.metrik.filter((m) => m.konu === k).map((m) => `<option value="${m.id}">${esc(m.ad)} · ${aralik(m)}</option>`).join("")}</optgroup>`).join("")}</select>`;
     const olcuHTML = (id) => `<select id="${id}"><option value="duzey">Değerlerin kendisi</option><option value="degisim">Yıllık değişimler</option></select>`;
     const q = new URLSearchParams(location.search);
     const kp = document.getElementById("kpis"), grid = document.getElementById("grid");
@@ -704,7 +728,19 @@
       const u = new URL(location); u.searchParams.set("a", mA.value); u.searchParams.set("b", mB.value); u.searchParams.set("o", ol.value); history.replaceState(null, "", u);
       const so = P.kars.querySelector(".sonuc-k"), yo = P.kars.querySelector(".yorum"), gr = P.kars.querySelector(".grid");
       so.innerHTML = gr.innerHTML = ""; kutular = [];
-      if (!R.k) { yo.innerHTML = `<p>${R.a.id === R.b.id ? "İki farklı gösterge seç." : `Bu iki göstergenin ortak dönemi yetersiz (${R.H.length}). Başka bir gösterge ya da ölçü dene.`}</p>`; return; }
+      if (!R.k) {
+        if (R.a.id === R.b.id) { yo.innerHTML = "<p>İki farklı gösterge seç.</p>"; return; }
+        const kisa = [R.a, R.b].filter((m) => yillik(m.n).length < 6 || m.n.length < 6);
+        yo.innerHTML = `<h3>Bu karşılaştırma için yeterli ortak dönem yok</h3><p>İki göstergenin ortak dönem sayısı ${R.H.length}. Anlamlılık testi için en az 4 ortak dönem gerekir.</p>` +
+          `<p>${[R.a, R.b].map((m) => `<b>${esc(m.ad)}</b>: TÜİK'in veri servisinde ${aralik(m)} dönemi var (${m.n.length} ${{ M: "ay", Q: "çeyrek", S: "yarıyıl", Y: "yıl" }[m.fr]}).`).join(" ")}</p>` +
+          `<p>${kisa.length ? `Sorun <b>${kisa.map((m) => esc(m.ad)).join(" ve ")}</b> serisinin kısa olması. TÜİK bu göstergeyi yeni yöntemle yalnızca son yıllar için yayımlıyor.` : "İki seri farklı dönemleri kapsıyor."} ${R.a.fr !== R.b.fr ? "Göstergelerin sıklığı farklı olduğu için yalnızca tam yıllar karşılaştırılabiliyor." : ""} Daha uzun geçmişi olan bir gösterge seçmeni öneririm; seçim listesinde her göstergenin yanında hangi yılları kapsadığı yazıyor.</p>`;
+        if (R.H.length >= 2) {
+          const poz = R.H.every((h) => h[1] > 0 && h[2] > 0), s = (i) => R.H.map((h) => [h[0], poz ? (h[i] / R.H[0][i]) * 100 : h[i]]);
+          const el = kutuYap("Zaman içinde", `Ortak dönemlerdeki seyir${poz ? `, ${donem(R.H[0][0]).s} = 100` : ""}. Test yapılmadı.`, "genis", R.kaynak); gr.append(el);
+          kutular = [[el, { id: "k-e", tur: "cizgi", sifirdan: false, esik: poz ? 100 : null, esik_adi: poz ? `${donem(R.H[0][0]).s} = 100` : "", veri: { seriler: [{ ad: R.a.ad, noktalar: s(1) }, { ad: R.b.ad, noktalar: s(2) }] } }]]; ciz(el, kutular[0][1]);
+        }
+        return;
+      }
       const { k, sp, dk, oran, H, a, b, olcu } = R, anl = k.p < 0.05;
       so.innerHTML = kpiK("İlişkinin gücü (r)", rYaz(k.r), `${gucAd(k.r)}, ${k.r > 0 ? "aynı yönde" : "ters yönde"} · Spearman ${rYaz(sp.r)}`) +
         kpiK("İstatistiksel olarak anlamlı mı?", `<span class="rozet ${anl ? "evet" : "hayir"}">${anl ? "Evet" : "Hayır"}</span>`, `p = ${pyaz(k.p)} · sınır 0,05`) +
