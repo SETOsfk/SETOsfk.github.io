@@ -137,11 +137,11 @@ def konut_guven(D):
     return dict(
         id="konut-guven", konu="ekonomi", baslik="Ekonomiye güven ve konut satışları birlikte mi hareket ediyor?",
         bulgu=f"Son 12 ayda <b>{buyuk(son)}</b> konut satıldı; bu sayı bir yıl öncesine göre %{tr(abs(son / once_ - 1) * 100)} {'fazla' if son > once_ else 'az'}." + (
-            f" Güvendeki yıllık değişim ile satışlardaki yıllık değişim arasındaki ilişki <b>r = {tr(r, 2)}</b>." if r is not None else ""),
+            (f" Güven arttığı yıllarda satışlar da genelde arttı (bağ {'güçlü' if r >= 0.6 else 'orta' if r >= 0.3 else 'zayıf'})." if r > 0.1 else " Güvendeki değişim ile satışlardaki değişim arasında belirgin bir bağ yok.") if r is not None else ""),
         ongoru=(f"Ekonomik güven son altı ayda {'düştü' if dus else 'yükseldi'} ({tr(g6)} → {tr(gson)}). "
                 + ("İkisi geçmişte aynı yönde hareket ettiği için konut satışlarının önümüzdeki aylarda " + ("<b>zayıf kalması</b> beklenebilir." if dus else "<b>toparlanması</b> beklenebilir.")
                    if r is not None and r > 0.3 else "Ancak geçmişte ikisi arasında güçlü bir bağ görülmediği için güven tek başına satışlar için iyi bir işaret değil.")),
-        yontem="Mevsim etkisini gidermek için satışlar 12 aylık toplam, güven endeksi 12 aylık ortalama olarak alındı ve başlangıç = 100 olacak şekilde endekslendi. r, iki serinin yıllık değişimleri arasındaki Pearson korelasyonudur; nedensellik göstermez.",
+        yontem="Mevsim etkisini gidermek için satışlar 12 aylık toplam, güven endeksi 12 aylık ortalama olarak alındı ve başlangıç = 100 olacak şekilde endekslendi. Bağın gücü, iki serinin yıllık değişimleri arasındaki Pearson korelasyonuyla ölçüldü" + (f" (r = {tr(r, 2)})" if r is not None else "") + ". Birlikte hareket etmeleri, birinin diğerine yol açtığını göstermez.",
         grafik=cizgi([("Konut satışı (12 aylık toplam)", endeks(yil), {}), ("Ekonomik güven (12 aylık ort.)", endeks(g12), {})], "", esik=100, esik_adi=f"{dn(ilk)} = 100", sifirdan=False),
         kaynaklar=[kaynak(D, "ekonomi", "konut-satis"), kaynak(D, "ekonomi", "ekonomik-guven")])
 

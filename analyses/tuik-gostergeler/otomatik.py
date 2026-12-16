@@ -271,10 +271,10 @@ def egilim(g):
         baslik_en = f"{g['ad_en']}: no clear direction, {y0}–{y1}"
     bulgu = (f"{y0}–{y1} döneminde bu gösterge yılda ortalama <b>{hiz}</b> {'arttı' if sen > 0 else 'azaldı'}. "
              f"{n - 1} yılın {artis} tanesinde bir önceki yıla göre yükseldi. Son değer {fmt(ys[-1], g['birim'])} ({y1}). "
-             + (f"Bu gidiş tesadüf sayılamayacak kadar düzenli (p = {py(p)})." if anl else f"Yükselişler ve düşüşler karışık; bu yüzden eğilim istatistiksel olarak anlamlı değil (p = {py(p)})."))
+             + ("Bu gidiş tesadüf sayılamayacak kadar düzenli." if anl else "Bazı yıllar arttı, bazı yıllar azaldı; bu yüzden belli bir yöne gittiğini söyleyemeyiz."))
     bulgu_en = (f"Between {y0} and {y1} this indicator {'rose' if sen > 0 else 'fell'} by an average of <b>{hiz_en}</b> a year. "
                 f"It went up in {artis} of {n - 1} years. Latest value: {fmt(ys[-1], g['birim'], True)} ({y1}). "
-                + (f"The movement is too steady to be chance (p = {py_en(p)})." if anl else f"Rises and falls are mixed, so the trend is not statistically significant (p = {py_en(p)})."))
+                + ("The movement is too steady to be chance." if anl else "It rose in some years and fell in others, so there is no clear direction."))
     son8 = y[-8:]
     e, k = statistics.linear_regression([a for a, _ in son8], [b for _, b in son8])
     t = e * (y1 + 1) + k
@@ -289,8 +289,8 @@ def egilim(g):
     S = [(ad, y, {})] + ([("Eğilim sürerse", tahmin, {"kesik": True})] if tahmin else [])
     return dict(id=f"e-{g['gid']}" + (f"-{G_SIRA[g['gid']].index(g['seri'])}" if len(G_SIRA[g['gid']]) > 1 else ""), tur="egilim", konu=g["konu"], baslik=baslik, baslik_en=baslik_en,
                 bulgu=bulgu, bulgu_en=bulgu_en, ongoru=ongoru, ongoru_en=ongoru_en, p=p, guc=abs(s) / (n * (n - 1) / 2),
-                yontem="Seri yıllığa çevrildi (yalnızca tam yıllar). Eğilim Mann-Kendall testiyle sınandı: her yıl, sonraki tüm yıllarla karşılaştırılır; artışlar düşüşlerden düzenli biçimde fazlaysa eğilim anlamlıdır. Yıllık değişim hızı Sen eğimidir (yıllık farkların ortancası) ya da düzey göstergelerinde bileşik yıllık büyümedir. İleriye dönük hesap son 8 yılın doğrusal eğilimidir.",
-                yontem_en="The series was converted to annual values (full years only). The trend was tested with the Mann-Kendall test, which compares every year with all later years. The annual rate is Sen's slope (median of pairwise slopes) or, for level indicators, compound annual growth. The projection is the linear trend of the last 8 years.",
+                yontem="Seri yıllığa çevrildi (yalnızca tam yıllar). Eğilim Mann-Kendall testiyle sınandı: her yıl, sonraki tüm yıllarla karşılaştırılır; artışlar düşüşlerden düzenli biçimde fazlaysa eğilim anlamlıdır. Yıllık değişim hızı Sen eğimidir (yıllık farkların ortancası) ya da düzey göstergelerinde bileşik yıllık büyümedir. İleriye dönük hesap son 8 yılın doğrusal eğilimidir." + f" Teknik ayrıntı: p = {py(p)}.",
+                yontem_en="The series was converted to annual values (full years only). The trend was tested with the Mann-Kendall test, which compares every year with all later years. The annual rate is Sen's slope (median of pairwise slopes) or, for level indicators, compound annual growth. The projection is the linear trend of the last 8 years." + f" Technical detail: p = {py_en(p)}.",
                 grafik=cizgi(S, g["birim"]), kaynaklar=[g["kaynak"]])
 
 
@@ -332,22 +332,22 @@ def fark(G):
             baslik_en = f"{taban_en}: the gap between {adlar_en[0]} and {adlar_en[1]} {durum_en}"
             bulgu = (f"{y1} yılında {adlar[0]} için {fmt(a[-1], grup[0]['birim'])}, {adlar[1]} için {fmt(b[-1], grup[0]['birim'])}; aradaki fark <b>{fark_s(gap[-1])}</b>. "
                      f"Karşılaştırılan {len(ortak)} yılın {ust if gap[-1] > 0 else len(ortak) - ust} tanesinde {adlar[0] if gap[-1] > 0 else adlar[1]} daha yüksekti. Fark {y0} yılında {fark_s(gap[0])} idi. "
-                     + (f"İki grup arasındaki fark istatistiksel olarak anlamlı (eşleştirilmiş t testi, p = {py(p)})." if p < 0.05 else f"Yıllar boyunca fark istatistiksel olarak anlamlı değil (p = {py(p)})."))
+                     + ("Bu fark tesadüf değil; yıllar boyunca kalıcı." if p < 0.05 else "Fark yıldan yıla değiştiği için iki grup arasında kalıcı bir fark olduğunu söyleyemeyiz."))
             bulgu_en = (f"In {y1}: {adlar_en[0]} {fmt(a[-1], grup[0]['birim'], True)}, {adlar_en[1]} {fmt(b[-1], grup[0]['birim'], True)}; the gap is <b>{fark_en(gap[-1])}</b>. "
                         f"The gap was {fark_en(gap[0])} in {y0}. "
-                        + (f"The difference between the groups is statistically significant (paired t-test, p = {py_en(p)})." if p < 0.05 else f"Over the years the difference is not statistically significant (p = {py_en(p)})."))
+                        + ("The gap is not chance; it has lasted over the years." if p < 0.05 else "The gap changes from year to year, so we cannot say there is a lasting difference."))
             if daral and abs(sg) > 0:
                 yil = abs(gap[-1] / sg)
-                ongoru = (f"Fark yılda ortalama {fark_s(sg)} daralıyor (p = {py(pg)}). " + (f"Bu hız sürerse fark yaklaşık <b>{round(yil)} yıl</b> içinde kapanır." if yil < 40 else "Bu hızla farkın kapanması onlarca yıl sürer."))
-                ongoru_en = f"The gap narrows by about {fark_en(sg)} a year (p = {py_en(pg)}). " + (f"At this pace it would close in about <b>{round(yil)} years</b>." if yil < 40 else "At this pace closing it would take decades.")
+                ongoru = (f"Fark yılda ortalama {fark_s(sg)} daralıyor. " + (f"Bu hız sürerse fark yaklaşık <b>{round(yil)} yıl</b> içinde kapanır." if yil < 40 else "Bu hızla farkın kapanması onlarca yıl sürer."))
+                ongoru_en = f"The gap narrows by about {fark_en(sg)} a year. " + (f"At this pace it would close in about <b>{round(yil)} years</b>." if yil < 40 else "At this pace closing it would take decades.")
             elif genis:
-                ongoru = f"Fark yılda ortalama {fark_s(sg)} açılıyor (p = {py(pg)}). Bu gidiş değişmezse gruplar arasındaki mesafe büyümeye devam eder."
-                ongoru_en = f"The gap widens by about {fark_en(sg)} a year (p = {py_en(pg)}). If nothing changes, the distance between the groups keeps growing."
+                ongoru = f"Fark yılda ortalama {fark_s(sg)} açılıyor. Bu gidiş değişmezse gruplar arasındaki mesafe büyümeye devam eder."
+                ongoru_en = f"The gap widens by about {fark_en(sg)} a year. If nothing changes, the distance between the groups keeps growing."
             else:
-                ongoru = f"Farkın yönünde düzenli bir değişim yok (p = {py(pg)}). Yakın dönemde benzer bir farkın sürmesi beklenir."
-                ongoru_en = f"There is no steady change in the gap (p = {py_en(pg)}). A similar gap is likely to persist in the near term."
-            yontem = "Seriler yıllığa çevrildi ve aynı yıllar eşleştirildi. Farkın sıfırdan ayrı olup olmadığı eşleştirilmiş t testiyle, farkın zamanla daralıp daralmadığı Mann-Kendall testiyle sınandı."
-            yontem_en = "Series were converted to annual values and matched by year. Whether the gap differs from zero was tested with a paired t-test; whether it narrows over time, with the Mann-Kendall test."
+                ongoru = f"Fark ne düzenli olarak büyüyor ne de küçülüyor. Yakın dönemde benzer bir farkın sürmesi beklenir."
+                ongoru_en = f"The gap is neither growing nor shrinking steadily. A similar gap is likely to persist in the near term."
+            yontem = "Seriler yıllığa çevrildi ve aynı yıllar eşleştirildi. Farkın sıfırdan ayrı olup olmadığı eşleştirilmiş t testiyle, farkın zamanla daralıp daralmadığı Mann-Kendall testiyle sınandı." + f" Teknik ayrıntı: fark için p = {py(p)}, farkın değişimi için p = {py(pg)}."
+            yontem_en = "Series were converted to annual values and matched by year. Whether the gap differs from zero was tested with a paired t-test; whether it narrows over time, with the Mann-Kendall test." + f" Technical detail: gap p = {py_en(p)}, change in gap p = {py_en(pg)}."
             pp = p
         else:
             ki, p, W, R = friedman(M)
@@ -359,16 +359,16 @@ def fark(G):
             dg = lambda v, en=False: (f"{v:,.1f}%" if en else oran(v)) if olcu == "degisim" else fmt(v, grup[0]["birim"], en)
             bulgu = (f"{len(grup)} grubun {ne} {len(ortak)} yıl boyunca ({y0}–{y1}) karşılaştırıldı. Sıralama: "
                      + ", ".join(f"{adlar[j]} ({dg(ort[j])})" for j in sira) + ". "
-                     + (f"Gruplar arasındaki fark istatistiksel olarak anlamlı (Friedman testi, p = {py(p)})." if p < 0.05 else f"Gruplar arasındaki fark istatistiksel olarak anlamlı değil (Friedman testi, p = {py(p)}); sıralama yıldan yıla değişiyor."))
+                     + ("Bu sıralama tesadüf değil; aynı gruplar her yıl öne çıkıyor." if p < 0.05 else "Sıralama yıldan yıla değiştiği için gruplar arasında kalıcı bir fark olduğunu söyleyemeyiz."))
             bulgu_en = (f"{len(grup)} groups compared over {len(ortak)} years ({y0}–{y1}). Ranking: "
                         + ", ".join(f"{adlar_en[j]} ({dg(ort[j], True)})" for j in sira) + ". "
-                        + (f"The difference is statistically significant (Friedman test, p = {py_en(p)})." if p < 0.05 else f"The difference is not statistically significant (Friedman test, p = {py_en(p)}); the ranking changes from year to year."))
-            ongoru = (f"Sıralama yıldan yıla {'büyük ölçüde aynı kalıyor' if W > 0.6 else 'kısmen değişiyor' if W > 0.3 else 'sık sık değişiyor'} (Kendall W = {tr(W, 2)}). "
+                        + ("The ranking is not chance; the same groups come out ahead every year." if p < 0.05 else "The ranking changes from year to year, so there is no lasting difference."))
+            ongoru = (f"Sıralama yıldan yıla {'büyük ölçüde aynı kalıyor' if W > 0.6 else 'kısmen değişiyor' if W > 0.3 else 'sık sık değişiyor'} "
                       + ("Bu tutarlılık sürerse önümüzdeki yıllarda da benzer bir sıralama beklenir." if W > 0.6 else "Bu yüzden geçmiş sıralamaya bakarak gelecek için güvenilir bir şey söylemek zor."))
-            ongoru_en = (f"The ranking is {'largely stable' if W > 0.6 else 'partly stable' if W > 0.3 else 'unstable'} from year to year (Kendall's W = {W:.2f}). "
+            ongoru_en = (f"The ranking is {'largely stable' if W > 0.6 else 'partly stable' if W > 0.3 else 'unstable'} from year to year "
                          + ("If this holds, a similar ranking is likely in coming years." if W > 0.6 else "So the past ranking says little about the future."))
-            yontem = "Seriler yıllığa çevrildi ve aynı yıllar eşleştirildi. Friedman testi her yıl grupları kendi içinde sıralar ve ortalama sıraların farklı olup olmadığını sınar; ölçü birimi farklı olsa bile sıralamaya baktığı için grupları adil karşılaştırır. Kendall W, sıralamanın yıllar arasında ne kadar tutarlı olduğunu gösterir (0 hiç, 1 tam)."
-            yontem_en = "Series were converted to annual values and matched by year. The Friedman test ranks the groups within each year and tests whether average ranks differ. Kendall's W shows how stable the ranking is across years (0 none, 1 perfect)."
+            yontem = "Seriler yıllığa çevrildi ve aynı yıllar eşleştirildi. Friedman testi her yıl grupları kendi içinde sıralar ve ortalama sıraların farklı olup olmadığını sınar; ölçü birimi farklı olsa bile sıralamaya baktığı için grupları adil karşılaştırır. Kendall W, sıralamanın yıllar arasında ne kadar tutarlı olduğunu gösterir (0 hiç, 1 tam)." + f" Teknik ayrıntı: p = {py(p)}, Kendall W = {tr(W, 2)}."
+            yontem_en = "Series were converted to annual values and matched by year. The Friedman test ranks the groups within each year and tests whether average ranks differ. Kendall's W shows how stable the ranking is across years (0 none, 1 perfect)." + f" Technical detail: p = {py_en(p)}, Kendall's W = {W:.2f}."
             pp = p
         seri_ad = [g["seri"] for g in grup]
         out.append(dict(id=f"f-{gid}", tur="fark", konu=k, baslik=baslik, baslik_en=baslik_en, bulgu=bulgu, bulgu_en=bulgu_en,
@@ -408,10 +408,10 @@ def iliski(G):
         dv = lambda g, v, en=False: (f"{v:+.1f} points" if en else f"{tr(v, 1)} puan") if g["birim"] in ("%", "‰") else (f"{v:+.1f}%" if en else f"%{tr(v, 1)}")
         guc = "çok güçlü" if abs(r) >= 0.8 else "güçlü" if abs(r) >= 0.6 else "orta"
         guc_en = "very strong" if abs(r) >= 0.8 else "strong" if abs(r) >= 0.6 else "moderate"
-        bulgu = (f"{c['ortak'][0]}–{c['ortak'][-1]} arasındaki {c['n']} yılda <b>{a['ad']}</b> ile <b>{b['ad']}</b> yıllık değişimleri {ay} yönde hareket etti: "
-                 f"ilişki {guc} (r = {tr(r, 2)}). Bütün konu çiftleri birlikte sınandıktan sonra bile anlamlı kalıyor (p = {py(c['p'])}, düzeltilmiş q = {py(c['q'])}).")
+        bulgu = (f"{c['ortak'][0]}–{c['ortak'][-1]} arasındaki {c['n']} yılda <b>{a['ad']}</b> ile <b>{b['ad']}</b> her yıl birlikte değişti: {'biri arttığında diğeri de genelde arttı' if r > 0 else 'biri arttığında diğeri genelde azaldı'}. "
+                 f"Bu bağ {guc}. Pek çok gösterge çiftine birden baktık; bu kadar belirgin bir bağ tesadüfle açıklanamaz.")
         bulgu_en = (f"Over {c['n']} years ({c['ortak'][0]}–{c['ortak'][-1]}), annual changes in <b>{a['ad_en']}</b> and <b>{b['ad_en']}</b> moved in {'the same' if r > 0 else 'opposite'} direction{'' if r > 0 else 's'}: "
-                    f"a {guc_en} relationship (r = {r:.2f}). It stays significant after testing all pairs together (p = {py_en(c['p'])}, adjusted q = {py_en(c['q'])}).")
+                    f"a {guc_en} link. We checked many pairs at once; a link this clear cannot be explained by chance.")
         # a'nın b'den daha yeni verisi varsa: geçmiş ilişkiden b için bir işaret çıkar
         yeni = [p for p in sorted(c["da"]) if p > max(c["db"])]
         if yeni:
@@ -425,14 +425,15 @@ def iliski(G):
                         baslik=f"{a['ad']} ile {b['ad']} {ay} yönde hareket ediyor",
                         baslik_en=f"{a['ad_en']} and {b['ad_en']} move in {'the same' if r > 0 else 'opposite'} direction{'' if r > 0 else 's'}",
                         bulgu=bulgu, bulgu_en=bulgu_en, ongoru=ongoru, ongoru_en=ongoru_en,
-                        yontem=YONTEM_I.format(n=len(C)), yontem_en=YONTEM_I_EN.format(n=len(C)),
+                        yontem=YONTEM_I.format(n=len(C)) + f" Teknik ayrıntı: r = {tr(r, 2)}, p = {py(c['p'])}, düzeltilmiş p (q) = {py(c['q'])}.", yontem_en=YONTEM_I_EN.format(n=len(C)) + f" Technical detail: r = {r:.2f}, p = {py_en(c['p'])}, adjusted p (q) = {py_en(c['q'])}.",
                         grafik=cizgi([(a["ad"], [(p, c["da"][p]) for p in c["ortak"]], {}), (b["ad"], [(p, c["db"][p]) for p in c["ortak"]], {})], "%"),
                         kaynaklar=[a["kaynak"], b["kaynak"]]))
     return out, len(C)
 
 
 YONTEM_I = ("Aralarında makul bir bağ beklenebilecek {n} gösterge çifti seçildi ve her birinin yıllık değişimleri karşılaştırıldı. Değişimlere bakmak, iki serinin yalnızca zamanla birlikte büyümesinden doğan sahte ilişkileri ayıklar. "
-            "Pearson korelasyonunun anlamlılığı t testiyle sınandı; çok sayıda çift sınandığı için p değerleri Benjamini-Hochberg yöntemiyle düzeltildi (q). Karar q < 0,05 sınırına göre verildi.")
+            "Çok sayıda çifte birden bakınca bazıları şans eseri bağlıymış gibi görünebilir. Bu yüzden ölçütü sıkılaştırdık (düzeltilmiş p değeri): bir bağa ancak bu sıkı ölçütü geçerse gerçek dedik. "
+            "İstatistik dilinde: Pearson korelasyonu t testiyle sınandı, p değerleri Benjamini-Hochberg yöntemiyle düzeltildi (q), karar q < 0,05 sınırına göre verildi.")
 YONTEM_I_EN = ("{n} indicator pairs with a plausible link were selected and their annual changes compared. Using changes rather than levels removes spurious links from shared time trends. "
                "Pearson correlation was tested with a t-test, and p-values were adjusted for multiple testing with Benjamini-Hochberg (q). Decisions use q < 0.05.")
 
@@ -441,17 +442,17 @@ def yok(c, n):
     """Anlamlı çıkmayan çift: bu da bir bulgu."""
     a, b, r = c["a"], c["b"], c["r"]
     return dict(id=f"i-{a['gid']}-{b['gid']}", tur="iliski", konu=a["konu"], konu2=b["konu"], p=c["q"],
-                baslik=f"{a['ad']} ile {b['ad']} arasında anlamlı bir bağ bulunmadı",
-                baslik_en=f"No significant link between {a['ad_en']} and {b['ad_en']}",
-                bulgu=(f"{c['ortak'][0]}–{c['ortak'][-1]} arasındaki {c['n']} yılın yıllık değişimleri karşılaştırıldı. İlişki katsayısı r = {tr(r, 2)}; "
-                       f"bu kadar bir uyum, gerçekte hiçbir bağ olmasa da şans eseri ortaya çıkabilir (p = {py(c['p'])}, düzeltilmiş q = {py(c['q'])})."),
-                bulgu_en=(f"Annual changes over {c['n']} years ({c['ortak'][0]}–{c['ortak'][-1]}) were compared. The correlation is r = {r:.2f}; "
-                          f"this much agreement could arise by chance even with no real link (p = {py_en(c['p'])}, adjusted q = {py_en(c['q'])})."),
+                baslik=f"{a['ad']} ile {b['ad']} birlikte hareket etmiyor",
+                baslik_en=f"{a['ad_en']} and {b['ad_en']} do not move together",
+                bulgu=(f"{c['ortak'][0]}–{c['ortak'][-1]} arasındaki {c['n']} yılda iki göstergenin yıllık değişimlerine baktık. "
+                       "Birlikte düzenli olarak artıp azalmıyorlar; görülen küçük benzerlikler tesadüf olabilir."),
+                bulgu_en=(f"We looked at annual changes over {c['n']} years ({c['ortak'][0]}–{c['ortak'][-1]}). "
+                          "They do not rise and fall together; the small similarities could be chance."),
                 ongoru=(f"Biri değiştiğinde diğerinin de değişeceğini bekletecek bir kanıt yok. "
                         + ("Gözlem sayısı az olduğu için daha uzun bir seriyle sonuç değişebilir." if c["n"] < 12 else "Bu ikisi birbirinden büyük ölçüde bağımsız hareket ediyor.")),
                 ongoru_en=("There is no evidence that a change in one predicts a change in the other. "
                            + ("With few observations, a longer series could change this." if c["n"] < 12 else "The two move largely independently.")),
-                yontem=YONTEM_I.format(n=n), yontem_en=YONTEM_I_EN.format(n=n),
+                yontem=YONTEM_I.format(n=n) + f" Teknik ayrıntı: r = {tr(r, 2)}, p = {py(c['p'])}, düzeltilmiş p (q) = {py(c['q'])}.", yontem_en=YONTEM_I_EN.format(n=n) + f" Technical detail: r = {r:.2f}, p = {py_en(c['p'])}, adjusted p (q) = {py_en(c['q'])}.",
                 grafik=cizgi([(a["ad"], [(p, c["da"][p]) for p in c["ortak"]], {}), (b["ad"], [(p, c["db"][p]) for p in c["ortak"]], {})], "%"),
                 kaynaklar=[a["kaynak"], b["kaynak"]])
 
