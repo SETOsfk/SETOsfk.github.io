@@ -289,9 +289,11 @@ def egilim(g):
     S = [(ad, y, {})] + ([("Eğilim sürerse", tahmin, {"kesik": True})] if tahmin else [])
     return dict(id=f"e-{g['gid']}" + (f"-{G_SIRA[g['gid']].index(g['seri'])}" if len(G_SIRA[g['gid']]) > 1 else ""), tur="egilim", konu=g["konu"], baslik=baslik, baslik_en=baslik_en,
                 bulgu=bulgu, bulgu_en=bulgu_en, ongoru=ongoru, ongoru_en=ongoru_en, p=p, guc=abs(s) / (n * (n - 1) / 2),
-                yontem="Seri yıllığa çevrildi (yalnızca tam yıllar). Eğilim Mann-Kendall testiyle sınandı: her yıl, sonraki tüm yıllarla karşılaştırılır; artışlar düşüşlerden düzenli biçimde fazlaysa eğilim anlamlıdır. Yıllık değişim hızı Sen eğimidir (yıllık farkların ortancası) ya da düzey göstergelerinde bileşik yıllık büyümedir. İleriye dönük hesap son 8 yılın doğrusal eğilimidir." + f" Teknik ayrıntı: p = {py(p)}.",
-                yontem_en="The series was converted to annual values (full years only). The trend was tested with the Mann-Kendall test, which compares every year with all later years. The annual rate is Sen's slope (median of pairwise slopes) or, for level indicators, compound annual growth. The projection is the linear trend of the last 8 years." + f" Technical detail: p = {py_en(p)}.",
-                grafik=cizgi(S, g["birim"]), kaynaklar=[g["kaynak"]])
+                yontem="Seri yıllığa çevrildi (yalnızca tam yıllar). Eğilim Mann-Kendall testiyle sınandı: her yıl, sonraki tüm yıllarla karşılaştırılır; artışlar düşüşlerden düzenli biçimde fazlaysa eğilim anlamlıdır. Yıllık değişim hızı Sen eğimidir (yıllık farkların ortancası) ya da düzey göstergelerinde bileşik yıllık büyümedir. İleriye dönük hesap son 8 yılın doğrusal eğilimidir.",
+                yontem_en="The series was converted to annual values (full years only). The trend was tested with the Mann-Kendall test, which compares every year with all later years. The annual rate is Sen's slope (median of pairwise slopes) or, for level indicators, compound annual growth. The projection is the linear trend of the last 8 years.",
+                grafik=cizgi(S, g["birim"]), kaynaklar=[g["kaynak"]],
+                sonuc=f"Eğilim %5 düzeyinde istatistiksel olarak anlamlı{'dır' if anl else ' değildir'}.", sonuc_en=f"The trend is {'' if anl else 'not '}statistically significant at the 5% level.",
+                teknik=[["Mann-Kendall", "mk"], [f"p = {py(p)}", "p"], [f"Sen: {hiz}", "sen"]])
 
 
 # ---------------------------------------------------------------- 2. gruplar arası fark
@@ -346,9 +348,12 @@ def fark(G):
             else:
                 ongoru = f"Fark ne düzenli olarak büyüyor ne de küçülüyor. Yakın dönemde benzer bir farkın sürmesi beklenir."
                 ongoru_en = f"The gap is neither growing nor shrinking steadily. A similar gap is likely to persist in the near term."
-            yontem = "Seriler yıllığa çevrildi ve aynı yıllar eşleştirildi. Farkın sıfırdan ayrı olup olmadığı eşleştirilmiş t testiyle, farkın zamanla daralıp daralmadığı Mann-Kendall testiyle sınandı." + f" Teknik ayrıntı: fark için p = {py(p)}, farkın değişimi için p = {py(pg)}."
-            yontem_en = "Series were converted to annual values and matched by year. Whether the gap differs from zero was tested with a paired t-test; whether it narrows over time, with the Mann-Kendall test." + f" Technical detail: gap p = {py_en(p)}, change in gap p = {py_en(pg)}."
+            yontem = "Seriler yıllığa çevrildi ve aynı yıllar eşleştirildi. Farkın sıfırdan ayrı olup olmadığı eşleştirilmiş t testiyle, farkın zamanla daralıp daralmadığı Mann-Kendall testiyle sınandı."
+            yontem_en = "Series were converted to annual values and matched by year. Whether the gap differs from zero was tested with a paired t-test; whether it narrows over time, with the Mann-Kendall test."
             pp = p
+            sonuc = f"İki grup arasındaki fark %5 düzeyinde istatistiksel olarak anlamlı{'dır' if p < 0.05 else ' değildir'}. Farkın zaman içindeki değişimi anlamlı{'dır' if pg < 0.05 else ' değildir'}."
+            sonuc_en = f"The gap between the groups is {'' if p < 0.05 else 'not '}statistically significant at the 5% level; its change over time is {'' if pg < 0.05 else 'not '}significant."
+            teknik = [["t", "t"], [f"p = {py(p)}", "p"], [f"Mann-Kendall p = {py(pg)}", "mk"]]
         else:
             ki, p, W, R = friedman(M)
             sira = sorted(range(len(grup)), key=lambda j: -R[j])
@@ -367,12 +372,15 @@ def fark(G):
                       + ("Bu tutarlılık sürerse önümüzdeki yıllarda da benzer bir sıralama beklenir." if W > 0.6 else "Bu yüzden geçmiş sıralamaya bakarak gelecek için güvenilir bir şey söylemek zor."))
             ongoru_en = (f"The ranking is {'largely stable' if W > 0.6 else 'partly stable' if W > 0.3 else 'unstable'} from year to year "
                          + ("If this holds, a similar ranking is likely in coming years." if W > 0.6 else "So the past ranking says little about the future."))
-            yontem = "Seriler yıllığa çevrildi ve aynı yıllar eşleştirildi. Friedman testi her yıl grupları kendi içinde sıralar ve ortalama sıraların farklı olup olmadığını sınar; ölçü birimi farklı olsa bile sıralamaya baktığı için grupları adil karşılaştırır. Kendall W, sıralamanın yıllar arasında ne kadar tutarlı olduğunu gösterir (0 hiç, 1 tam)." + f" Teknik ayrıntı: p = {py(p)}, Kendall W = {tr(W, 2)}."
-            yontem_en = "Series were converted to annual values and matched by year. The Friedman test ranks the groups within each year and tests whether average ranks differ. Kendall's W shows how stable the ranking is across years (0 none, 1 perfect)." + f" Technical detail: p = {py_en(p)}, Kendall's W = {W:.2f}."
+            yontem = "Seriler yıllığa çevrildi ve aynı yıllar eşleştirildi. Friedman testi her yıl grupları kendi içinde sıralar ve ortalama sıraların farklı olup olmadığını sınar; ölçü birimi farklı olsa bile sıralamaya baktığı için grupları adil karşılaştırır. Kendall W, sıralamanın yıllar arasında ne kadar tutarlı olduğunu gösterir (0 hiç, 1 tam)."
+            yontem_en = "Series were converted to annual values and matched by year. The Friedman test ranks the groups within each year and tests whether average ranks differ. Kendall's W shows how stable the ranking is across years (0 none, 1 perfect)."
             pp = p
+            sonuc = f"Gruplar arasındaki fark %5 düzeyinde istatistiksel olarak anlamlı{'dır' if p < 0.05 else ' değildir'}."
+            sonuc_en = f"The difference between the groups is {'' if p < 0.05 else 'not '}statistically significant at the 5% level."
+            teknik = [[f"Friedman χ² = {tr(ki, 2)}", "ki"], [f"p = {py(p)}", "p"], [f"Kendall W = {tr(W, 2)}", "W"]]
         seri_ad = [g["seri"] for g in grup]
         out.append(dict(id=f"f-{gid}", tur="fark", konu=k, baslik=baslik, baslik_en=baslik_en, bulgu=bulgu, bulgu_en=bulgu_en,
-                        ongoru=ongoru, ongoru_en=ongoru_en, yontem=yontem, yontem_en=yontem_en, p=pp,
+                        ongoru=ongoru, ongoru_en=ongoru_en, yontem=yontem, yontem_en=yontem_en, p=pp, sonuc=sonuc, sonuc_en=sonuc_en, teknik=teknik,
                         grafik=cizgi([(a, [(p_, y[p_]) for p_ in ortak], {}) for a, y in zip(seri_ad, Y)], "%" if olcu == "degisim" and not puan else grup[0]["birim"]),
                         kaynaklar=[grup[0]["kaynak"]]))
     return out
@@ -425,7 +433,9 @@ def iliski(G):
                         baslik=f"{a['ad']} ile {b['ad']} {ay} yönde hareket ediyor",
                         baslik_en=f"{a['ad_en']} and {b['ad_en']} move in {'the same' if r > 0 else 'opposite'} direction{'' if r > 0 else 's'}",
                         bulgu=bulgu, bulgu_en=bulgu_en, ongoru=ongoru, ongoru_en=ongoru_en,
-                        yontem=YONTEM_I.format(n=len(C)) + f" Teknik ayrıntı: r = {tr(r, 2)}, p = {py(c['p'])}, düzeltilmiş p (q) = {py(c['q'])}.", yontem_en=YONTEM_I_EN.format(n=len(C)) + f" Technical detail: r = {r:.2f}, p = {py_en(c['p'])}, adjusted p (q) = {py_en(c['q'])}.",
+                        yontem=YONTEM_I.format(n=len(C)), yontem_en=YONTEM_I_EN.format(n=len(C)),
+                        sonuc="İlişki, düzeltilmiş p değerine göre %5 düzeyinde istatistiksel olarak anlamlıdır.", sonuc_en="The relationship is statistically significant at the 5% level (adjusted p).",
+                        teknik=[[f"r = {tr(r, 2)}", "r"], [f"p = {py(c['p'])}", "p"], [f"q = {py(c['q'])}", "q"]],
                         grafik=cizgi([(a["ad"], [(p, c["da"][p]) for p in c["ortak"]], {}), (b["ad"], [(p, c["db"][p]) for p in c["ortak"]], {})], "%"),
                         kaynaklar=[a["kaynak"], b["kaynak"]]))
     return out, len(C)
@@ -452,7 +462,9 @@ def yok(c, n):
                         + ("Gözlem sayısı az olduğu için daha uzun bir seriyle sonuç değişebilir." if c["n"] < 12 else "Bu ikisi birbirinden büyük ölçüde bağımsız hareket ediyor.")),
                 ongoru_en=("There is no evidence that a change in one predicts a change in the other. "
                            + ("With few observations, a longer series could change this." if c["n"] < 12 else "The two move largely independently.")),
-                yontem=YONTEM_I.format(n=n) + f" Teknik ayrıntı: r = {tr(r, 2)}, p = {py(c['p'])}, düzeltilmiş p (q) = {py(c['q'])}.", yontem_en=YONTEM_I_EN.format(n=n) + f" Technical detail: r = {r:.2f}, p = {py_en(c['p'])}, adjusted p (q) = {py_en(c['q'])}.",
+                yontem=YONTEM_I.format(n=n), yontem_en=YONTEM_I_EN.format(n=n),
+                sonuc="İlişki, düzeltilmiş p değerine göre %5 düzeyinde istatistiksel olarak anlamlı değildir.", sonuc_en="The relationship is not statistically significant at the 5% level (adjusted p).",
+                teknik=[[f"r = {tr(r, 2)}", "r"], [f"p = {py(c['p'])}", "p"], [f"q = {py(c['q'])}", "q"]],
                 grafik=cizgi([(a["ad"], [(p, c["da"][p]) for p in c["ortak"]], {}), (b["ad"], [(p, c["db"][p]) for p in c["ortak"]], {})], "%"),
                 kaynaklar=[a["kaynak"], b["kaynak"]])
 

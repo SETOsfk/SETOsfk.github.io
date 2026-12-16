@@ -502,9 +502,12 @@ dialog.ara,dialog.onizle,dialog.rapor-d{border-radius:4px}
 .kur-pano:not(.kapali)>.secim{animation:tk-gir .22s ease}
 @keyframes tk-gir{from{opacity:0;transform:translateY(-4px)}}
 @media (prefers-reduced-motion:reduce){.cip,.kur-pano .sec-ozet,.kur-pano>.secim{animation:none}}
-.yorum small.tek{display:block;font-size:12.5px;line-height:1.5;color:var(--muted);border-top:1px dashed var(--line);padding-top:8px;margin-top:4px}
-.tablo-not{font-size:13px;max-width:none;margin-top:8px}
-.kur-pano.kapali .sec-ozet{border-top:0}
-.yorum small.tek{display:block;font-size:12.5px;line-height:1.5;color:var(--muted);border-top:1px dashed var(--line);padding-top:8px;margin-top:4px}
+.tek{font-size:12.5px;line-height:1.5;color:var(--muted);border-top:1px dashed var(--line);padding-top:10px;margin-top:6px}
+.tek>b{font:600 12px var(--f-body);letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2)}
+.tek .tek-s{margin:4px 0 8px;font-size:13.5px;color:var(--ink);font-weight:600}
+.tek dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:0}
+.tek dt{font-variant-numeric:tabular-nums;color:var(--ink-2);font-weight:600}
+.tek dd{margin:0}
+@media (max-width:640px){.tek dl{grid-template-columns:1fr}.tek dd{margin-bottom:6px}}
 .tablo-not{font-size:13px;max-width:none;margin-top:8px}
 .kur-pano.kapali .sec-ozet{border-top:0}
