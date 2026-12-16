@@ -1,8 +1,8 @@
-"""Veri setlerini birlikte okuyan analizler ve basit ön görüler.
+"""Veri setlerini birlikte okuyan analizler ve basit öngörüler.
 
 Girdi: tuik.py'nin yazdığı veri/{konu}.json dosyaları. Çıktı: veri/analizler.json.
-Her analiz bir bulgu, bir ön görü, yöntem notu ve bir grafik verir. Veri eksikse analiz atlanır.
-Ön görüler resmi tahmin değildir: son yılların eğilimi sürerse ne olacağını gösteren basit hesaplardır.
+Her analiz bir bulgu, bir öngörü, yöntem notu ve bir grafik verir. Veri eksikse analiz atlanır.
+Öngörüler resmî tahmin değildir: son yılların eğilimi sürerse ne olacağını gösteren basit hesaplardır.
 """
 import json
 import statistics
@@ -210,8 +210,8 @@ def trafik(D):
         id="trafik", konu="ulastirma", baslik="Yollar daha mı güvenli hale geliyor?",
         bulgu=f"{a} ile {b} arasında trafikteki araç sayısı %{tr((arac[b] / arac[a] - 1) * 100, 0)} arttı, trafik kazalarında ölenlerin sayısı ise %{tr(abs(olu[b] / olu[a] - 1) * 100, 0)} {'azaldı' if olu[b] < olu[a] else 'arttı'}. 100 bin araç başına ölüm <b>{tr(oran_[0][1])}</b> iken <b>{tr(oran_[-1][1])}</b> oldu.",
         ongoru=f"Son yılların eğilimi sürerse {hedef} yılında 100 bin araç başına yaklaşık <b>{tr(tahmin)}</b> ölüm görülür.",
-        yontem="Ölüm sayısı (kaza yerinde ve 30 gün içinde) seçili araç türlerinin (otomobil, motosiklet, kamyonet, traktör, kamyon) toplamına bölündü. Ön görü, son 8 yıla çekilen doğrusal eğilimdir.",
-        grafik=cizgi([("100 bin araç başına ölüm", oran_, {}), ("Eğilim (ön görü)", [(b, oran_[-1][1]), (str(hedef), tahmin)], {"kesik": True})], "", sifirdan=True),
+        yontem="Ölüm sayısı (kaza yerinde ve 30 gün içinde) seçili araç türlerinin (otomobil, motosiklet, kamyonet, traktör, kamyon) toplamına bölündü. Öngörü, son 8 yıla çekilen doğrusal eğilimdir.",
+        grafik=cizgi([("100 bin araç başına ölüm", oran_, {}), ("Eğilim (öngörü)", [(b, oran_[-1][1]), (str(hedef), tahmin)], {"kesik": True})], "", sifirdan=True),
         kaynaklar=[kaynak(D, "ulastirma", "arac-sayisi"), kaynak(D, "ulastirma", "trafik-olu")])
 
 
@@ -231,7 +231,7 @@ def yaslanma(D):
         bulgu=f"65 yaş ve üstündekilerin nüfustaki payı {son_p} yılında <b>{oran(son_v)}</b>. Son on yılda bu pay her yıl ortalama {tr(e, 2)} puan arttı.",
         ongoru="Bu hız sürerse pay " + ", ".join(f"<b>{yil}</b> yılında %{h}" for h, yil in hedefler) + " düzeyini geçer. Birleşmiş Milletler tanımına göre bu payın %14'ü aştığı ülkeler yaşlı kabul edilir.",
         yontem="65 yaş ve üstü payına son 12 gözleme çekilen doğrusal eğilim. Doğurganlık hızla düştüğü için gerçek yaşlanma bu basit hesaptan daha hızlı olabilir.",
-        grafik=cizgi([("65 yaş ve üstü payı", [x for x in y if x[0] >= "1990"], {}), ("Eğilim (ön görü)", ileri, {"kesik": True})], "%", esik=14, esik_adi="Yaşlı ülke eşiği %14"),
+        grafik=cizgi([("65 yaş ve üstü payı", [x for x in y if x[0] >= "1990"], {}), ("Eğilim (öngörü)", ileri, {"kesik": True})], "%", esik=14, esik_adi="Yaşlı ülke eşiği %14"),
         kaynaklar=[kaynak(D, "nufus", "yaslanma")])
 
 
@@ -247,7 +247,7 @@ def dogum(D):
         bulgu=f"{son_p} yılında <b>{buyuk(son_v)}</b> bebek doğdu; en yüksek yıl olan {max(d, key=lambda x: x[1])[0]}'e göre %{tr((1 - son_v / max(v for _, v in d)) * 100, 0)} daha az. Kadın başına çocuk sayısı <b>{tr(t[-1][1], 2)}</b> ile nüfusu yenileyecek düzeyin (2,1) çok altında.",
         ongoru=f"Son sekiz yılın eğilimi sürerse {hedef} yılında yaklaşık <b>{buyuk(max(tahmin, 0))}</b> doğum olur. Doğumlar ölümlerin altına indiğinde nüfus artışı yalnızca göçe bağlı kalır.",
         yontem="Yıllık canlı doğum sayısına son 8 yıla çekilen doğrusal eğilim. Göç ve politika değişiklikleri sonucu değiştirebilir.",
-        grafik=cizgi([("Canlı doğum", d, {}), ("Eğilim (ön görü)", [(son_p, son_v), (str(hedef), tahmin)], {"kesik": True})], "", sifirdan=False),
+        grafik=cizgi([("Canlı doğum", d, {}), ("Eğilim (öngörü)", [(son_p, son_v), (str(hedef), tahmin)], {"kesik": True})], "", sifirdan=False),
         kaynaklar=[kaynak(D, "nufus", "dogum-sayisi"), kaynak(D, "nufus", "dogurganlik")])
 
 
@@ -287,8 +287,8 @@ def isgucu(D):
     p, av = at[-1]
     iv = dict(iss)[p]
     return dict(
-        id="isgucu", konu="isgucu", baslik="Resmi işsizlik gerçek tabloyu ne kadar gösteriyor?",
-        bulgu=f"Resmi işsizlik oranı <b>{oran(iv)}</b>. Çalışmak isteyip iş aramayanlar ve daha fazla çalışmak isteyenler eklendiğinde oran <b>{oran(av)}</b> oluyor ({dn(p)}).",
+        id="isgucu", konu="isgucu", baslik="Resmî işsizlik gerçek tabloyu ne kadar gösteriyor?",
+        bulgu=f"Resmî işsizlik oranı <b>{oran(iv)}</b>. Çalışmak isteyip iş aramayanlar ve daha fazla çalışmak isteyenler eklendiğinde oran <b>{oran(av)}</b> oluyor ({dn(p)}).",
         ongoru=f"Geniş tanımla işgücünün yaklaşık {round(av / 100 * 10)}/10'u tam kullanılmıyor. Bu fark kapanmadıkça işsizlik oranındaki düşüşler ücretlere ve hane gelirine sınırlı yansır.",
         yontem="TÜİK'in işgücü tamamlayıcı göstergeleri (mevsim etkisinden arındırılmış).",
         grafik=cizgi([(s["ad"], s["noktalar"], {}) for s in a], "%"),

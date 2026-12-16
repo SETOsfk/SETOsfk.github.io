@@ -198,6 +198,7 @@ def tablo(g):
 def guncelle(_tok):
     from concurrent.futures import ThreadPoolExecutor
     import konular
+    import ceviri
     yerel = os.environ.get("TUIK_YEREL")  # geliştirme: sonda dosyalarından çevrimdışı dene
     if yerel:
         names = {x["id"]: x["ad_tr"] for x in csv.DictReader(open(OUT / "_kesif" / "katalog.csv", encoding="utf-8"))}
@@ -288,12 +289,13 @@ def guncelle(_tok):
         kisa = [g["ozet"] for g in grafikler if g.get("ozet")][: k.get("ozet_sayisi", 4)]
         sayfa = dict(id=k["id"], ad=k["ad"], renk=k["renk"], giris=k["giris"], kisaca=kisa, grafikler=grafikler,
                      tum_setler=[dict(id=f, ad=names.get(f, f)) for f in k.get("setler", [])], guncellendi=simdi)
+        ceviri.uygula(sayfa)
         onceki = json.loads(yol.read_text(encoding="utf-8")) if yol.exists() else None
         if onceki and {**onceki, "guncellendi": ""} == {**sayfa, "guncellendi": ""}:
             sayfa["guncellendi"] = onceki["guncellendi"]
         yol.write_text(json.dumps(sayfa, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         bas_g = next((g for g in grafikler if g["id"] == k.get("vitrin")), grafikler[0] if grafikler else None)
-        ozet["konular"].append(dict(id=k["id"], ad=k["ad"], renk=k["renk"], giris=k["giris"], kisaca=kisa[:1],
+        ozet["konular"].append(dict(id=k["id"], ad=k["ad"], ad_en=sayfa.get("ad_en"), giris_en=sayfa.get("giris_en"), renk=k["renk"], giris=k["giris"], kisaca=kisa[:1],
                                     grafik_sayisi=len(grafikler), set_sayisi=len(k.get("setler", [])),
                                     guncellendi=sayfa["guncellendi"], vitrin=bas_g and {x: y for x, y in bas_g.items() if x not in ("ozet_f",)}))
         sayfa_yaz(k)
@@ -302,6 +304,8 @@ def guncelle(_tok):
         tum.save(OUT / "tuik-tum-veriler.xlsx")
     import analizler
     analizler.uret()
+    import otomatik
+    otomatik.uret()
     print("tamam:", sum(len(json.loads((OUT / f"{k['id']}.json").read_text())["grafikler"]) for k in konular.KONULAR), "grafik")
 
 
@@ -326,11 +330,11 @@ def sayfalar():
     kok = Path(__file__).parent
     for k in konular.KONULAR:
         sayfa_yaz(k)
-    sayfa_yaz(dict(id="analizler", ad="Analizler ve ön görüler", renk="#1b1a19",
-                   giris="Farklı veri setlerini birlikte okuyan analizler ve son eğilimlerden çıkan basit ön görüler. Ön görüler resmi tahmin değildir."))
+    sayfa_yaz(dict(id="analizler", ad="Bulgular ve eğilimler", renk="var(--accent)",
+                   giris="TÜİK verilerinden çıkan bulgular: hangi göstergeler düzenli olarak artıyor ya da azalıyor, gruplar arasındaki farklar ve göstergeler arasındaki ilişkiler. Her bulgunun istatistiksel olarak anlamlı olup olmadığı yazılır. Öngörüler resmî tahmin değildir."))
     a = kok / "analizler" / "index.html"
     a.write_text(a.read_text(encoding="utf-8").replace('TK.konuSayfasi("analizler")', "TK.analizSayfasi()"), encoding="utf-8")
-    sayfa_yaz(dict(id="olustur", ad="Karşılaştır, tara, pano oluştur", renk="#0071e3",
+    sayfa_yaz(dict(id="olustur", ad="Karşılaştır, tara, pano oluştur", renk="var(--accent)",
                    giris="TÜİK göstergelerini yan yana koy, ilişkilerin istatistiksel olarak anlamlı olup olmadığını gör, kendi panonu oluştur ve düzenlenebilir rapor olarak indir."))
     o = kok / "olustur" / "index.html"
     o.write_text(o.read_text(encoding="utf-8").replace('TK.konuSayfasi("olustur")', "TK.olusturSayfasi()"), encoding="utf-8")

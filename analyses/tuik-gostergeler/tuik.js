@@ -1,17 +1,47 @@
 /* TÜİK panosu: ortak çizim kodu. Ana sayfa ve konu sayfaları veri/*.json dosyalarını okur.
    Grafik türleri: cizgi (zaman serisi), cubuk (son dönem sıralaması), harita (il), piramit (yaş-cinsiyet). */
 (function () {
-  const AY = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
-  const nf = (d) => new Intl.NumberFormat("tr-TR", { minimumFractionDigits: d, maximumFractionDigits: d });
+  // dil: Türkçe varsayılan; İngilizce modda arayüz ve grafik metinleri *_en alanlarından gelir
+  const EN = document.documentElement.lang === "en", LOC = EN ? "en-GB" : "tr-TR";
+  const T = (t, e) => (EN ? e : t);
+  const L = (o, k) => (o ? (EN && o[k + "_en"]) || o[k] : "");
+  const AY = EN ? ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+    : ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+  const nf = (d) => new Intl.NumberFormat(LOC, { minimumFractionDigits: d, maximumFractionDigits: d });
   const css = (v, el = document.documentElement) => getComputedStyle(el).getPropertyValue(v).trim();
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  // İngilizce modda veri dosyalarındaki *_en alanlarını asıl alanların yerine koy (kategori adları TÜİK'te yalnızca Türkçe)
+  const SERI_EN = { Toplam: "Total", Erkek: "Men", Kadın: "Women", Malzeme: "Materials", İşçilik: "Labour", "15 yaş ve üstü": "Age 15+", "15-24 yaş": "Age 15-24",
+    "Atıl işgücü oranı": "Underutilisation rate", "Eksik istihdam + işsiz": "Underemployed + unemployed", "İşsiz + potansiyel işgücü": "Unemployed + potential labour force",
+    "İşsizlik oranı": "Unemployment rate", Tarım: "Agriculture", "Tarım dışı": "Non-agriculture", "0-14 yaş": "Age 0-14", "15-64 yaş": "Age 15-64", "65 yaş ve üstü": "Age 65+",
+    "İkinci el": "Second-hand", "İlk el": "New", Benzin: "Petrol", Motorin: "Diesel", "Doğal gaz": "Natural gas", Elektrik: "Electricity", "Hizmet ihracatı": "Service exports",
+    "Hizmet ithalatı": "Service imports", Otomobil: "Cars", Motosiklet: "Motorcycles", Kamyonet: "Vans", Traktör: "Tractors", Kamyon: "Lorries", Otobüs: "Buses", Minibüs: "Minibuses",
+    "Hastanede (30 gün içinde)": "In hospital (within 30 days)", "Kaza yerinde": "At the scene", "Türkiye'de yaşayanlar": "Residents", "Yabancı ziyaretçiler": "Foreign visitors",
+    "Eğilim sürerse": "If the trend continues", "Yıllık enflasyon": "Annual inflation", "Son 3 ayın hızı, yıla yayılmış": "Last 3 months, annualised" };
+  const yerelG = (g) => {
+    if (!g) return g;
+    ["baslik", "alt", "ozet", "kpi"].forEach((k) => { if (g[k + "_en"]) g[k] = g[k + "_en"]; });
+    if (g.vurgu) g.vurgu = SERI_EN[g.vurgu] || g.vurgu;
+    g.veri?.seriler?.forEach((x) => (x.ad = SERI_EN[x.ad] || x.ad));
+    return g;
+  };
+  function yerel(d) {
+    if (!EN || !d || typeof d !== "object") return d;
+    if (d.grafikler) { d.grafikler.forEach(yerelG); if (d.kisaca) d.kisaca = d.grafikler.filter((g) => g.ozet).map((g) => g.ozet).slice(0, d.kisaca.length); }
+    ["ad", "giris"].forEach((k) => { if (d[k + "_en"]) d[k] = d[k + "_en"]; });
+    if (d.konular) d.konular.forEach((k) => { ["ad", "giris"].forEach((x) => { if (k[x + "_en"]) k[x] = k[x + "_en"]; }); if (k.vitrin) { yerelG(k.vitrin); k.kisaca = [k.vitrin.ozet]; } });
+    if (d.analizler) d.analizler.forEach((a) => { ["baslik", "bulgu", "ongoru", "yontem"].forEach((k) => { if (a[k + "_en"]) a[k] = a[k + "_en"]; }); yerelG(a.grafik); });
+    return d;
+  }
+  const oku = (u, nc = true) => fetch(u, nc ? { cache: "no-cache" } : {}).then((r) => r.json()).then(yerel);
 
   // "2026-11" | "2026-Q3" | "2026-S1" | "2026" -> tarih + okunur ad
   function donem(p) {
     let m;
     if ((m = /^(\d{4})-(\d{2})$/.exec(p))) return { t: new Date(+m[1], +m[2] - 1), s: `${AY[+m[2] - 1]} ${m[1]}` };
-    if ((m = /^(\d{4})-Q(\d)$/.exec(p))) return { t: new Date(+m[1], (+m[2] - 1) * 3 + 1), s: `${m[1]} ${m[2]}. çeyrek` };
-    if ((m = /^(\d{4})-S(\d)$/.exec(p))) return { t: new Date(+m[1], (+m[2] - 1) * 6 + 2), s: `${m[1]} ${m[2]}. yarıyıl` };
+    if ((m = /^(\d{4})-Q(\d)$/.exec(p))) return { t: new Date(+m[1], (+m[2] - 1) * 3 + 1), s: EN ? `Q${m[2]} ${m[1]}` : `${m[1]} ${m[2]}. çeyrek` };
+    if ((m = /^(\d{4})-S(\d)$/.exec(p))) return { t: new Date(+m[1], (+m[2] - 1) * 6 + 2), s: EN ? `H${m[2]} ${m[1]}` : `${m[1]} ${m[2]}. yarıyıl` };
     if ((m = /^(\d{4})$/.exec(p))) return { t: new Date(+m[1], 6), s: m[1] };
     return { t: new Date(p), s: p };
   }
@@ -20,19 +50,22 @@
     const a = Math.abs(v);
     let s;
     if (birim === "%" || birim === "‰") s = nf(1).format(v);
-    else if (a >= 1e9) s = nf(1).format(v / 1e9) + " milyar";
-    else if (a >= 1e6) s = nf(1).format(v / 1e6) + " milyon";
+    else if (a >= 1e9) s = nf(1).format(v / 1e9) + T(" milyar", " billion");
+    else if (a >= 1e6) s = nf(1).format(v / 1e6) + T(" milyon", " million");
     else if (a >= 1e4) s = nf(0).format(v);
     else s = nf(a < 10 && v % 1 ? 2 : a < 100 && v % 1 ? 1 : 0).format(v);
     s = s.replace(/^-/, "−");
-    if (birim === "%") return "%" + s;
-    return birim && birim !== "sayı" ? `${s} ${birim}` : s;
+    if (birim === "%") return EN ? s + "%" : "%" + s;
+    return birim && birim !== "sayı" ? `${s} ${EN ? BIRIM_EN[birim] ?? birim : birim}` : s;
   }
-  const kisa = (v) => { const a = Math.abs(v); return (a >= 1e9 ? nf(1).format(v / 1e9) + " mr" : a >= 1e6 ? nf(1).format(v / 1e6) + " mn" : a >= 1e4 ? nf(0).format(v / 1e3) + " bin" : nf(a < 10 && v % 1 ? 1 : 0).format(v)).replace(/,0 /, " ").replace(/^-/, "−"); };
+  const BIRIM_EN = { kişi: "people", bebek: "births", çocuk: "children", yaş: "years", yıl: "years", konut: "homes", araç: "vehicles", kaza: "crashes", traktör: "tractors", ton: "tonnes", litre: "litres", puan: "pts", "milyon $": "million $", "milyon TL": "million TL" };
+  const kisa = (v) => { const a = Math.abs(v); return (a >= 1e9 ? nf(1).format(v / 1e9) + T(" mr", " bn") : a >= 1e6 ? nf(1).format(v / 1e6) + T(" mn", " m") : a >= 1e4 ? nf(0).format(v / 1e3) + T(" bin", "k") : nf(a < 10 && v % 1 ? 1 : 0).format(v)).replace(/,0 /, " ").replace(/^-/, "−"); };
 
-  // konu rengi + 6 uyumlu ton (çok serili grafikler için)
-  // Çok serili grafikler için sabit sıralı, renk körlüğüne göre doğrulanmış palet. Tek seri konu rengini alır.
-  const SLOT = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"];
+  // Çok serili grafikler için sabit sıralı palet (theme.css --s1..--s5; renk körlüğü modunda Okabe-Ito).
+  // Tek seri vurgu rengini (--accent) alır. Renk körlüğü modunda çizgiler ayrıca kesik desenle ayrılır.
+  const SL = () => [1, 2, 3, 4, 5].map((i) => css("--s" + i));
+  const RK = () => document.documentElement.dataset.cvd === "1";
+  const DESEN = ["", "7 4", "2 3", "10 3 2 3", "4 4"];
   function C(el) { return { ink: css("--ink-2"), muted: css("--muted"), grid: css("--grid"), line: css("--line"), k: css("--k", el), surf: css("--surface"), mono: css("--f-ax") || "sans-serif" }; }
 
   function tip(box) {
@@ -54,12 +87,12 @@
   // ---------- çizgi ----------
   function cizgi(box, g, card) {
     const cok = g.veri.seriler.length > 1;
-    const c = C(card), T = tip(box);
+    const c = C(card), TP = tip(box);
     // renk varlığa bağlı: Erkek/Kadın/Toplam her grafikte aynı renk
-    const sabit = { Toplam: c.ink, Erkek: SLOT[0], Kadın: SLOT[1] }, kalan = SLOT.filter((r) => !g.veri.seriler.some((s) => sabit[s.ad] === r));
-    let j = 0;
-    const S = g.veri.seriler.map((s) => ({ ad: s.ad, kesik: s.kesik, renk: !cok ? c.k : s.kesik ? c.muted : sabit[s.ad] || kalan[j++ % kalan.length], d: s.noktalar.map(([p, v]) => ({ ...donem(p), p, v })) }));
-    const lgH = cok ? lejant(box, S.map((s) => [s.ad, s.renk, s.kesik ? `background:repeating-linear-gradient(90deg,${s.renk} 0 4px,transparent 4px 6px);width:14px;height:3px;border-radius:1px` : ""])).offsetHeight + 8 : 0;
+    const P = SL(), sabit = { Toplam: c.ink, Erkek: P[1], Kadın: P[0], Total: c.ink, Men: P[1], Women: P[0] }, kalan = P.filter((r) => !g.veri.seriler.some((s) => sabit[s.ad] === r));
+    let j = 0, n = 0;
+    const S = g.veri.seriler.map((s) => ({ ad: s.ad, kesik: s.kesik, desen: s.kesik ? "5 5" : RK() && cok ? DESEN[n++ % DESEN.length] : "", renk: !cok ? c.k : s.kesik ? c.muted : sabit[s.ad] || kalan[j++ % kalan.length], d: s.noktalar.map(([p, v]) => ({ ...donem(p), p, v })) }));
+    const lgH = cok ? lejant(box, S.map((s) => [s.ad, s.renk, s.desen ? `background:none;border-top:2.5px ${s.kesik || s.desen.startsWith("2") ? "dotted" : "dashed"} ${s.renk};width:18px;height:0;border-radius:0` : ""])).offsetHeight + 8 : 0;
     const W = box.clientWidth - 20, H = Math.max(160, box.clientHeight - 4), M = { t: 10 + lgH, r: 58, b: 22, l: 42 };
     const etk = (v) => (g.birim === "%" || Math.abs(v) < 100 && v % 1 ? nf(1).format(v) : kisa(v));
     const all = S.flatMap((s) => s.d);
@@ -83,7 +116,7 @@
     const egri = d3.curveMonotoneX, line = d3.line().defined((d) => d.v != null).x((d) => x(d.t)).y((d) => y(d.v)).curve(egri);
     const gid = "gr-" + (g.id || Math.random().toString(36).slice(2)) + "-" + Math.round(W);
     const S0 = S.filter((s) => !s.kesik);
-    const alanli = S0.length <= 2 ? S0 : [];
+    const alanli = []; // ponytail: alan dolgusu kaldırıldı; çizgi tek başına daha okunur
     const defs = svg.append("defs");
     alanli.forEach((s, i) => {
       const lg = defs.append("linearGradient").attr("id", gid + i).attr("x1", 0).attr("x2", 0).attr("y1", 0).attr("y2", 1);
@@ -91,13 +124,12 @@
       lg.append("stop").attr("offset", 1).attr("stop-color", s.renk).attr("stop-opacity", 0);
       svg.append("path").datum(s.d).attr("fill", `url(#${gid}${i})`).attr("d", d3.area().defined((d) => d.v != null).x((d) => x(d.t)).y0(H - M.b).y1((d) => y(d.v)).curve(egri));
     });
-    S.forEach((s) => svg.append("path").datum(s.d).attr("fill", "none").attr("stroke", s.renk).attr("stroke-width", s.kesik ? 2 : 2.6).attr("stroke-linejoin", "round").attr("stroke-linecap", "round").attr("stroke-dasharray", s.kesik ? "5 5" : null).attr("d", line));
+    S.forEach((s) => svg.append("path").datum(s.d).attr("fill", "none").attr("stroke", s.renk).attr("stroke-width", s.kesik ? 1.6 : 2).attr("stroke-linejoin", "round").attr("stroke-linecap", s.desen ? "butt" : "round").attr("stroke-dasharray", s.desen || null).attr("d", line));
     // seri sonlarında değer etiketi (çakışmayı it)
     const ends = S.map((s) => ({ s, y: y(s.d[s.d.length - 1].v), last: s.d[s.d.length - 1] })).sort((a, b) => a.y - b.y);
     for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 13) ends[i].y = ends[i - 1].y + 13;
     ends.forEach((e) => {
-      svg.append("circle").attr("cx", x(e.last.t)).attr("cy", y(e.last.v)).attr("r", 9).attr("fill", e.s.renk).attr("opacity", 0.18);
-      svg.append("circle").attr("cx", x(e.last.t)).attr("cy", y(e.last.v)).attr("r", 4.5).attr("fill", e.s.renk).attr("stroke", c.surf).attr("stroke-width", 2);
+      svg.append("circle").attr("cx", x(e.last.t)).attr("cy", y(e.last.v)).attr("r", 4).attr("fill", e.s.renk).attr("stroke", c.surf).attr("stroke-width", 2);
       svg.append("text").attr("x", x(e.last.t) + 8).attr("y", e.y + 4).attr("font-family", c.mono).attr("font-size", 11).attr("font-weight", 600).attr("fill", c.ink).text(etk(e.last.v));
     });
     const dot = svg.append("g").style("display", "none");
@@ -112,8 +144,8 @@
         dot.style("display", null); vl.attr("x1", x(t)).attr("x2", x(t));
         S.forEach((s, i) => { const d = s.d.find((z) => +z.t === t); hn[i].style("display", d ? null : "none"); if (d) hn[i].attr("cx", x(t)).attr("cy", y(d.v)); });
         const k = box.clientWidth ? (box.clientWidth - 20) / W : 1;
-        T.show(10 + x(t) * k, d3.min(satir, (z) => y(z[1].v)) * k, `<b>${satir[0][1].s}</b><br>` + satir.map(([s, d]) => `${cok ? esc(s.ad) + ": " : ""}${sayi(d.v, g.birim)}`).join("<br>"));
-      }).on("pointerleave", () => { dot.style("display", "none"); T.hide(); });
+        TP.show(10 + x(t) * k, d3.min(satir, (z) => y(z[1].v)) * k, `<b>${satir[0][1].s}</b><br>` + satir.map(([s, d]) => `${cok ? esc(s.ad) + ": " : ""}${sayi(d.v, g.birim)}`).join("<br>"));
+      }).on("pointerleave", () => { dot.style("display", "none"); TP.hide(); });
   }
 
   // ---------- çubuk ----------
@@ -123,26 +155,22 @@
     const gap = 5, bh = Math.max(9, Math.min(26, Hk / K.length - gap)), fs = bh < 13 ? 10.5 : 12;
     const lw = Math.min(220, Math.max(110, W * 0.45)), M = { t: 2, r: 70, l: lw };
     const H = Math.max(Hk, M.t + K.length * (bh + gap));
-    const c = C(card), T = tip(box);
+    const c = C(card), TP = tip(box);
     const x = d3.scaleLinear().domain([Math.min(0, d3.min(K, (d) => d[1])), d3.max(K, (d) => d[1])]).range([M.l, W - M.r]);
     const svg = d3.select(box).insert("svg", ".tk-tip").attr("viewBox", `0 0 ${W} ${H}`).attr("role", "img").attr("aria-label", g.baslik);
     const r = svg.selectAll("g").data(K).join("g").attr("transform", (d, i) => `translate(0,${M.t + i * (bh + gap)})`);
     const kes = Math.floor(lw / (fs * 0.52));
     r.append("text").attr("x", M.l - 8).attr("y", bh / 2 + fs * 0.35).attr("text-anchor", "end").attr("font-size", fs).attr("font-family", c.mono).attr("fill", c.ink)
       .text((d) => (d[0].length > kes ? d[0].slice(0, kes - 1) + "…" : d[0])).append("title").text((d) => d[0]);
-    const bid = "bg-" + (g.id || "x") + "-" + Math.round(W), bl = svg.append("defs").append("linearGradient").attr("id", bid);
-    bl.append("stop").attr("offset", 0).attr("stop-color", c.k).attr("stop-opacity", 0.55);
-    bl.append("stop").attr("offset", 1).attr("stop-color", c.k);
-    r.append("rect").attr("x", M.l).attr("width", W - M.r - M.l).attr("height", bh).attr("rx", bh / 2).attr("fill", c.grid).attr("opacity", 0.7);
-    r.append("path").attr("fill", (d) => (g.vurgu_kat && d[0] === g.vurgu_kat ? c.ink : `url(#${bid})`)).attr("d", (d) => {
-      const x0 = x(Math.min(0, d[1])), w = Math.max(1, Math.abs(x(d[1]) - x(0))), rr = Math.min(bh / 2, w / 2);
+    r.append("path").attr("fill", (d) => (g.vurgu_kat && d[0] === g.vurgu_kat ? c.ink : c.k)).attr("d", (d) => {
+      const x0 = x(Math.min(0, d[1])), w = Math.max(1, Math.abs(x(d[1]) - x(0))), rr = Math.min(3, bh / 2, w / 2);
       return d[1] >= 0 ? `M${x0},0h${w - rr}a${rr},${rr} 0 0 1 ${rr},${rr}v${bh - 2 * rr}a${rr},${rr} 0 0 1 -${rr},${rr}h-${w - rr}z`
         : `M${x0 + w},0h-${w - rr}a${rr},${rr} 0 0 0 -${rr},${rr}v${bh - 2 * rr}a${rr},${rr} 0 0 0 ${rr},${rr}h${w - rr}z`;
     });
     r.append("text").attr("x", (d) => x(Math.max(0, d[1])) + 7).attr("y", bh / 2 + fs * 0.35).attr("font-family", c.mono).attr("font-size", fs - 0.5).attr("font-weight", 600).attr("fill", c.ink).text((d) => kisa(d[1]));
     if (x.domain()[0] < 0) svg.append("line").attr("x1", x(0)).attr("x2", x(0)).attr("y1", 0).attr("y2", H).attr("stroke", c.muted);
     r.append("rect").attr("x", 0).attr("width", W).attr("y", -gap / 2).attr("height", bh + gap).attr("fill", "transparent")
-      .on("pointermove", (e, d) => { const [mx, my] = d3.pointer(e, box); T.show(mx, my, `<b>${esc(d[0])}</b><br>${sayi(d[1], g.birim)} · ${donem(g.veri.donem).s}`); }).on("pointerleave", T.hide);
+      .on("pointermove", (e, d) => { const [mx, my] = d3.pointer(e, box); TP.show(mx, my, `<b>${esc(d[0])}</b><br>${sayi(d[1], g.birim)} · ${donem(g.veri.donem).s}`); }).on("pointerleave", TP.hide);
   }
 
   // ---------- harita ----------
@@ -150,12 +178,12 @@
   let GEO;
   async function harita(box, g, card) {
     GEO = GEO || (await fetch(TK.kok + "il.json").then((r) => r.json()));
-    const yan = box.clientWidth > 560 ? 190 : 0, c = C(card), T = tip(box);
+    const yan = box.clientWidth > 560 ? 190 : 0, c = C(card), TP = tip(box);
     const W = box.clientWidth - 20 - yan, H = Math.max(150, box.clientHeight - 26);
     if (yan) {
       const il = g.veri.iller, sat = (d, i) => `<li><span>${i}. ${esc(d[1])}</span><b>${g.birim === "%" ? "%" : ""}${kisa(d[2]) === nf(0).format(d[2]) && d[2] % 1 ? nf(2).format(d[2]) : kisa(d[2])}</b></li>`;
       const r = document.createElement("div"); r.className = "tk-rank";
-      r.innerHTML = `<h4>En yüksek 5 il</h4><ol>${il.slice(0, 5).map((d, i) => sat(d, i + 1)).join("")}</ol><h4>En düşük 5 il</h4><ol>${il.slice(-5).map((d, i) => sat(d, il.length - 4 + i)).join("")}</ol>`;
+      r.innerHTML = `<h4>${T("En yüksek 5 il", "Top 5 provinces")}</h4><ol>${il.slice(0, 5).map((d, i) => sat(d, i + 1)).join("")}</ol><h4>${T("En düşük 5 il", "Bottom 5 provinces")}</h4><ol>${il.slice(-5).map((d, i) => sat(d, il.length - 4 + i)).join("")}</ol>`;
       box.append(r);
     }
     const deg = new Map(g.veri.iller.map(([kod, ad, v]) => [norm(ad), { ad, v }]));
@@ -165,8 +193,8 @@
     const svg = d3.select(box).insert("svg", ".tk-tip").attr("viewBox", `0 0 ${W} ${H}`).attr("role", "img").attr("aria-label", g.baslik).style("height", H + "px").style("width", W + "px");
     svg.append("g").selectAll("path").data(GEO.features).join("path").attr("d", path).attr("stroke", c.surf).attr("stroke-width", 0.8)
       .attr("fill", (f) => { const d = deg.get(norm(f.properties.ad)); return d ? col(d.v) : c.grid; })
-      .on("pointermove", (e, f) => { const d = deg.get(norm(f.properties.ad)), [mx, my] = d3.pointer(e, box); d3.select(e.currentTarget).attr("stroke", c.ink).raise(); T.show(mx, my, `<b>${esc(f.properties.ad)}</b><br>${d ? sayi(d.v, g.birim) : "veri yok"}`); })
-      .on("pointerleave", (e) => { d3.select(e.currentTarget).attr("stroke", c.surf); T.hide(); });
+      .on("pointermove", (e, f) => { const d = deg.get(norm(f.properties.ad)), [mx, my] = d3.pointer(e, box); d3.select(e.currentTarget).attr("stroke", c.ink).raise(); TP.show(mx, my, `<b>${esc(f.properties.ad)}</b><br>${d ? sayi(d.v, g.birim) : "veri yok"}`); })
+      .on("pointerleave", (e) => { d3.select(e.currentTarget).attr("stroke", c.surf); TP.hide(); });
     const q = [d3.min(vals), ...col.quantiles(), d3.max(vals)];
     lejant(box, col.range().map((r, i) => [`${kisa(q[i])}–${kisa(q[i + 1])}`, r, "height:10px;width:16px"]), true).style.right = yan + 16 + "px";
   }
@@ -174,21 +202,21 @@
   // ---------- piramit ----------
   function piramit(box, g, card) {
     const v = g.veri, W = box.clientWidth - 20, H = Math.max(160, box.clientHeight - 4), n = v.yaslar.length, bh = (H - 24) / n - 2;
-    const c = C(card), T = tip(box), mid = W / 2, lab = 44;
+    const c = C(card), TP = tip(box), mid = W / 2, lab = 44;
     const tot = d3.sum(v.erkek) + d3.sum(v.kadin), mx = d3.max([...v.erkek, ...v.kadin]);
     const x = d3.scaleLinear().domain([0, mx]).range([0, mid - lab / 2 - 8]);
     const svg = d3.select(box).insert("svg", ".tk-tip").attr("viewBox", `0 0 ${W} ${H}`).attr("role", "img").attr("aria-label", g.baslik);
     v.yaslar.forEach((y, i) => {
       const yy = H - 22 - (i + 1) * (bh + 2), e = v.erkek[i], k = v.kadin[i];
-      svg.append("rect").attr("x", mid - lab / 2 - x(e)).attr("y", yy).attr("width", x(e)).attr("height", bh).attr("rx", Math.min(3, bh / 2)).attr("fill", SLOT[0]);
-      svg.append("rect").attr("x", mid + lab / 2).attr("y", yy).attr("width", x(k)).attr("height", bh).attr("rx", Math.min(3, bh / 2)).attr("fill", SLOT[1]);
+      svg.append("rect").attr("x", mid - lab / 2 - x(e)).attr("y", yy).attr("width", x(e)).attr("height", bh).attr("rx", Math.min(3, bh / 2)).attr("fill", SL()[1]);
+      svg.append("rect").attr("x", mid + lab / 2).attr("y", yy).attr("width", x(k)).attr("height", bh).attr("rx", Math.min(3, bh / 2)).attr("fill", SL()[0]);
       svg.append("text").attr("x", mid).attr("y", yy + bh / 2 + 3.5).attr("text-anchor", "middle").attr("font-family", c.mono).attr("font-size", 9.5).attr("fill", c.muted).text(y);
       svg.append("rect").attr("x", 0).attr("y", yy).attr("width", W).attr("height", bh + 2).attr("fill", "transparent")
-        .on("pointermove", (ev) => { const [a, b] = d3.pointer(ev, box); T.show(a, b, `<b>${esc(y)} yaş</b><br>Erkek: ${sayi(e)}<br>Kadın: ${sayi(k)}<br>Nüfusun %${nf(1).format(((e + k) / tot) * 100)} kadarı`); })
-        .on("pointerleave", T.hide);
+        .on("pointermove", (ev) => { const [a, b] = d3.pointer(ev, box); TP.show(a, b, `<b>${esc(y)} ${T("yaş", "years")}</b><br>${T("Erkek", "Men")}: ${sayi(e)}<br>${T("Kadın", "Women")}: ${sayi(k)}<br>${T("Nüfusun", "Share of population:")} ${sayi(((e + k) / tot) * 100, "%")}`); })
+        .on("pointerleave", TP.hide);
     });
-    svg.append("text").attr("x", mid - lab / 2 - 4).attr("y", H - 6).attr("text-anchor", "end").attr("font-family", c.mono).attr("font-size", 11).attr("fill", c.ink).text("◀ Erkek");
-    svg.append("text").attr("x", mid + lab / 2 + 4).attr("y", H - 6).attr("font-family", c.mono).attr("font-size", 11).attr("fill", c.ink).text("Kadın ▶");
+    svg.append("text").attr("x", mid - lab / 2 - 4).attr("y", H - 6).attr("text-anchor", "end").attr("font-family", c.mono).attr("font-size", 11).attr("fill", c.ink).text(T("◀ Erkek", "◀ Men"));
+    svg.append("text").attr("x", mid + lab / 2 + 4).attr("y", H - 6).attr("font-family", c.mono).attr("font-size", 11).attr("fill", c.ink).text(T("Kadın ▶", "Women ▶"));
   }
 
   const CIZ = { cizgi, cubuk, harita, piramit };
@@ -210,7 +238,7 @@
       if (o) {
         const d = g.birim === "%" ? x - o[1] : ((x - o[1]) / Math.abs(o[1])) * 100, ok = d > 0 ? "▲" : d < 0 ? "▼" : "■";
         const durum = !g.yon || Math.abs(d) < 0.05 ? "notr" : d * g.yon > 0 ? "iyi" : "kotu";
-        fark = `<b class="d ${durum}" title="${durum === "iyi" ? "Olumlu yönde değişim" : durum === "kotu" ? "Olumsuz yönde değişim" : "Yön yorumu yok"}">${ok} ${g.birim === "%" ? nf(1).format(Math.abs(d)) + " puan" : "%" + nf(1).format(Math.abs(d))}</b> bir yılda · `;
+        fark = `<b class="d ${durum}" title="${durum === "iyi" ? T("Olumlu yönde değişim", "Change for the better") : durum === "kotu" ? T("Olumsuz yönde değişim", "Change for the worse") : T("Yön yorumu yok", "No judgement on direction")}">${ok} ${g.birim === "%" ? nf(1).format(Math.abs(d)) + T(" puan", " pts") : sayi(Math.abs(d), "%")}</b> ${T("bir yılda", "in a year")} · `;
       }
       return { v: sayi(x, kpiBirim(g.birim)), ctx: `${fark}${donem(p).s}`, seri: n.slice(-36) };
     }
@@ -226,7 +254,7 @@
     if (!seri || seri.length < 2) return "";
     const W = 200, H = 30, x = d3.scaleLinear().domain([0, seri.length - 1]).range([2, W - 4]), y = d3.scaleLinear().domain(d3.extent(seri, (p) => p[1])).range([H - 4, 4]);
     const p = d3.line().x((_, i) => x(i)).y((q) => y(q[1]))(seri);
-    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${p}" fill="none" stroke="${renk}" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>`;
+    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${p}" fill="none" style="stroke:${renk}" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
   }
   function kpiKart(g, renk, etiket, href, ust) {
     const k = kpi(g);
@@ -238,10 +266,10 @@
   function tabloHTML(g) {
     const v = g.veri;
     let bas, sat;
-    if (g.tur === "cizgi") { bas = ["Dönem", ...v.seriler.map((s) => s.ad)]; const ps = [...new Set(v.seriler.flatMap((s) => s.noktalar.map((n) => n[0])))].sort().reverse(); sat = ps.map((p) => [donem(p).s, ...v.seriler.map((s) => { const n = s.noktalar.find((z) => z[0] === p); return n ? sayi(n[1], g.birim) : "–"; })]); }
-    else if (g.tur === "cubuk") { bas = ["", "Değer"]; sat = v.kategoriler.map(([k, x]) => [k, sayi(x, g.birim)]); }
-    else if (g.tur === "harita") { bas = ["İl", "Değer"]; sat = v.iller.map(([, a, x]) => [a, sayi(x, g.birim)]); }
-    else { bas = ["Yaş", "Erkek", "Kadın"]; sat = v.yaslar.map((y, i) => [y, sayi(v.erkek[i]), sayi(v.kadin[i])]).reverse(); }
+    if (g.tur === "cizgi") { bas = [T("Dönem", "Period"), ...v.seriler.map((s) => s.ad)]; const ps = [...new Set(v.seriler.flatMap((s) => s.noktalar.map((n) => n[0])))].sort().reverse(); sat = ps.map((p) => [donem(p).s, ...v.seriler.map((s) => { const n = s.noktalar.find((z) => z[0] === p); return n ? sayi(n[1], g.birim) : "–"; })]); }
+    else if (g.tur === "cubuk") { bas = ["", T("Değer", "Value")]; sat = v.kategoriler.map(([k, x]) => [k, sayi(x, g.birim)]); }
+    else if (g.tur === "harita") { bas = [T("İl", "Province"), T("Değer", "Value")]; sat = v.iller.map(([, a, x]) => [a, sayi(x, g.birim)]); }
+    else { bas = [T("Yaş", "Age"), T("Erkek", "Men"), T("Kadın", "Women")]; sat = v.yaslar.map((y, i) => [y, sayi(v.erkek[i]), sayi(v.kadin[i])]).reverse(); }
     return `<table><thead><tr>${bas.map((b) => `<th>${esc(b)}</th>`).join("")}</tr></thead><tbody>${sat.map((r) => `<tr>${r.map((x, i) => `<td${i ? ' class="n"' : ""}>${esc(x)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
   }
 
@@ -254,7 +282,7 @@
     out.innerHTML = `<rect width="100%" height="100%" fill="${css("--surface")}"/><rect width="6" height="100%" fill="${css("--k", card)}"/>` +
       `<text x="20" y="28" font-family="sans-serif" font-size="17" font-weight="600" fill="${css("--ink")}">${esc(g.baslik)}</text>${lg}` +
       `<g transform="translate(20,${ust})">${src.innerHTML}</g>` +
-      `<text x="20" y="${H + ust + 26}" font-family="sans-serif" font-size="11" fill="${css("--muted")}">Kaynak: TÜİK, ${esc(g.kaynak)} (${g.akis}) · setosfk.github.io/analyses/tuik-gostergeler</text>`;
+      `<text x="20" y="${H + ust + 26}" font-family="sans-serif" font-size="11" fill="${css("--muted")}">${T("Kaynak", "Source")}: TÜİK, ${esc(g.kaynak)} (${g.akis}) · setosfk.github.io/analyses/tuik-gostergeler</text>`;
     const img = new Image();
     img.onload = () => { const s = 2, cv = document.createElement("canvas"); cv.width = (W + 40) * s; cv.height = (H + ust + alt) * s; const x = cv.getContext("2d"); x.scale(s, s); x.drawImage(img, 0, 0); const a = document.createElement("a"); a.download = `tuik-${g.id}.png`; a.href = cv.toDataURL("image/png"); a.click(); };
     img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(out));
@@ -268,11 +296,11 @@
     if (renk) el.style.setProperty("--k", renk);
     const dosya = `${TK.kok}veri/${konu}/${g.id}`;
     el.innerHTML = `<header><div><h3>${esc(g.baslik)}</h3><p class="cevap">${g.ozet || esc(g.alt || "")}</p></div>
-        <div class="ic"><button type="button" class="tb" aria-pressed="false" title="Tabloyu göster" aria-label="Tabloyu göster">${IKON_TABLO}</button><a href="#${g.id}" title="Bu grafiğin bağlantısı" aria-label="Bu grafiğin bağlantısı">#</a></div></header>
+        <div class="ic"><button type="button" class="tb" aria-pressed="false" title="${T("Tabloyu göster", "Show table")}" aria-label="${T("Tabloyu göster", "Show table")}">${IKON_TABLO}</button><a href="#${g.id}" title="${T("Bu grafiğin bağlantısı", "Link to this chart")}" aria-label="${T("Bu grafiğin bağlantısı", "Link to this chart")}">#</a></div></header>
       <div class="ch"></div>
       <div class="tbl">${tabloHTML(g)}</div>
-      <footer><span class="src" title="${esc(g.alt || "")} Kaynak: TÜİK, ${esc(g.kaynak)} (${g.akis})">${g.ozet && g.alt ? esc(g.alt) + " " : ""}Kaynak: TÜİK, ${esc(g.kaynak)}</span>
-        <span class="dl" aria-label="Bu veriyi indir"><a href="${dosya}.csv" download>CSV</a><a href="${dosya}.xlsx" download>Excel</a><button type="button" class="pn">PNG</button></span></footer>`;
+      <footer><span class="src" title="${esc(g.alt || "")} ${T("Kaynak", "Source")}: TÜİK, ${esc(g.kaynak)} (${g.akis})">${g.ozet && g.alt ? esc(g.alt) + " " : ""}${T("Kaynak", "Source")}: TÜİK, ${esc(g.kaynak)}</span>
+        <span class="dl" aria-label="${T("Bu veriyi indir", "Download this data")}"><a href="${dosya}.csv" download>CSV</a><a href="${dosya}.xlsx" download>Excel</a><button type="button" class="pn">PNG</button></span></footer>`;
     el.querySelector(".pn").onclick = () => png(el, g);
     el.querySelector(".tb").onclick = (e) => { const on = el.classList.toggle("tablo"); e.currentTarget.setAttribute("aria-pressed", on); };
     return el;
@@ -284,37 +312,60 @@
   }
 
   // ---------- kabuk ----------
-  function saat(iso) { return new Date(iso.replace("Z", ":00Z")).toLocaleString("tr-TR", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Istanbul" }); }
+  function saat(iso) { return T("Güncellendi: ", "Updated: ") + new Date(iso.replace("Z", ":00Z")).toLocaleString(LOC, { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Istanbul" }); }
   function menu(O, aktif) {
     arama();
-    document.getElementById("menu").innerHTML = `<button type="button" class="ara-btn" onclick="TK.ara()" title="Ara (⌘K)"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m13 13 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Ara</span><kbd>⌘K</kbd></button>` +
-      `<a href="${TK.kok}" style="--c:var(--ink-2)"${aktif ? "" : ' aria-current="page"'} title="Genel bakış"><i></i><span>Genel bakış</span></a>` +
-      `<a href="${TK.kok}analizler/" style="--c:var(--ink-2)"${aktif === "analizler" ? ' aria-current="page"' : ""} title="Analizler ve ön görüler"><i class="yildiz"></i><span>Analizler ve ön görüler</span></a>` +
-      `<a href="${TK.kok}olustur/" style="--c:var(--ink-2)"${aktif === "olustur" ? ' aria-current="page"' : ""} title="Karşılaştır ve rapor oluştur"><i class="arti"></i><span>Karşılaştır ve rapor</span></a><hr>` +
-      O.konular.map((k) => `<a href="${TK.kok}${k.id}/" style="--c:${k.renk}"${k.id === aktif ? ' aria-current="page"' : ""} title="${esc(k.ad)}"><i></i><span>${esc(k.ad)}</span></a>`).join("");
+    document.getElementById("menu").innerHTML = `<button type="button" class="ara-btn" onclick="TK.ara()" title="${T("Ara", "Search")} (⌘K)"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m13 13 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>${T("Ara", "Search")}</span><kbd>⌘K</kbd></button>` +
+      `<a href="${TK.kok}" style="--c:var(--ink-2)"${aktif ? "" : ' aria-current="page"'} title="${T("Genel bakış", "Overview")}"><i></i><span>${T("Genel bakış", "Overview")}</span></a>` +
+      `<a href="${TK.kok}analizler/" style="--c:var(--ink-2)"${aktif === "analizler" ? ' aria-current="page"' : ""} title="${T("Bulgular ve eğilimler", "Findings and trends")}"><i class="yildiz"></i><span>${T("Bulgular ve eğilimler", "Findings and trends")}</span></a>` +
+      `<a href="${TK.kok}olustur/" style="--c:var(--ink-2)"${aktif === "olustur" ? ' aria-current="page"' : ""} title="${T("Göstergeleri karşılaştır ve rapor oluştur", "Compare indicators and build a report")}"><i class="arti"></i><span>${T("Karşılaştır ve rapor", "Compare and report")}</span></a><hr>` +
+      O.konular.map((k) => `<a class="konu-l" href="${TK.kok}${k.id}/" style="--c:${k.renk}"${k.id === aktif ? ' aria-current="page"' : ""} title="${esc(k.ad)}"><i></i><span>${esc(k.ad)}</span></a>`).join("");
     document.querySelector('#menu [aria-current="page"]')?.scrollIntoView({ inline: "center", block: "nearest" });
   }
   function panel() {
     const b = document.getElementById("daralt"), app = document.querySelector(".app");
-    const ayarla = (dar) => { app.classList.toggle("dar", dar); b.setAttribute("aria-expanded", !dar); b.title = b.ariaLabel = dar ? "Menüyü aç" : "Menüyü daralt"; };
+    const ayarla = (dar) => { app.classList.toggle("dar", dar); b.setAttribute("aria-expanded", !dar); b.title = b.ariaLabel = dar ? T("Menüyü aç", "Open menu") : T("Menüyü daralt", "Collapse menu"); };
     let dar = false; try { dar = localStorage.getItem("tk-dar") === "1"; } catch (e) {}
     ayarla(dar && innerWidth > 860);
     b.onclick = () => { dar = !app.classList.contains("dar"); ayarla(dar); try { localStorage.setItem("tk-dar", dar ? "1" : "0"); } catch (e) {} setTimeout(() => dispatchEvent(new Event("resize")), 220); };
   }
+  // ayarlar: tema, renk körlüğü modu, dil. Hepsi tarayıcıda saklanır.
   function tema() {
     panel();
-    const b = document.getElementById("tema");
-    const ayarla = () => { const d = document.documentElement.getAttribute("data-theme") === "dark"; b.textContent = d ? "Açık tema" : "Koyu tema"; };
-    ayarla();
-    b.onclick = () => {
-      const d = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-      document.documentElement.setAttribute("data-theme", d); try { localStorage.setItem("pd-theme", d); } catch (e) {}
-      ayarla(); dispatchEvent(new Event("tk-tema"));
+    const h = document.documentElement, eski = document.getElementById("tema");
+    const ay = document.createElement("div"); ay.className = "ayar"; ay.setAttribute("role", "group"); ay.ariaLabel = T("Görünüm ayarları", "Display settings");
+    ay.innerHTML = `<button class="btn" type="button" data-a="tema"></button><button class="btn" type="button" data-a="cvd" title="${T("Renk körlüğüne uygun palet ve kesik çizgi desenleri", "Colour-blind safe palette and dashed line patterns")}"></button><button class="btn" type="button" data-a="dil" lang="${EN ? "tr" : "en"}">${EN ? "Türkçe" : "English"}</button>`;
+    eski.replaceWith(ay);
+    const yaz = () => {
+      const d = h.getAttribute("data-theme") === "dark", c = h.dataset.cvd === "1";
+      ay.querySelector('[data-a="tema"]').textContent = d ? T("Açık tema", "Light") : T("Koyu tema", "Dark");
+      const cb = ay.querySelector('[data-a="cvd"]'); cb.textContent = T("Renk körlüğü", "Colour-blind"); cb.setAttribute("aria-pressed", c);
     };
+    yaz();
+    const sakla = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+    ay.onclick = (e) => {
+      const a = e.target.closest("button")?.dataset.a; if (!a) return;
+      if (a === "dil") { sakla("tk-dil", EN ? "tr" : "en"); return location.reload(); }
+      if (a === "tema") { const d = h.getAttribute("data-theme") === "dark" ? "light" : "dark"; h.setAttribute("data-theme", d); sakla("pd-theme", d); }
+      if (a === "cvd") { const c = h.dataset.cvd === "1"; if (c) delete h.dataset.cvd; else h.dataset.cvd = "1"; sakla("tk-cvd", c ? "0" : "1"); }
+      yaz(); dispatchEvent(new Event("tk-tema"));
+    };
+    if (EN) {
+      const br = document.querySelector(".brand"); br.querySelector("b").textContent = "TÜİK Dashboard"; br.querySelector("span").textContent = "Türkiye's official statistics";
+      const al = document.querySelector('.side .alt a[download]'); if (al) al.textContent = "All data (Excel)";
+      const hz = document.querySelector(".side .alt span"); if (hz) hz.firstChild.textContent = "Made by ";
+      document.querySelectorAll("[data-en]").forEach((n) => (n.innerHTML = n.dataset.en));
+    }
   }
+  // grafikler ekrana yaklaşınca çizilir: 100'ü aşkın kartlı sayfa da hızlı açılsın
   function cizdir(kutular) {
-    const hepsi = () => kutular.forEach(([el, g]) => { if (el.offsetParent) ciz(el, g); });
-    hepsi();
+    const io = new IntersectionObserver((es) => es.forEach((e) => {
+      if (!e.isIntersecting) return;
+      const k = kutular.find(([el]) => el === e.target);
+      if (k && k[0].offsetParent) { ciz(k[0], k[1]); k[0]._cizildi = true; io.unobserve(k[0]); }
+    }), { rootMargin: "600px 0px" });
+    kutular.forEach(([el]) => io.observe(el));
+    const hepsi = () => kutular.forEach(([el, g]) => { if (el._cizildi && el.offsetParent) ciz(el, g); });
     let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(hepsi, 150); });
     addEventListener("tk-tema", hepsi);
   }
@@ -334,27 +385,30 @@
   }
 
   async function konuSayfasi(id) {
-    const [K, O] = await Promise.all([fetch(`${TK.kok}veri/${id}.json`, { cache: "no-cache" }).then((r) => r.json()), fetch(`${TK.kok}veri/ozet.json`, { cache: "no-cache" }).then((r) => r.json())]);
+    const [K, O] = await Promise.all([oku(`${TK.kok}veri/${id}.json`), oku(`${TK.kok}veri/ozet.json`)]);
     menu(O, id); tema();
-    document.getElementById("guncel").textContent = "Güncellendi: " + saat(K.guncellendi);
-    document.getElementById("say").textContent = `${K.grafikler.length} grafik · ${K.tum_setler.length} veri seti`;
+    document.getElementById("guncel").textContent = saat(K.guncellendi);
+    document.getElementById("say").textContent = T(`${K.grafikler.length} grafik · ${K.tum_setler.length} veri seti`, `${K.grafikler.length} charts · ${K.tum_setler.length} datasets`);
+    if (EN) { document.querySelector(".bar h1").innerHTML = "<i></i>" + esc(K.ad); document.querySelector(".bar p").textContent = K.giris; document.title = `${K.ad} · TÜİK Dashboard`; }
     document.getElementById("kpis").innerHTML = K.grafikler.filter((g) => g.kpi).slice(0, 6).map((g) => kpiKart(g, K.renk, g.kpi, "#" + g.id)).join("");
-    ustYazi("TÜİK verileriyle Türkiye · Konu");
+    ustYazi(T("TÜİK verileriyle Türkiye", "Türkiye in TÜİK's numbers"));
     const grid = document.getElementById("grid"); grid.innerHTML = "";
     const kpis = document.getElementById("kpis");
-    bolum(kpis, "01", "Bir bakışta", "En önemli göstergeler ve bir yıl önceye göre değişimleri. Yeşil iyi yönde, kırmızı kötü yönde değişim demek.");
+    bolum(kpis, "01", T("Bir bakışta", "At a glance"), T("Konunun temel göstergeleri ve bir yıl önceye göre değişimleri. Yeşil iyi yönde, kırmızı kötü yönde bir değişimi gösterir.", "The topic's key indicators and their change on a year earlier. Green marks a change for the better, red for the worse."));
     // ponytail: ayrı "Kısaca" listesi yok; her grafiğin başında kendi cümlesi var, tekrar olmasın
     try {
-      const A = await fetch(`${TK.kok}veri/analizler.json`, { cache: "no-cache" }).then((r) => r.json());
-      const bu = A.analizler.filter((a) => a.konu === id);
+      const A = await oku(`${TK.kok}veri/analizler.json`);
+      const hepsi = A.analizler.filter((a) => a.konu === id || a.konu2 === id);
+      // önce elle yazılmış analizler, sonra anlamlı çıkan farklar ve ilişkiler; en fazla dört kart
+      const bu = [...hepsi.filter((a) => a.tur === "ozel"), ...hepsi.filter((a) => a.tur !== "ozel" && a.tur !== "egilim" && a.p < 0.05)].slice(0, 4);
       if (bu.length) {
         const on = document.createElement("section"); on.className = "grid"; grid.before(on);
         const kut = bu.map((a) => { const [el, g] = analizKart(a, O, true); el.classList.add("yarim"); on.append(el); return [el, g]; });
-        bolum(on, "", "Analiz ve ön görü", "Bu konunun verileri başka verilerle birlikte okununca çıkanlar.", `<a href="${TK.kok}analizler/#konu=${id}">Tüm analizler →</a>`);
+        bolum(on, "", T("Öne çıkan bulgular", "Key findings"), T("Bu konunun verileri tek başına ve başka verilerle birlikte okunduğunda ortaya çıkanlar.", "What this topic's data show on their own and read alongside other data."), `<a href="${TK.kok}analizler/#konu=${id}">${T(`Bu konudaki tüm bulgular (${hepsi.length})`, `All findings on this topic (${hepsi.length})`)} →</a>`);
         cizdir(kut);
       }
     } catch (e) {}
-    bolum(grid, "02", "Grafikler ne anlatıyor?", "Her grafiğin başında ana bulgusu yazar, altında kaynağı. Verisini CSV, Excel ya da PNG olarak indirebilirsin.");
+    bolum(grid, "02", T("Grafikler", "Charts"), T("Her grafiğin üstünde ana bulgusu, altında kaynağı yazar. Verileri CSV, Excel ya da PNG olarak indirebilirsiniz.", "Each chart states its main finding above and its source below. Download the data as CSV, Excel or PNG."));
     const kutular = K.grafikler.map((g) => { const el = kutu(g, id); grid.append(el); return [el, g]; });
     cizdir(kutular);
     const var_ = new Set(K.grafikler.map((g) => g.akis));
@@ -363,76 +417,95 @@
     if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
   }
 
+  const TUR = { ozel: ["Seçilmiş analiz", "Featured analysis"], egilim: ["Eğilim", "Trend"], fark: ["Grup farkı", "Group gap"], iliski: ["İlişki", "Relationship"] };
   function analizKart(a, O, kisa) {
     const k = O.konular.find((x) => x.id === a.konu) || { renk: css("--ink-2"), ad: "" };
+    const k2 = a.konu2 && a.konu2 !== a.konu ? O.konular.find((x) => x.id === a.konu2) : null;
     const el = document.createElement("article");
     el.className = "tile analiz" + (kisa ? "" : " genis");
     el.id = "a-" + a.id; el.style.setProperty("--k", k.renk);
-    el.innerHTML = `<header><div><span class="etiket"><i></i>${esc(k.ad)}</span><h3>${esc(a.baslik)}</h3></div>
-        <div class="ic"><button type="button" class="tb" aria-pressed="false" title="Tabloyu göster" aria-label="Tabloyu göster">${IKON_TABLO}</button><a href="${TK.kok}analizler/#a-${a.id}" title="Bu analizin bağlantısı" aria-label="Bu analizin bağlantısı">#</a></div></header>
-      <div class="govde"><div class="metin"><p class="bulgu">${a.bulgu}</p><div class="ongoru"><b>Ön görü</b><p>${a.ongoru}</p></div>${kisa ? "" : `<details class="yontem"><summary>Nasıl hesaplandı?</summary><p>${esc(a.yontem)}</p></details>`}</div><div class="ch"></div></div>
+    const anl = a.tur === "ozel" ? "" : a.p < 0.05 ? `<span class="anl evet">${T("anlamlı", "significant")}</span>` : `<span class="anl hayir">${T("anlamlı değil", "not significant")}</span>`;
+    el.innerHTML = `<header><div><span class="etiket"><i></i>${esc(k.ad)}${k2 ? " · " + esc(k2.ad) : ""} · ${T(...(TUR[a.tur] || TUR.ozel))}${anl}</span><h3>${esc(a.baslik)}</h3></div>
+        <div class="ic"><button type="button" class="tb" aria-pressed="false" title="${T("Tabloyu göster", "Show table")}" aria-label="${T("Tabloyu göster", "Show table")}">${IKON_TABLO}</button><a href="${TK.kok}analizler/#a-${a.id}" title="${T("Bu analizin bağlantısı", "Link to this analysis")}" aria-label="${T("Bu analizin bağlantısı", "Link to this analysis")}">#</a></div></header>
+      <div class="govde"><div class="metin"><p class="bulgu">${a.bulgu}</p><div class="ongoru"><b>${a.tur === "egilim" || a.tur === "ozel" ? T("Öngörü", "Outlook") : T("Ne anlama geliyor?", "What it means")}</b><p>${a.ongoru}</p></div>${kisa ? "" : `<details class="yontem"><summary>${T("Nasıl hesaplandı?", "How was this calculated?")}</summary><p>${esc(a.yontem)}</p></details>`}</div><div class="ch"></div></div>
       <div class="tbl">${tabloHTML(a.grafik)}</div>
-      <footer><span class="src">Kaynak: TÜİK, ${a.kaynaklar.map((x) => esc(x.ad)).join("; ")}</span><span class="dl">${a.kaynaklar.map((x, i) => `<a href="${TK.kok}${x.konu}/#${x.grafik}" title="Bu veriyi ilgili sayfada gör ve indir: ${esc(x.ad)}">Veri${a.kaynaklar.length > 1 ? " " + (i + 1) : ""}</a>`).join("")}<button type="button" class="pn">PNG</button></span></footer>`;
+      <footer><span class="src">${T("Kaynak", "Source")}: TÜİK, ${a.kaynaklar.map((x) => esc(x.ad)).join("; ")}</span><span class="dl">${a.kaynaklar.map((x, i) => `<a href="${TK.kok}${x.konu}/#${x.grafik}" title="${T("Bu veriyi ilgili sayfada görün ve indirin", "See and download this data on its page")}: ${esc(x.ad)}">${T("Veri", "Data")}${a.kaynaklar.length > 1 ? " " + (i + 1) : ""}</a>`).join("")}<button type="button" class="pn">PNG</button></span></footer>`;
     const g = { ...a.grafik, baslik: a.baslik, kaynak: a.kaynaklar.map((x) => x.ad).join("; "), akis: a.kaynaklar.map((x) => x.akis).join(", "), id: a.id };
     el.querySelector(".pn").onclick = () => png(el, g);
     el.querySelector(".tb").onclick = (e) => { const on = el.classList.toggle("tablo"); e.currentTarget.setAttribute("aria-pressed", on); };
     return [el, g];
   }
+  // Bulgular sayfası: türe, konuya ve anlamlılığa göre süzülebilen analiz panosu
   async function analizSayfasi() {
-    const [A, O] = await Promise.all([fetch(`${TK.kok}veri/analizler.json`, { cache: "no-cache" }).then((r) => r.json()), fetch(`${TK.kok}veri/ozet.json`, { cache: "no-cache" }).then((r) => r.json())]);
+    const [A, O] = await Promise.all([oku(`${TK.kok}veri/analizler.json`), oku(`${TK.kok}veri/ozet.json`)]);
     menu(O, "analizler"); tema();
-    document.getElementById("guncel").textContent = "Güncellendi: " + saat(O.guncellendi);
-    document.getElementById("say").textContent = `${A.analizler.length} analiz`;
+    const AN = A.analizler, oz = A.ozet || {};
+    document.getElementById("guncel").textContent = saat(O.guncellendi);
+    document.getElementById("say").textContent = T(`${AN.length} analiz`, `${AN.length} analyses`);
     document.getElementById("kpis").remove();
-    ustYazi("TÜİK verileriyle Türkiye · Analiz");
+    ustYazi(T(`${AN.length} analiz · her biri istatistiksel testle`, `${AN.length} analyses · each with a statistical test`));
+    document.querySelector(".bar h1").innerHTML = "<i></i>" + T("Bulgular ve eğilimler", "Findings and trends");
+    document.querySelector(".bar p").innerHTML = T(
+      `Göstergeler tek başına ve birlikte okunduğunda ne söylüyor? Bu sayfadaki analizlerin ${AN.length - (oz.ozel || 0)} tanesi her güncellemede verilerden kendiliğinden yeniden hesaplanır: her göstergenin uzun vadeli eğilimi, gruplar (kadın-erkek, ilk el-ikinci el…) arasındaki farklar ve konular arası ilişkiler. Her kartta testin sonucu, ne anlama geldiği ve nasıl hesaplandığı yazar. Öngörüler geçmiş eğilimin uzatılmasıdır, resmî tahmin değildir.`,
+      `What do the indicators say on their own and together? ${AN.length - (oz.ozel || 0)} of these analyses are recalculated from the data at every update: each indicator's long-run trend, gaps between groups (women and men, new and second-hand homes…) and links across topics. Each card shows the test result, what it means and how it was calculated. Outlooks extend past trends and are not official forecasts.`);
     const grid = document.getElementById("grid"); grid.innerHTML = "";
-    const kutular = A.analizler.map((a) => { const [el, g] = analizKart(a, O, false); el.classList.replace("genis", "yarim"); el.dataset.konu = a.konu; grid.append(el); return [el, g]; });
-    // konu seçici: kullanıcı ilgilendiği alanı seçer, yalnızca o konunun analizleri kalır
-    const konular = O.konular.filter((k) => A.analizler.some((a) => a.konu === k.id));
-    const sec = document.createElement("div"); sec.className = "secici"; sec.setAttribute("role", "group"); sec.ariaLabel = "Konuya göre süz";
-    sec.innerHTML = `<button type="button" data-k="" style="--c:var(--ink)">Tümü <span>${A.analizler.length}</span></button>` +
-      konular.map((k) => `<button type="button" data-k="${k.id}" style="--c:${k.renk}"><i></i>${esc(k.ad)} <span>${A.analizler.filter((a) => a.konu === k.id).length}</span></button>`).join("");
+    const kutular = AN.map((a) => { const [el, g] = analizKart(a, O, false); el.classList.replace("genis", "yarim"); el.dataset.konu = a.konu; el.dataset.konu2 = a.konu2 || ""; el.dataset.tur = a.tur; el.dataset.anl = a.tur === "ozel" || a.p < 0.05 ? "1" : ""; grid.append(el); return [el, g]; });
+    // süzgeçler: tür (sekme), konu (liste), yalnızca anlamlı olanlar
+    const turler = ["ozel", "iliski", "fark", "egilim"].filter((t) => AN.some((a) => a.tur === t));
+    const konular = O.konular.filter((k) => AN.some((a) => a.konu === k.id || a.konu2 === k.id));
+    const sec = document.createElement("div"); sec.className = "suzgec";
+    sec.innerHTML = `<div class="secici" role="group" aria-label="${T("Türe göre süz", "Filter by type")}"><button type="button" data-t="">${T("Tümü", "All")} <span>${AN.length}</span></button>${turler.map((t) => `<button type="button" data-t="${t}">${T(...TUR[t])} <span>${AN.filter((a) => a.tur === t).length}</span></button>`).join("")}</div>
+      <label class="sz"><span>${T("Konu", "Topic")}</span><select id="szK"><option value="">${T("Bütün konular", "All topics")}</option>${konular.map((k) => `<option value="${k.id}">${esc(k.ad)}</option>`).join("")}</select></label>
+      <label class="sz-c"><input type="checkbox" id="szA"> ${T("Yalnızca istatistiksel olarak anlamlı olanlar", "Only statistically significant results")}</label><p class="sz-say" id="szS" aria-live="polite"></p>`;
     grid.before(sec);
-    bolum(sec, "", "İlgilendiğin konuyu seç", "Her kart iki şey söyler: veriler birlikte okununca ne görülüyor ve bu gidişle ne bekleniyor. Ön görüler resmî tahmin değildir.");
-    const sur = (k) => {
-      sec.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.k === k));
-      kutular.forEach(([el]) => el.classList.toggle("gizli", !!k && el.dataset.konu !== k));
-      history.replaceState(null, "", k ? "#konu=" + k : location.pathname);
+    bolum(sec, "", T("Ne arıyorsunuz?", "What are you looking for?"), T("Seçilmiş analizler elle yazılmış ayrıntılı incelemelerdir. Eğilim kartları bir göstergenin yıllar içinde düzenli olarak artıp azalmadığını, grup farkı kartları iki ya da daha fazla grubun birbirinden gerçekten ayrışıp ayrışmadığını, ilişki kartları farklı konulardaki iki göstergenin birlikte hareket edip etmediğini sınar.", "Featured analyses are detailed, hand-written pieces. Trend cards test whether an indicator rose or fell steadily over the years; group-gap cards test whether two or more groups really differ; relationship cards test whether two indicators from different topics move together."));
+    let st = { t: "", k: "", a: false };
+    const sur = () => {
+      sec.querySelectorAll("[data-t]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.t === st.t));
+      let n = 0;
+      kutular.forEach(([el]) => { const gor = (!st.t || el.dataset.tur === st.t) && (!st.k || el.dataset.konu === st.k || el.dataset.konu2 === st.k) && (!st.a || el.dataset.anl); el.classList.toggle("gizli", !gor); n += gor; });
+      sec.querySelector("#szS").textContent = T(`${n} analiz gösteriliyor`, `Showing ${n} analyses`);
+      const h = new URLSearchParams(); if (st.t) h.set("tur", st.t); if (st.k) h.set("konu", st.k); if (st.a) h.set("anlamli", "1");
+      history.replaceState(null, "", h.toString() ? "#" + h : location.pathname);
       dispatchEvent(new Event("resize"));
     };
-    sec.onclick = (e) => { const b = e.target.closest("button"); if (b) sur(b.dataset.k); };
-    const ilk = /konu=([\w-]+)/.exec(location.hash);
-    sur(ilk && konular.some((k) => k.id === ilk[1]) ? ilk[1] : "");
+    sec.querySelector(".secici").onclick = (e) => { const b = e.target.closest("button"); if (b) { st.t = b.dataset.t; sur(); } };
+    sec.querySelector("#szK").onchange = (e) => { st.k = e.target.value; sur(); };
+    sec.querySelector("#szA").onchange = (e) => { st.a = e.target.checked; sur(); };
+    const h = new URLSearchParams(location.hash.slice(1));
+    st = { t: turler.includes(h.get("tur")) ? h.get("tur") : "", k: konular.some((k) => k.id === h.get("konu")) ? h.get("konu") : "", a: h.get("anlamli") === "1" };
+    sec.querySelector("#szK").value = st.k; sec.querySelector("#szA").checked = st.a;
+    sur();
     cizdir(kutular);
     document.querySelector(".setler")?.remove();
     if (location.hash.startsWith("#a-")) document.querySelector(location.hash)?.scrollIntoView();
   }
 
   async function anaSayfa() {
-    const O = await fetch(`${TK.kok}veri/ozet.json`, { cache: "no-cache" }).then((r) => r.json());
+    const O = await oku(`${TK.kok}veri/ozet.json`);
     menu(O, null); tema();
-    document.getElementById("guncel").textContent = "Güncellendi: " + saat(O.guncellendi);
-    document.getElementById("say").textContent = `${O.konular.length} konu · ${O.konular.reduce((a, k) => a + k.grafik_sayisi, 0)} grafik · ${O.konular.reduce((a, k) => a + k.set_sayisi, 0)} veri seti`;
+    document.getElementById("guncel").textContent = saat(O.guncellendi);
+    document.getElementById("say").textContent = T(`${O.konular.length} konu · ${O.konular.reduce((a, k) => a + k.grafik_sayisi, 0)} grafik · ${O.konular.reduce((a, k) => a + k.set_sayisi, 0)} veri seti`, `${O.konular.length} topics · ${O.konular.reduce((a, k) => a + k.grafik_sayisi, 0)} charts · ${O.konular.reduce((a, k) => a + k.set_sayisi, 0)} datasets`);
     const V = O.konular.filter((k) => k.vitrin);
-    ustYazi("Resmî istatistikler, sade bir dille");
-    document.querySelector(".bar p").insertAdjacentHTML("afterend", `<button type="button" class="buyuk-ara" onclick="TK.ara()"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m13 13 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Ne merak ediyorsun? Enflasyon, konut, işsizlik, nüfus…</span><kbd>⌘K</kbd></button><a class="buyuk-kars" href="olustur/">İki göstergeyi karşılaştır ve rapor oluştur →</a>`);
+    ustYazi(T("Resmî istatistikler, sade bir dille", "Official statistics in plain language"));
+    document.querySelector(".bar p").insertAdjacentHTML("afterend", `<button type="button" class="buyuk-ara" onclick="TK.ara()"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m13 13 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>${T("Ne merak ediyorsunuz? Enflasyon, konut, işsizlik, ekmek…", "What are you curious about? Inflation, housing, jobs…")}</span><kbd>⌘K</kbd></button><a class="buyuk-kars" href="olustur/">${T("Göstergeleri karşılaştırın, rapor oluşturun", "Compare indicators and build a report")} →</a>`);
     const kpis = document.getElementById("kpis");
     kpis.innerHTML = V.map((k) => kpiKart(k.vitrin, k.renk, k.vitrin.kpi || k.vitrin.baslik, `${k.id}/`, k.ad)).join("");
-    bolum(kpis, "01", "Türkiye bir bakışta", "Her konudan bir temel gösterge. Karta tıklayınca o konunun sayfası açılır.");
+    bolum(kpis, "01", T("Türkiye bir bakışta", "Türkiye at a glance"), T("Her konudan bir temel gösterge. Karta tıklayınca konunun sayfası açılır.", "One key indicator per topic. Click a figure to open its topic."));
     try {
-      const A = await fetch(`${TK.kok}veri/analizler.json`, { cache: "no-cache" }).then((r) => r.json());
+      const A = await oku(`${TK.kok}veri/analizler.json`), AN = A.analizler;
       const on = document.getElementById("onegorus");
       on.innerHTML = `<div class="grid"></div>`;
-      bolum(on.firstChild, "02", "Verileri birlikte okuyunca", "Farklı veri setlerini yan yana koyduğumuzda çıkan bulgular ve basit ön görüler.", `<a href="analizler/">Tüm analizler (${A.analizler.length}) →</a>`);
-      const kut = A.analizler.slice(0, 3).map((a) => { const [el, g] = analizKart(a, O, true); on.querySelector(".grid").append(el); return [el, g]; });
+      bolum(on.firstChild, "02", T("Veriler birlikte ne söylüyor?", "What the data say together"), T("Bulgular sayfasından seçilmiş üç örnek: bir inceleme, istatistiksel olarak anlamlı çıkan bir grup farkı ve bir ilişki.", "Three picks from the findings page: an in-depth piece, a significant gap between groups and a significant relationship."), `<a href="analizler/">${T(`Tüm bulgular (${AN.length})`, `All findings (${AN.length})`)} →</a>`);
+      const sec = [AN.find((a) => a.tur === "ozel"), AN.find((a) => a.tur === "fark" && a.p < 0.05), AN.find((a) => a.tur === "iliski" && a.p < 0.05)].filter(Boolean);
+      const kut = sec.map((a) => { const [el, g] = analizKart(a, O, true); on.querySelector(".grid").append(el); return [el, g]; });
       cizdir(kut);
     } catch (e) {}
     const grid = document.getElementById("grid");
     grid.innerHTML = "";
-    const ak = anlatim(grid, V.filter((k) => k.kisaca[0]).map((k) => ({ metin: k.kisaca[0], konu: k.ad, renk: k.renk, href: `${k.id}/` })));
-    bolum(ak, "03", "Her konudan bir cümle", "Konu sayfasına gitmek için cümleye tıkla.");
-    bolum(grid, "04", "Konu konu grafikler", "Her konunun vitrin grafiği. Ayrıntı için sağ üstteki oka tıkla.");
-    const kutular = V.map((k) => { const el = kutu(k.vitrin, k.id, k.renk); el.querySelector(".ic a").href = `${k.id}/`; el.querySelector(".ic a").title = el.querySelector(".ic a").ariaLabel = `${k.ad} sayfasına git`; el.querySelector(".ic a").textContent = "→"; grid.append(el); return [el, k.vitrin]; });
+    // ponytail: "her konudan bir cümle" listesi kaldırıldı; aynı cümleler aşağıdaki grafiklerin başında zaten var
+    bolum(grid, "03", T("Konu konu", "Topic by topic"), T("Her konunun öne çıkan grafiği. Konunun bütün grafikleri için sağ üstteki oka tıklayın.", "The lead chart of each topic. Click the arrow for all of the topic's charts."));
+    const kutular = V.map((k) => { const el = kutu(k.vitrin, k.id, k.renk); const a = el.querySelector(".ic a"); a.href = `${k.id}/`; a.title = a.ariaLabel = T(`${k.ad} sayfasına git`, `Go to ${k.ad}`); a.textContent = "→"; el.querySelector("h3").textContent = k.ad; grid.append(el); return [el, k.vitrin]; });
     cizdir(kutular);
   }
 
@@ -440,7 +513,7 @@
   let KAT;
   async function katalog() {
     if (KAT) return KAT;
-    const al = (u) => fetch(TK.kok + u, { cache: "no-cache" }).then((r) => r.json());
+    const al = (u) => oku(TK.kok + u);
     const O = await al("veri/ozet.json");
     const K = (await Promise.all(O.konular.map((k) => al(`veri/${k.id}.json`).catch(() => null)))).filter(Boolean);
     let A = [], MD = []; try { A = (await al("veri/analizler.json")).analizler; } catch (e) {}
@@ -455,7 +528,7 @@
       SS.forEach((s, i) => { if (!s.kesik) ekle(`${k.id}.${g.id}.${i}`, SS.length > 1 && s.ad ? `${konu_}: ${s.ad}` : ana, s.noktalar); });
       if (g.kpi_toplam) {
         const m = new Map(), say = new Map(); SS.forEach((s) => s.noktalar.forEach(([p, x]) => { m.set(p, (m.get(p) || 0) + x); say.set(p, (say.get(p) || 0) + 1); }));
-        ekle(`${k.id}.${g.id}.t`, `${konu_} (toplam)`, [...m].filter(([p]) => say.get(p) === SS.length).sort((a, b) => (a[0] < b[0] ? -1 : 1))); // yalnızca tüm serilerin olduğu dönemler
+        ekle(`${k.id}.${g.id}.t`, `${konu_} (${T("toplam", "total")})`, [...m].filter(([p]) => say.get(p) === SS.length).sort((a, b) => (a[0] < b[0] ? -1 : 1))); // yalnızca tüm serilerin olduğu dönemler
       }
     }));
     KAT = { O, K, A, metrik, MD, DZ };
@@ -481,7 +554,7 @@
   function arama() {
     if (document.getElementById("ara")) return;
     const d = document.createElement("dialog"); d.id = "ara"; d.className = "ara";
-    d.innerHTML = `<form method="dialog" class="ara-ust"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m13 13 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><input type="search" placeholder="Ne merak ediyorsun? Enflasyon, konut, işsizlik, nüfus…" aria-label="Göstergelerde ara" autocomplete="off"><button value="kapat" aria-label="Kapat">esc</button></form><div class="ara-sonuc" role="listbox"></div><p class="ara-alt">↑ ↓ ile gez, Enter ile aç · Karşılaştır ile iki göstergeyi yan yana koy</p>`;
+    d.innerHTML = `<form method="dialog" class="ara-ust"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m13 13 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><input type="search" placeholder="${T("Ne merak ediyorsunuz? Enflasyon, konut, işsizlik, ekmek…", "What are you curious about? Inflation, housing, jobs…")}" aria-label="${T("Göstergelerde ara", "Search indicators")}" autocomplete="off"><button value="kapat" aria-label="${T("Kapat", "Close")}">esc</button></form><div class="ara-sonuc" role="listbox"></div><p class="ara-alt">${T("↑ ↓ ile gezinin, Enter ile açın · “Karşılaştır” iki göstergeyi yan yana koyar", "Move with ↑ ↓, open with Enter · “Compare” puts two indicators side by side")}</p>`;
     document.body.append(d);
     const inp = d.querySelector("input"), out = d.querySelector(".ara-sonuc");
     let sec = 0, liste = [], SON = [];
@@ -495,9 +568,9 @@
     const ciz_ = async () => {
       const q = inp.value.trim(), K = await katalog(), S = [];
       if (!q) {
-        out.innerHTML = `<h4>Konular</h4>` + K.O.konular.map((k) => `<a class="ara-k" role="option" href="${TK.kok}${k.id}/" style="--c:${k.renk}"><i></i><b>${esc(k.ad)}</b><span>${esc(k.giris)}</span></a>`).join("");
+        out.innerHTML = `<h4>${T("Konular", "Topics")}</h4>` + K.O.konular.map((k) => `<a class="ara-k" role="option" href="${TK.kok}${k.id}/" style="--c:${k.renk}"><i></i><b>${esc(k.ad)}</b><span>${esc(k.giris)}</span></a>`).join("");
       } else {
-        K.K.forEach((k) => k.grafikler.forEach((g) => { const p = eslesir(`${g.baslik} ${g.kpi || ""} ${(g.veri.seriler || []).map((s) => s.ad).join(" ")} ${k.ad} ${g.alt || ""} ${g.ozet || ""}`, q); if (p) S.push({ p: p + 0.5, tip: "Grafik", k, g, href: `${TK.kok}${k.id}/#${g.id}`, metrik: g.tur === "cizgi" ? K.metrik.find((m) => m.g === g) : null }); }));
+        K.K.forEach((k) => k.grafikler.forEach((g) => { const p = eslesir(`${g.baslik} ${g.kpi || ""} ${(g.veri.seriler || []).map((s) => s.ad).join(" ")} ${k.ad} ${g.alt || ""} ${g.ozet || ""}`, q); if (p) S.push({ p: p + 0.5, tip: T("Grafik", "Chart"), k, g, href: `${TK.kok}${k.id}/#${g.id}`, metrik: g.tur === "cizgi" ? K.metrik.find((m) => m.g === g) : null }); }));
         // grafiklerin içindeki değerler: çubuk kategorileri, iller, seriler
         const bul = (ad) => eslesir(ad, q) >= nrm(q).split(/\s+/).filter(Boolean).length;
         K.K.forEach((k) => k.grafikler.forEach((g) => {
@@ -506,14 +579,14 @@
           if (!es.length) return;
           const var_ = S.find((s) => s.g === g);
           const met = es.map((d) => `${esc(d[0])}: <b>${sayi(d[1], g.birim)}</b> (${donem(d[2]).s})`).join(" · ");
-          if (var_) { var_.deger = met; var_.p += 1; } else S.push({ p: 1.5, tip: "Grafikteki değer", k, g, deger: met, href: `${TK.kok}${k.id}/#${g.id}`, metrik: g.tur === "cizgi" ? K.metrik.find((m) => m.g === g) : null });
+          if (var_) { var_.deger = met; var_.p += 1; } else S.push({ p: 1.5, tip: T("Grafikteki değer", "Value in a chart"), k, g, deger: met, href: `${TK.kok}${k.id}/#${g.id}`, metrik: g.tur === "cizgi" ? K.metrik.find((m) => m.g === g) : null });
         }));
         // TÜFE maddeleri (ekmek, süt, kira…): hangi grupta izlendiği ve o grubun son yıllık artışı
         const fg = (K.K.find((k) => k.id === "fiyatlar") || { grafikler: [] }).grafikler.find((g) => g.id === "gruplar");
         K.MD.filter((m) => bul(m.ad)).slice(0, 4).forEach((m) => {
           const gr = fg && fg.veri.kategoriler.find((c) => c[0] === m.grup);
-          S.push({ p: 1.2, tip: "TÜFE maddesi", k: K.O.konular.find((x) => x.id === "fiyatlar") || {}, madde: m, href: `${TK.kok}fiyatlar/#gruplar`,
-            metin: `TÜİK ${m.ad.toLocaleLowerCase("tr")} fiyatını tüketici fiyat endeksinde “${m.grup}” grubunda izliyor.${gr ? ` Bu grubun fiyatları son bir yılda %${nf(1).format(gr[1])} arttı (${donem(fg.veri.donem).s}).` : ""}` });
+          S.push({ p: 1.2, tip: T("TÜFE maddesi", "CPI item"), k: K.O.konular.find((x) => x.id === "fiyatlar") || {}, madde: m, href: `${TK.kok}fiyatlar/#gruplar`,
+            metin: T(`TÜİK ${m.ad.toLocaleLowerCase("tr")} fiyatını tüketici fiyat endeksinde “${m.grup}” grubunda izliyor.${gr ? ` Bu grubun fiyatları son bir yılda %${nf(1).format(gr[1])} arttı (${donem(fg.veri.donem).s}).` : ""}`, `TÜİK tracks the price of “${m.ad}” in the CPI group “${m.grup}”.${gr ? ` Prices in this group rose ${nf(1).format(gr[1])}% in a year (${donem(fg.veri.donem).s}).` : ""}`) });
         });
         // TÜİK'in bu konudaki tüm veri setleri
         const dz = new Set();
@@ -521,18 +594,18 @@
           const ad = bul(x.ad), et = x.et.split("|").filter((e) => bul(e));
           if (!ad && !et.length) return;
           dz.add(x.id);
-          S.push({ p: ad ? 1.4 : 1.3, tip: "TÜİK veri seti", k: K.O.konular.find((y) => y.id === x.konu) || {}, dset: x, es: et.slice(0, 3), href: `${TK.kok}${x.konu}/#setler` });
+          S.push({ p: ad ? 1.4 : 1.3, tip: T("TÜİK veri seti", "TÜİK dataset"), k: K.O.konular.find((y) => y.id === x.konu) || {}, dset: x, es: et.slice(0, 3), href: `${TK.kok}${x.konu}/#setler` });
         });
-        K.K.forEach((k) => (k.tum_setler || []).forEach((s) => { if (!dz.has(s.id) && bul(s.ad)) S.push({ p: 0.5, tip: "TÜİK veri seti", k: K.O.konular.find((x) => x.id === k.id) || k, set: { ...s, kullanilan: k.grafikler.some((g) => g.akis === s.id) }, href: `${TK.kok}${k.id}/#setler` }); }));
-        K.A.forEach((a) => { const k = K.O.konular.find((x) => x.id === a.konu) || {}; const p = eslesir(`${a.baslik} ${a.bulgu} ${a.ongoru} ${k.ad || ""}`, q); if (p) S.push({ p, tip: "Analiz", k, a, href: `${TK.kok}analizler/#a-${a.id}` }); });
+        K.K.forEach((k) => (k.tum_setler || []).forEach((s) => { if (!dz.has(s.id) && bul(s.ad)) S.push({ p: 0.5, tip: T("TÜİK veri seti", "TÜİK dataset"), k: K.O.konular.find((x) => x.id === k.id) || k, set: { ...s, kullanilan: k.grafikler.some((g) => g.akis === s.id) }, href: `${TK.kok}${k.id}/#setler` }); }));
+        K.A.forEach((a) => { const k = K.O.konular.find((x) => x.id === a.konu) || {}; const p = eslesir(`${a.baslik} ${a.bulgu} ${a.ongoru} ${k.ad || ""}`, q); if (p) S.push({ p, tip: T("Analiz", "Analysis"), k, a, href: `${TK.kok}analizler/#a-${a.id}` }); });
         S.sort((a, b) => b.p - a.p);
         SON = S.slice(0, 30);
         out.innerHTML = S.length ? SON.map((s, i) => {
           const g = s.g, x = g ? kpi(g) : null;
           const bas = g ? g.baslik : s.a ? s.a.baslik : s.madde ? s.madde.ad : s.dset ? s.dset.ad : s.set.ad;
-          const oz = s.dset ? `${s.es.length ? `İçinde geçen: ${s.es.map((e) => `<b>${esc(e)}</b>`).join(", ")} · ` : ""}${nf(0).format(s.dset.n)} seri · son veri ${donem(s.dset.son).s}` : s.deger ? s.deger : esc((g ? g.ozet || g.alt || "" : s.a ? s.a.ongoru : s.madde ? s.metin : `TÜİK veri seti (${s.set.id}). Bu panoda ${s.set.kullanilan ? "kullanılıyor" : "henüz grafiği yok; TÜİK Veri Portalı'ndan indirilebilir"}.`).replace(/<[^>]+>/g, ""));
-          return `<div class="ara-s" role="option" data-i="${i}" data-href="${s.href}" style="--c:${s.k.renk}"><a href="${s.href}"><span class="ust"><i></i>${esc(s.k.ad || "")} · ${s.tip}</span><b>${esc(bas)}</b><span class="oz">${oz}</span></a>${x ? `<span class="deger">${x.v}${spark(x.seri, s.k.renk)}</span>` : ""}${s.metrik ? `<a class="kars" href="${TK.kok}olustur/?a=${s.metrik.id}" title="Bu göstergeyi başka bir göstergeyle karşılaştır">Karşılaştır</a>` : ""}</div>`;
-        }).join("") : `<p class="ara-bos">“${esc(q)}” için sonuç bulunamadı. Daha genel bir kelime dene: fiyat, nüfus, enerji…</p>`;
+          const oz = s.dset ? `${s.es.length ? `${T("İçinde geçen", "Contains")}: ${s.es.map((e) => `<b>${esc(e)}</b>`).join(", ")} · ` : ""}${nf(0).format(s.dset.n)} ${T("seri", "series")} · ${T("son veri", "latest")} ${donem(s.dset.son).s}` : s.deger ? s.deger : esc((g ? g.ozet || g.alt || "" : s.a ? s.a.ongoru : s.madde ? s.metin : T(`TÜİK veri seti (${s.set.id}). Bu panoda ${s.set.kullanilan ? "kullanılıyor" : "henüz grafiği yok; TÜİK Veri Portalı'ndan indirilebilir"}.`, `TÜİK dataset (${s.set.id}). ${s.set.kullanilan ? "Used on this dashboard" : "Not charted here yet; available on the TÜİK Data Portal"}.`)).replace(/<[^>]+>/g, ""));
+          return `<div class="ara-s" role="option" data-i="${i}" data-href="${s.href}" style="--c:${s.k.renk}"><a href="${s.href}"><span class="ust"><i></i>${esc(s.k.ad || "")} · ${s.tip}</span><b>${esc(bas)}</b><span class="oz">${oz}</span></a>${x ? `<span class="deger">${x.v}${spark(x.seri, s.k.renk)}</span>` : ""}${s.metrik ? `<a class="kars" href="${TK.kok}olustur/?a=${s.metrik.id}" title="${T("Bu göstergeyi başka bir göstergeyle karşılaştırın", "Compare this indicator with another")}">${T("Karşılaştır", "Compare")}</a>` : ""}</div>`;
+        }).join("") : `<p class="ara-bos">${T(`“${esc(q)}” için sonuç bulunamadı. Daha genel bir kelime deneyin: fiyat, nüfus, enerji…`, `No results for “${esc(q)}”. Try a broader word: prices, population, energy…`)}</p>`;
       }
       liste = [...out.querySelectorAll(".ara-s,.ara-k")]; sec = 0; isaretle();
     };
@@ -560,13 +633,13 @@
     let g = s.g, not = "";
     if (s.madde) { // madde: kendi serisi yoksa grubunu vurgula
       const fy = KAT.K.find((x) => x.id === "fiyatlar"); g = fy && { ...fy.grafikler.find((x) => x.id === "gruplar"), vurgu_kat: s.madde.grup };
-      not = `<p class="oz-not">${esc(s.metin)} TÜİK ${esc(s.madde.ad.toLocaleLowerCase("tr"))} için ayrı bir seri yayımlıyorsa panoya eklenecek; şimdilik grubunun verisi gösteriliyor.</p>`;
+      not = `<p class="oz-not">${esc(s.metin)} ${T("Aşağıda maddenin bulunduğu grubun verisi var.", "Below is the data for the item's group.")}</p>`;
     }
     p.querySelector(".ust").innerHTML = `<i style="background:${k.renk}"></i>${esc(k.ad || "")}`;
     gov.innerHTML = not; if (!g) return;
     const el = kutu(g, s.madde ? "fiyatlar" : k.id, k.renk); el.classList.add("oz-kutu"); gov.append(el);
     const m = KAT.metrik.find((x) => x.g === s.g);
-    p.querySelector(".oz-alt").innerHTML = `<a class="btn" href="${TK.kok}${s.madde ? "fiyatlar" : k.id}/#${g.id}">Konu sayfasında aç</a>${m ? `<a class="btn" href="${TK.kok}olustur/?a=${m.id}">Başka bir göstergeyle karşılaştır</a>` : ""}<button type="button" class="btn ana" data-geri>Aramaya dön</button>`;
+    p.querySelector(".oz-alt").innerHTML = `<a class="btn" href="${TK.kok}${s.madde ? "fiyatlar" : k.id}/#${g.id}">${T("Konu sayfasında aç", "Open on topic page")}</a>${m ? `<a class="btn" href="${TK.kok}olustur/?a=${m.id}">${T("Başka bir göstergeyle karşılaştır", "Compare with another indicator")}</a>` : ""}<button type="button" class="btn ana" data-geri>${T("Aramaya dön", "Back to search")}</button>`;
     p.querySelector("[data-geri]").onclick = () => { p.close(); TK.ara(document.querySelector("#ara input").value); };
     p.showModal();
     p._ciz = () => ciz(el, g); p._ciz();
@@ -587,9 +660,9 @@
   }
   async function setOnizle(x, q) {
     const p = pencere(), k = KAT.O.konular.find((y) => y.id === x.konu) || {}, gov = p.querySelector(".oz-govde");
-    p.querySelector(".ust").innerHTML = `<i style="background:${k.renk}"></i>${esc(k.ad || "")} · TÜİK veri seti`;
-    gov.innerHTML = `<p class="oz-not">Yükleniyor…</p>`; p._ciz = null;
-    p.querySelector(".oz-alt").innerHTML = `<a class="btn" href="https://veriportali.tuik.gov.tr/" target="_blank" rel="noopener">TÜİK Veri Portalı</a><button type="button" class="btn ana" data-geri>Aramaya dön</button>`;
+    p.querySelector(".ust").innerHTML = `<i style="background:${k.renk}"></i>${esc(k.ad || "")} · ${T("TÜİK veri seti", "TÜİK dataset")}`;
+    gov.innerHTML = `<p class="oz-not">${T("Yükleniyor…", "Loading…")}</p>`; p._ciz = null;
+    p.querySelector(".oz-alt").innerHTML = `<a class="btn" href="https://veriportali.tuik.gov.tr/" target="_blank" rel="noopener">${T("TÜİK Veri Portalı", "TÜİK Data Portal")}</a><button type="button" class="btn ana" data-geri>${T("Aramaya dön", "Back to search")}</button>`;
     p.querySelector("[data-geri]").onclick = () => { p.close(); TK.ara(q); };
     if (!p.open) p.showModal();
     const D = await fetch(`${TK.kok}veri/dizin/${x.id}.json`).then((r) => r.json());
@@ -612,17 +685,17 @@
       const don = (vur || kat[0] || [, , ""])[2];
       const g = { id: "set-" + x.id, tur: "cubuk", birim, baslik: B[ana] || x.ad, vurgu_kat: vur && vur[0][ana], veri: { kategoriler: ust.map((s) => [s[0][ana], s[1]]), donem: don } };
       const el = gov.querySelector(".oz-kutu");
-      el.querySelector("h3").textContent = B[ana] || "Değerler";
-      el.querySelector(".cevap").innerHTML = vur ? `<b>${esc(vur[0][ana])}</b>: ${sayi(vur[1], birim)} (${donem(don).s}). ${kat.length} kalem arasında ${sira}. sırada.` : kat.length ? `En yüksek değer <b>${esc(kat[0][0][ana])}</b>: ${sayi(kat[0][1], birim)} (${donem(don).s}).` : "Bu seçim için değer yok.";
+      el.querySelector("h3").textContent = B[ana] || T("Değerler", "Values");
+      el.querySelector(".cevap").innerHTML = vur ? `<b>${esc(vur[0][ana])}</b>: ${sayi(vur[1], birim)} (${donem(don).s}). ${T(`${kat.length} kalem arasında ${sira}. sırada.`, `Ranked ${sira} of ${kat.length}.`)}` : kat.length ? `${T("En yüksek değer", "Highest")} <b>${esc(kat[0][0][ana])}</b>: ${sayi(kat[0][1], birim)} (${donem(don).s}).` : T("Bu seçim için değer yok.", "No values for this selection.");
       el._veri = kat;
       if (kat.length) ciz(el, g); else el.querySelector(".ch").innerHTML = "";
     };
-    gov.innerHTML = `<h2 class="oz-bas">${esc(x.ad)}</h2><p class="oz-not">TÜİK bu veri setinde ${nf(0).format(D.seriler.length)} seri yayımlıyor; en son veri ${donem(x.son).s}. ${Object.entries(D.sabit).slice(0, 4).map(([a, b]) => `${esc(a)}: ${esc(b)}`).join(" · ")}${kullan.length ? `<br>Panoda kullanıldığı grafik: ${kullan.join(", ")}.` : "<br>Bu veri seti henüz panoda grafiğe dönüştürülmedi; aşağıda TÜİK'in yayımladığı son değerler var."}</p>
+    gov.innerHTML = `<h2 class="oz-bas">${esc(x.ad)}</h2><p class="oz-not">${T(`TÜİK bu veri setinde ${nf(0).format(D.seriler.length)} seri yayımlıyor; en son veri ${donem(x.son).s}.`, `TÜİK publishes ${nf(0).format(D.seriler.length)} series in this dataset; latest data ${donem(x.son).s}.`)} ${Object.entries(D.sabit).slice(0, 4).map(([a, b]) => `${esc(a)}: ${esc(b)}`).join(" · ")}${kullan.length ? `<br>${T("Panoda kullanıldığı grafik", "Charted on this dashboard as")}: ${kullan.join(", ")}.` : "<br>" + T("Bu veri seti henüz panoda grafiğe dönüştürülmedi; aşağıda TÜİK'in yayımladığı son değerler var.", "Not yet charted on this dashboard; below are the latest values TÜİK published.")}</p>
       <div class="oz-sec">${diger.map((j) => { const v = [...new Set(D.seriler.map((s) => s[0][j]))]; return v.length > 1 ? `<label><span>${esc(B[j])}</span><select data-j="${j}">${v.map((z) => `<option${z === sec[j] ? " selected" : ""}>${esc(z)}</option>`).join("")}</select></label>` : ""; }).join("")}</div>
-      <article class="tile oz-kutu"><header><div><h3></h3><p class="cevap"></p></div></header><div class="ch"></div><footer><span class="src">Kaynak: TÜİK, ${esc(x.ad)} (${x.id}) · son gözlemler</span><span class="dl"><button type="button" class="csv">CSV</button></span></footer></article>`;
+      <article class="tile oz-kutu"><header><div><h3></h3><p class="cevap"></p></div></header><div class="ch"></div><footer><span class="src">${T("Kaynak", "Source")}: TÜİK, ${esc(x.ad)} (${x.id}) · ${T("son gözlemler", "latest observations")}</span><span class="dl"><button type="button" class="csv">CSV</button></span></footer></article>`;
     gov.querySelectorAll(".oz-sec select").forEach((s) => (s.onchange = () => { sec[s.dataset.j] = s.value; ciz_(); }));
     const kut = gov.querySelector(".oz-kutu");
-    kut.querySelector(".csv").onclick = () => { const s = [[B[ana], "Değer", "Dönem"], ...kut._veri.map((z) => [z[0][ana], z[1], z[2]])].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("\n"); const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + s], { type: "text/csv" })); a.download = `tuik-${x.id}.csv`; a.click(); };
+    kut.querySelector(".csv").onclick = () => { const s = [[B[ana], T("Değer", "Value"), T("Dönem", "Period")], ...kut._veri.map((z) => [z[0][ana], z[1], z[2]])].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("\n"); const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + s], { type: "text/csv" })); a.download = `tuik-${x.id}.csv`; a.click(); };
     p._ciz = ciz_; ciz_();
   }
 
@@ -660,6 +733,29 @@
     const p = Math.abs(r) >= 1 ? 0 : ibeta(df / 2, 0.5, df / (df + (r * r * df) / (1 - r * r)));
     return { r, p, n, egim: sxy / sxx, kesen: my - (sxy / sxx) * mx };
   }
+  // ki-kare üst kuyruk olasılığı (düzenlenmiş üst eksik gama)
+  function pKi(x, df) {
+    const a = df / 2, z = x / 2; if (z <= 0) return 1;
+    const on = -z + a * Math.log(z) - gammaln(a);
+    if (z < a + 1) { let t = 1 / a, s = t, n = a; for (let i = 0; i < 500; i++) { n++; t *= z / n; s += t; if (t < s * 1e-14) break; } return Math.max(0, 1 - s * Math.exp(on)); }
+    let b = z + 1 - a, c = 1e300, d = 1 / b, h = d;
+    for (let i = 1; i < 500; i++) { const an = -i * (i - a); b += 2; d = an * d + b; if (Math.abs(d) < 1e-300) d = 1e-300; c = b + an / c; if (Math.abs(c) < 1e-300) c = 1e-300; d = 1 / d; h *= d * c; if (Math.abs(d * c - 1) < 1e-14) break; }
+    return Math.exp(on) * h;
+  }
+  // eşleştirilmiş t testi: aynı dönemlerdeki iki serinin farkı sıfırdan ayrı mı?
+  function esliT(a, b) {
+    const d = a.map((x, i) => x - b[i]), n = d.length, m = d3.mean(d), sd = d3.deviation(d);
+    if (!sd) return { m, p: m ? 0 : 1, n };
+    const t = m / (sd / Math.sqrt(n)), df = n - 1;
+    return { m, t, p: ibeta(df / 2, 0.5, df / (df + t * t)), n };
+  }
+  // Friedman testi: her dönem (blok) içinde göstergeleri sırala; ortalama sıralar farklı mı? + Kendall W (tutarlılık)
+  function friedman(M) {
+    const n = M.length, k = M[0].length, R = new Array(k).fill(0);
+    M.forEach((row) => sira(row).forEach((r, j) => (R[j] += r)));
+    const ki = (12 / (n * k * (k + 1))) * d3.sum(R, (r) => r * r) - 3 * n * (k + 1);
+    return { ki, p: pKi(ki, k - 1), W: ki / (n * (k - 1)), R: R.map((r) => r / n), n, k };
+  }
   const sira = (v) => { const s = v.map((x, i) => [x, i]).sort((a, b) => a[0] - b[0]), R = []; for (let i = 0; i < s.length;) { let j = i; while (j + 1 < s.length && s[j + 1][0] === s[i][0]) j++; for (let k = i; k <= j; k++) R[s[k][1]] = (i + j) / 2 + 1; i = j + 1; } return R; };
   const spearman = (x, y) => korelasyon(sira(x), sira(y));
 
@@ -680,11 +776,11 @@
   }
   const aralik = (m) => { const a = m.n[0][0].slice(0, 4), b = m.n[m.n.length - 1][0].slice(0, 4); return a === b ? a : `${a}–${b}`; };
   const nf2 = (v) => (Math.abs(v) >= 100 ? nf(0) : Math.abs(v) >= 1 ? nf(2) : nf(3)).format(v).replace(/^-/, "−");
-  const pyaz = (p) => (p < 0.001 ? "0,001'den küçük" : nf(3).format(p));
+  const pyaz = (p) => (p < 0.001 ? T("0,001'den küçük", "< 0.001") : nf(3).format(p));
 
   // =================== serpme grafiği ===================
   function serpme(box, g, card) {
-    const c = C(card), T = tip(box), D = g.veri.noktalar;
+    const c = C(card), TP = tip(box), D = g.veri.noktalar;
     const W = box.clientWidth - 20, H = Math.max(180, box.clientHeight - 4), M = { t: 10, r: 18, b: 40, l: 52 };
     const x = d3.scaleLinear().domain(d3.extent(D, (d) => d[1])).nice(5).range([M.l, W - M.r]);
     const y = d3.scaleLinear().domain(d3.extent(D, (d) => d[2])).nice(5).range([H - M.b, M.t]);
@@ -698,7 +794,7 @@
     if (g.egim != null) { const [a, b] = x.domain(); svg.append("line").attr("x1", x(a)).attr("x2", x(b)).attr("y1", y(g.kesen + g.egim * a)).attr("y2", y(g.kesen + g.egim * b)).attr("stroke", c.ink).attr("stroke-width", 1.6).attr("stroke-dasharray", "6 4").attr("opacity", 0.6); }
     const op = d3.scaleLinear().domain([0, D.length - 1]).range([0.35, 1]);
     svg.append("g").selectAll("circle").data(D).join("circle").attr("cx", (d) => x(d[1])).attr("cy", (d) => y(d[2])).attr("r", 5).attr("fill", c.k).attr("fill-opacity", (d, i) => op(i)).attr("stroke", c.surf).attr("stroke-width", 1.5)
-      .on("pointermove", (e, d) => { const [a, b] = d3.pointer(e, box); T.show(a, b, `<b>${donem(d[0]).s}</b><br>${esc(g.xad)}: ${nf2(d[1])}<br>${esc(g.yad)}: ${nf2(d[2])}`); }).on("pointerleave", T.hide);
+      .on("pointermove", (e, d) => { const [a, b] = d3.pointer(e, box); TP.show(a, b, `<b>${donem(d[0]).s}</b><br>${esc(g.xad)}: ${nf2(d[1])}<br>${esc(g.yad)}: ${nf2(d[2])}`); }).on("pointerleave", TP.hide);
     const s = D[D.length - 1];
     svg.append("text").attr("x", x(s[1]) + 8).attr("y", y(s[2]) - 8).attr("font-size", 11).attr("font-weight", 600).attr("fill", c.ink).attr("font-family", c.mono).attr("paint-order", "stroke").attr("stroke", c.surf).attr("stroke-width", 3).text(donem(s[0]).s);
   }
@@ -728,6 +824,53 @@
     R.yorum = yorumYaz(R);
     return R;
   }
+  // =================== ikiden fazla göstergeyi birlikte karşılaştırma ===================
+  // Ölçü "degisim": her göstergenin yıllık değişimi (oranlarda puan, diğerlerinde %); farklı birimleri adil kıyaslar.
+  // Ölçü "duzey": değerlerin kendisi; yalnızca birimler aynıysa anlamlı.
+  function cokluKarsilastir(MS, olcu) {
+    const Y = MS.map((m) => { const n = m.fr === "Y" ? m.n : yillik(m.n); return new Map(olcu === "degisim" ? degisim(n, m.birim === "%") : n); });
+    const ortak = [...Y[0].keys()].filter((p) => Y.every((y) => y.has(p))).sort();
+    const R = { MS, olcu, ortak, birimFarkli: new Set(MS.map((m) => m.birim)).size > 1 };
+    if (MS.length < 3 || ortak.length < 4) return R;
+    const M = ortak.map((p) => Y.map((y) => y.get(p)));
+    R.M = M; R.f = friedman(M);
+    R.ort = MS.map((_, j) => d3.mean(M, (r) => r[j]));
+    R.ciftler = [];
+    MS.forEach((a, i) => MS.forEach((b, j) => { if (j > i) R.ciftler.push({ a, b, i, j, ...esliT(M.map((r) => r[i]), M.map((r) => r[j])) }); }));
+    bh(R.ciftler.map((c) => c.p)).forEach((q, x) => (R.ciftler[x].q = q));
+    R.sira = MS.map((_, j) => j).sort((x, y) => R.ort[y] - R.ort[x]);
+    R.kaynak = `${T("Kaynak", "Source")}: TÜİK, ` + MS.map((m) => `${m.g.kaynak} (${m.g.akis})`).join("; ");
+    R.yorum = cokluYorum(R);
+    return R;
+  }
+  function cokluYorum(R) {
+    const { MS, f, ort, sira: S, ciftler, ortak, olcu } = R, P = [], deg = olcu === "degisim";
+    const v = (j) => (deg ? (MS[j].birim === "%" ? `${nf(1).format(ort[j])} ${T("puan", "pts")}` : sayi(ort[j], "%")) : sayi(ort[j], MS[j].birim));
+    const an = ciftler.filter((c) => c.q < 0.05);
+    if (!EN) {
+      P.push(`${MS.length} göstergenin ${deg ? "yıllık değişimleri" : "değerleri"} ${ortak.length} ortak yılda (${ortak[0]}–${ortak[ortak.length - 1]}) karşılaştırıldı. Ortalamaya göre sıralama: ${S.map((j) => `<b>${esc(MS[j].ad)}</b> (${v(j)})`).join(", ")}.`);
+      P.push(f.p < 0.05
+        ? `<b>Göstergeler arasındaki fark istatistiksel olarak anlamlı</b> (Friedman testi, χ² = ${nf(2).format(f.ki)}, p = ${pyaz(f.p)}). Yani her yıl göstergeleri kendi içinde sıraladığımızda bazı göstergeler düzenli olarak öne çıkıyor; bu düzen şansla açıklanamayacak kadar belirgin.`
+        : `<b>Göstergeler arasındaki fark istatistiksel olarak anlamlı değil</b> (Friedman testi, p = ${pyaz(f.p)}). Ortalamalar farklı görünse de sıralama yıldan yıla değişiyor; bu kadar fark gerçekte hiçbir ayrım olmasa da şans eseri ortaya çıkabilir.`);
+      P.push(`Sıralamanın yıllar arasındaki tutarlılığı (Kendall W) ${nf(2).format(f.W)}: ${f.W > 0.6 ? "sıralama büyük ölçüde her yıl aynı" : f.W > 0.3 ? "sıralama kısmen tutarlı" : "sıralama yıldan yıla sık değişiyor"}. W, 0 ile 1 arasındadır; 1'e yaklaştıkça göstergelerin sırası her yıl aynı kalır.`);
+      if (f.p < 0.05) P.push(an.length ? `İkili karşılaştırmalarda (eşleştirilmiş t testi, çoklu test düzeltmeli) anlamlı çıkan farklar: ${an.slice(0, 6).map((c) => `<b>${esc(c.a.ad)}</b> ile <b>${esc(c.b.ad)}</b>`).join("; ")}.` : "İkili karşılaştırmaların hiçbiri düzeltmeden sonra tek başına anlamlı kalmıyor; fark, tek bir çiftten değil genel sıralamadan geliyor.");
+      if (R.birimFarkli && !deg) P.push("<b>Dikkat:</b> Seçilen göstergelerin birimleri farklı. Değerleri doğrudan kıyaslamak yanıltıcı olabilir; “Yıllık değişim” ölçüsünü seçmenizi öneririz.");
+      if (ortak.length < 8) P.push(`Ortak yıl sayısı az (${ortak.length}). Sonuçları temkinle okuyun.`);
+      P.push("Göstergelerin farklı hızlarda değişmesi, aralarında bir neden-sonuç ilişkisi olduğunu göstermez.");
+    } else {
+      P.push(`${deg ? "Annual changes" : "Values"} of ${MS.length} indicators were compared over ${ortak.length} common years (${ortak[0]}–${ortak[ortak.length - 1]}). Ranked by average: ${S.map((j) => `<b>${esc(MS[j].ad)}</b> (${v(j)})`).join(", ")}.`);
+      P.push(f.p < 0.05
+        ? `<b>The indicators differ significantly</b> (Friedman test, χ² = ${nf(2).format(f.ki)}, p = ${pyaz(f.p)}). Ranking the indicators within each year, some come out ahead consistently, more than chance would explain.`
+        : `<b>The difference is not statistically significant</b> (Friedman test, p = ${pyaz(f.p)}). The averages differ, but the ranking changes from year to year; this much difference could arise by chance.`);
+      P.push(`Consistency of the ranking across years (Kendall's W) is ${nf(2).format(f.W)}: ${f.W > 0.6 ? "largely the same every year" : f.W > 0.3 ? "partly stable" : "changes often"}. W runs from 0 to 1; near 1 the order is the same every year.`);
+      if (f.p < 0.05) P.push(an.length ? `Pairs that differ significantly (paired t-test, adjusted for multiple testing): ${an.slice(0, 6).map((c) => `<b>${esc(c.a.ad)}</b> vs <b>${esc(c.b.ad)}</b>`).join("; ")}.` : "No single pair stays significant after adjustment; the difference comes from the overall ranking.");
+      if (R.birimFarkli && !deg) P.push("<b>Note:</b> the indicators use different units. Comparing values directly may mislead; choose “Annual change”.");
+      if (ortak.length < 8) P.push(`Few common years (${ortak.length}). Read with caution.`);
+      P.push("Indicators changing at different speeds does not mean one causes another.");
+    }
+    return P;
+  }
+
   // çoklu test: Benjamini-Hochberg düzeltmesi (çok sayıda karşılaştırmada şans eseri "anlamlı" çıkanları ayıklar)
   function bh(ps) {
     const n = ps.length, s = ps.map((p, i) => [p, i]).sort((a, b) => a[0] - b[0]), q = new Array(n);
@@ -735,7 +878,7 @@
     return q;
   }
   const rYaz = (r) => nf(2).format(r).replace("-", "−");
-  const gucAd = (r) => { const a = Math.abs(r); return a < 0.1 ? "yok denecek kadar zayıf" : a < 0.3 ? "zayıf" : a < 0.5 ? "orta" : a < 0.7 ? "güçlü" : "çok güçlü"; };
+  const gucAd = (r) => { const a = Math.abs(r); return a < 0.1 ? T("yok denecek kadar zayıf", "negligible") : a < 0.3 ? T("zayıf", "weak") : a < 0.5 ? T("orta", "moderate") : a < 0.7 ? T("güçlü", "strong") : T("çok güçlü", "very strong"); };
   function yorumYaz(R) {
     const { a, b, k, ilk, son, dk, oran, olcu } = R, r = k.r, ar = Math.abs(r), ne = olcu === "degisim" ? "yıllık değişimleri" : "değerleri";
     const P = [];
@@ -744,37 +887,49 @@
       ? `<b>Bu ilişki istatistiksel olarak anlamlı</b> (p = ${pyaz(k.p)}). Bunun anlamı şu: İki gösterge arasında gerçekte hiçbir bağ olmasaydı, bu kadar belirgin bir uyumu tesadüfen görme ihtimali ${k.p < 0.001 ? "binde birden az" : "%" + nf(1).format(k.p * 100)} olurdu. Bu ihtimal %5 sınırının altında olduğu için uyumu yalnızca şansa bağlamak zor.`
       : `<b>Bu ilişki istatistiksel olarak anlamlı değil</b> (p = ${pyaz(k.p)}). Gerçekte hiçbir bağ olmasa bile bu kadar uyum %${nf(0).format(k.p * 100)} ihtimalle tesadüfen ortaya çıkabilirdi. Bu yüzden eldeki veriler, iki gösterge arasında gerçek bir ilişki olduğunu söylemeye yetmiyor.`);
     if (dk) {
-      if (k.p < 0.05 && dk.p >= 0.05) P.push(`<b>Dikkat:</b> Dönemden döneme değişimler karşılaştırıldığında ilişki kayboluyor (r = ${rYaz(dk.r)}, p = ${pyaz(dk.p)}). İki gösterge muhtemelen yalnızca zamanla birlikte büyüdüğü için uyumlu görünüyor. Bu tür ilişkiler çoğu zaman yanıltıcıdır. “Yıllık değişimler” seçeneğiyle bakmanı öneririm.`);
+      if (k.p < 0.05 && dk.p >= 0.05) P.push(`<b>Dikkat:</b> Dönemden döneme değişimler karşılaştırıldığında ilişki kayboluyor (r = ${rYaz(dk.r)}, p = ${pyaz(dk.p)}). İki gösterge muhtemelen yalnızca zamanla birlikte büyüdüğü için uyumlu görünüyor. Bu tür ilişkiler çoğu zaman yanıltıcıdır. “Yıllık değişimler” seçeneğiyle bakmanızı öneririz.`);
       else if (k.p < 0.05) P.push(`Dönemden döneme değişimler karşılaştırıldığında da ilişki sürüyor (r = ${rYaz(dk.r)}, p = ${pyaz(dk.p)}). Bu, bağın yalnızca ortak bir zaman eğiliminden kaynaklanmadığını gösterir.`);
     }
     if (k.p < 0.05) P.push(`Ortalamada ${esc(a.ad)} ${olcu === "degisim" ? "1 birim (puan) fazla değiştiğinde" : `1 ${esc(a.birim || "birim")} arttığında`}, ${esc(b.ad)} yaklaşık <b>${nf2(Math.abs(k.egim))}</b> ${olcu === "degisim" ? "birim" : esc(b.birim || "birim")} ${k.egim > 0 ? "artıyor" : "azalıyor"}.`);
-    if (oran && oran.tahmin != null) P.push(`<b>Ön görü:</b> ${olcu === "degisim" ? "İki değişim arasındaki fark" : R.ters ? `${esc(b.ad)} ÷ ${esc(a.ad)} oranı` : `${esc(a.ad)} ÷ ${esc(b.ad)} oranı`} şu an ${nf2(oran.son)}. Son ${oran.m} dönemin eğilimi sürerse ${donem(oran.sonraki).s} döneminde yaklaşık <b>${nf2(oran.tahmin)}</b> olur. Bu basit bir doğrusal eğilim hesabıdır, resmî tahmin değildir.`);
+    if (oran && oran.tahmin != null) P.push(`<b>Öngörü:</b> ${olcu === "degisim" ? "İki değişim arasındaki fark" : R.ters ? `${esc(b.ad)} ÷ ${esc(a.ad)} oranı` : `${esc(a.ad)} ÷ ${esc(b.ad)} oranı`} şu an ${nf2(oran.son)}. Son ${oran.m} dönemin eğilimi sürerse ${donem(oran.sonraki).s} döneminde yaklaşık <b>${nf2(oran.tahmin)}</b> olur. Bu basit bir doğrusal eğilim hesabıdır, resmî tahmin değildir.`);
     if (k.n < 10) P.push(`Ortak dönem sayısı az (${k.n}). Az sayıda gözlemle bulunan sonuçlar temkinli okunmalı.`);
-    P.push("Unutma: İki göstergenin birlikte hareket etmesi, birinin diğerine yol açtığı anlamına gelmez. İkisini de etkileyen üçüncü bir etken olabilir.");
+    P.push("Unutmayın: İki göstergenin birlikte hareket etmesi, birinin diğerine yol açtığı anlamına gelmez. İkisini de etkileyen üçüncü bir etken olabilir.");
+    return EN ? yorumEN(R) : P;
+  }
+  function yorumEN(R) {
+    const { a, b, k, ilk, son, dk, oran, olcu } = R, r = k.r, ar = Math.abs(r), P = [];
+    P.push(`The ${olcu === "degisim" ? "annual changes" : "values"} of <b>${esc(a.ad)}</b> and <b>${esc(b.ad)}</b> were compared over ${k.n} common periods (${donem(ilk).s} – ${donem(son).s}). The relationship is <b>${gucAd(r)}</b>${ar >= 0.1 ? (r > 0 ? " and positive" : " and negative") : ""} (r = ${rYaz(r)}).`);
+    P.push(k.p < 0.05
+      ? `<b>The relationship is statistically significant</b> (p = ${pyaz(k.p)}). If there were no real link, a match this close would appear by chance ${k.p < 0.001 ? "less than once in a thousand" : nf(1).format(k.p * 100) + "% of the time"}; that is below the 5% threshold.`
+      : `<b>The relationship is not statistically significant</b> (p = ${pyaz(k.p)}). Even with no real link, this much agreement would appear by chance ${nf(0).format(k.p * 100)}% of the time, so the data are not enough to claim one.`);
+    if (dk && k.p < 0.05) P.push(dk.p >= 0.05 ? `<b>Note:</b> the link disappears when period-to-period changes are compared (r = ${rYaz(dk.r)}, p = ${pyaz(dk.p)}). The two most likely just grew over the same years; try “Annual changes”.` : `The link holds in period-to-period changes too (r = ${rYaz(dk.r)}, p = ${pyaz(dk.p)}), so it is not only a shared trend.`);
+    if (oran && oran.tahmin != null) P.push(`<b>Projection:</b> the ${olcu === "degisim" ? "gap between the two changes" : "ratio"} is now ${nf2(oran.son)}. If the trend of the last ${oran.m} periods continues it reaches about <b>${nf2(oran.tahmin)}</b> in ${donem(oran.sonraki).s}. This is a simple linear extension, not an official forecast.`);
+    if (k.n < 10) P.push(`Few common periods (${k.n}); read with caution.`);
+    P.push("Two indicators moving together does not mean one causes the other; a third factor may drive both.");
     return P;
   }
-  const YONTEM = "Göstergeler ortak dönemlere hizalandı; frekansları farklıysa yalnızca tam yıllar için yıllık ortalama alındı. İlişki Pearson korelasyonu (r) ile ölçüldü; anlamlılık iki yönlü t testiyle (serbestlik derecesi n − 2) sınandı ve %5 sınırı kullanıldı. Ortak zaman eğiliminin yanıltıcı etkisini görmek için dönemden döneme farklarda da korelasyon hesaplandı. Çok sayıda karşılaştırma yapıldığında p değerleri Benjamini-Hochberg yöntemiyle düzeltildi (q). Ön görüler son dönemlerin doğrusal eğiliminin bir adım uzatılmasıdır, resmî tahmin değildir.";
+  const YONTEM = EN ? "Indicators were aligned on common periods; where frequencies differ, annual averages of complete years were used. Relationships use Pearson correlation (r), tested with a two-sided t-test (n − 2 degrees of freedom) at the 5% level, and repeated on period-to-period changes to expose shared trends. More than two indicators are compared with the Friedman test (Kendall W for consistency) and paired t-tests. With many comparisons, p-values are adjusted with Benjamini-Hochberg (q). Projections extend the recent linear trend by one step and are not official forecasts." : "Göstergeler ortak dönemlere hizalandı; frekansları farklıysa yalnızca tam yıllar için yıllık ortalama alındı. İlişki Pearson korelasyonu (r) ile ölçüldü; anlamlılık iki yönlü t testiyle (serbestlik derecesi n − 2) sınandı ve %5 sınırı kullanıldı. Ortak zaman eğiliminin yanıltıcı etkisini görmek için dönemden döneme farklarda da korelasyon hesaplandı. Çok sayıda karşılaştırma yapıldığında p değerleri Benjamini-Hochberg yöntemiyle düzeltildi (q). İkiden fazla gösterge Friedman testiyle (tutarlılık için Kendall W) ve eşleştirilmiş t testleriyle karşılaştırıldı. Öngörüler, son dönemlerin doğrusal eğiliminin bir adım uzatılmasıdır; resmî tahmin değildir.";
 
   // =================== düzenlenebilir rapor: PDF, Word, HTML ===================
   function raporAc(baslik, govde) {
     let d = document.getElementById("rapor-d");
     if (!d) {
       d = document.createElement("dialog"); d.id = "rapor-d"; d.className = "rapor-d";
-      d.innerHTML = `<div class="rapor-arac"><b>Rapor taslağı</b><span>Metnin üzerine tıklayıp düzenleyebilirsin.</span><button class="btn ana" data-i="pdf">PDF olarak kaydet</button><button class="btn" data-i="word">Word (.doc)</button><button class="btn" data-i="html">HTML</button><button class="btn" data-i="kapat">Kapat</button></div><article id="rapor-k" contenteditable="true" spellcheck="true"></article>`;
+      d.innerHTML = `<div class="rapor-arac"><b>${T("Rapor taslağı", "Draft report")}</b><span>${T("Metnin üzerine tıklayarak düzenleyebilirsiniz.", "Click the text to edit it.")}</span><button class="btn ana" data-i="pdf">${T("PDF olarak kaydet", "Save as PDF")}</button><button class="btn" data-i="word">Word (.doc)</button><button class="btn" data-i="html">HTML</button><button class="btn" data-i="kapat">${T("Kapat", "Close")}</button></div><article id="rapor-k" contenteditable="true" spellcheck="true"></article>`;
       document.body.append(d);
       d.querySelector(".rapor-arac").onclick = (e) => {
         const i = e.target.dataset.i; if (!i) return;
         if (i === "kapat") return d.close();
         if (i === "pdf") { document.body.classList.add("yazdir"); print(); setTimeout(() => document.body.classList.remove("yazdir"), 500); return; }
         const k = d.querySelector("#rapor-k"), stil = `body{font:15px/1.55 -apple-system,Segoe UI,Arial,sans-serif;color:#1d1d1f;max-width:900px;margin:32px auto;padding:0 20px}h1{font-size:30px;letter-spacing:-.02em;margin:4px 0}h2{font-size:19px;margin:26px 0 8px}table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}th,td{border-bottom:1px solid #e5e5ea;padding:5px 8px;text-align:left}td.n{text-align:right}svg{max-width:100%;height:auto}.iki{display:grid;grid-template-columns:1fr 1fr;gap:18px}.ust{color:#6e6e73;font-size:13px}.evet{color:#248a3d;font-weight:600}.hayir{color:#86868b}footer{margin-top:28px;color:#6e6e73;font-size:12.5px}`;
-        const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>${esc(k.dataset.baslik)}</title><style>${stil}</style></head><body>${k.innerHTML}</body></html>`;
+        const html = `<!doctype html><html lang="${EN ? "en" : "tr"}"><head><meta charset="utf-8"><title>${esc(k.dataset.baslik)}</title><style>${stil}</style></head><body>${k.innerHTML}</body></html>`;
         const a = document.createElement("a");
         a.href = URL.createObjectURL(new Blob(["﻿" + html], { type: i === "word" ? "application/msword" : "text/html" }));
         a.download = `tuik-${k.dataset.baslik.toLocaleLowerCase("tr").replace(/[^a-z0-9çğıöşü]+/g, "-").slice(0, 50)}.${i === "word" ? "doc" : "html"}`; a.click();
       };
     }
     const k = d.querySelector("#rapor-k"); k.dataset.baslik = baslik;
-    k.innerHTML = govde + `<footer><p>Yöntem: ${YONTEM}</p><p>Veriler: TÜİK resmi veri servisi. Hazırlayan: TÜİK verileriyle Türkiye panosu, ${new Date().toLocaleDateString("tr-TR", { dateStyle: "long" })}. ${location.href}</p></footer>`;
+    k.innerHTML = govde + `<footer><p>${T("Yöntem", "Method")}: ${YONTEM}</p><p>${T("Veriler: TÜİK resmî veri servisi. Hazırlayan: TÜİK verileriyle Türkiye panosu", "Data: TÜİK official data service. Prepared with: Türkiye in TÜİK data")}, ${new Date().toLocaleDateString(LOC, { dateStyle: "long" })}. ${location.href}</p></footer>`;
     d.showModal(); d.scrollTop = 0;
   }
   const svgAl = (el) => { const s = el?.querySelector(".ch > svg"); if (!s) return ""; const c = s.cloneNode(true); c.setAttribute("xmlns", "http://www.w3.org/2000/svg"); c.setAttribute("width", s.viewBox.baseVal.width); c.setAttribute("height", s.viewBox.baseVal.height); return c.outerHTML; };
@@ -782,33 +937,33 @@
   // =================== karşılaştır ve pano oluştur sayfası ===================
   async function olusturSayfasi() {
     const K = await katalog(); menu(K.O, "olustur"); tema();
-    ustYazi("TÜİK verileriyle Türkiye · Oluştur");
-    document.querySelector(".bar h1").innerHTML = "<i></i>Karşılaştır, tara, pano oluştur";
-    document.querySelector(".bar p").textContent = "TÜİK göstergelerini istediğin gibi yan yana koy. İlişkilerin istatistiksel olarak anlamlı olup olmadığını gör, kendi panonu oluştur ve hepsini düzenlenebilir bir rapor olarak indir.";
-    document.getElementById("guncel").textContent = "Güncellendi: " + saat(K.O.guncellendi);
-    document.getElementById("say").textContent = `${K.metrik.length} gösterge`;
+    ustYazi(T("TÜİK verileriyle Türkiye · Karşılaştır", "Türkiye in TÜİK data · Compare"));
+    document.querySelector(".bar h1").innerHTML = "<i></i>" + T("Karşılaştırın, tarayın, pano oluşturun", "Compare, scan, build a dashboard");
+    document.querySelector(".bar p").textContent = T("TÜİK göstergelerini dilediğiniz gibi yan yana koyun. Aradaki ilişkinin ya da farkın istatistiksel olarak anlamlı olup olmadığını görün, kendi panonuzu oluşturun ve sonucu düzenlenebilir bir rapor olarak indirin.", "Put any TÜİK indicators side by side. See whether a relationship or a difference is statistically significant, build your own dashboard and download the result as an editable report.");
+    document.getElementById("guncel").textContent = saat(K.O.guncellendi);
+    document.getElementById("say").textContent = T(`${K.metrik.length} gösterge`, `${K.metrik.length} indicators`);
     document.querySelector(".setler")?.remove();
     const M = (id) => K.metrik.find((m) => m.id === id);
     const secHTML = (id) => `<select id="${id}">${K.K.map((k) => `<optgroup label="${esc(k.ad)}">${K.metrik.filter((m) => m.konu === k).map((m) => `<option value="${m.id}">${esc(m.ad)} · ${aralik(m)}</option>`).join("")}</optgroup>`).join("")}</select>`;
-    const olcuHTML = (id) => `<select id="${id}"><option value="duzey">Değerlerin kendisi</option><option value="degisim">Yıllık değişimler</option></select>`;
+    const olcuHTML = (id) => `<select id="${id}"><option value="duzey">${T("Değerlerin kendisi", "The values themselves")}</option><option value="degisim">${T("Yıllık değişimler", "Annual changes")}</option></select>`;
     const q = new URLSearchParams(location.search);
     const kp = document.getElementById("kpis"), grid = document.getElementById("grid");
     // sekmeler
     const sek = document.createElement("div"); sek.className = "secici sekme"; sek.setAttribute("role", "tablist");
-    const SK = [["kars", "İki göstergeyi karşılaştır"], ["tara", "Toplu tarama ve liste"], ["pano", "Otomatik pano oluştur"]];
+    const SK = [["kars", T("İki göstergeyi karşılaştır", "Compare two indicators")], ["coklu", T("İkiden fazla göstergeyi karşılaştır", "Compare more than two")], ["tara", T("Toplu tarama ve liste", "Scan and list")], ["pano", T("Otomatik pano oluştur", "Build a dashboard")]];
     sek.innerHTML = SK.map(([id, ad]) => `<button type="button" role="tab" data-s="${id}">${ad}</button>`).join("");
     kp.replaceWith(sek);
     const P = {}; SK.forEach(([id]) => { P[id] = document.createElement("section"); P[id].className = "panel"; P[id].dataset.s = id; });
-    grid.replaceWith(P.kars); P.kars.after(P.tara); P.tara.after(P.pano);
+    grid.replaceWith(P.kars); P.kars.after(P.coklu); P.coklu.after(P.tara); P.tara.after(P.pano);
     const ac = (s) => { sek.querySelectorAll("button").forEach((b) => b.setAttribute("aria-selected", b.dataset.s === s)); Object.values(P).forEach((p) => (p.hidden = p.dataset.s !== s)); const u = new URL(location); u.searchParams.set("s", s); history.replaceState(null, "", u); dispatchEvent(new Event("resize")); };
     sek.onclick = (e) => { const b = e.target.closest("button"); if (b) ac(b.dataset.s); };
     const LISTE = []; // kullanıcının biriktirdiği karşılaştırmalar
 
     // ---------- 1. iki gösterge ----------
-    P.kars.innerHTML = `<div class="kur"><label><span>1. gösterge</span>${secHTML("mA")}</label><span class="vs">ile</span><label><span>2. gösterge</span>${secHTML("mB")}</label><label><span>Neyi karşılaştıralım?</span>${olcuHTML("olcu")}</label>
-      <div class="ornek"><span>Örnekler:</span><button type="button" data-o="ekonomi.konut-satis.t|ulastirma.arac-sayisi.0|duzey">Konut satışı ↔ Otomobil sayısı</button><button type="button" data-o="fiyatlar.enflasyon-yillik.0|ekonomi.tuketici-guven.0|duzey">Enflasyon ↔ Tüketici güveni</button><button type="button" data-o="fiyatlar.ufe.0|fiyatlar.enflasyon-yillik.0|duzey">Üretici ↔ Tüketici fiyatları</button><button type="button" data-o="nufus.dogum-sayisi.0|nufus.ilk-evlenme.1|duzey">Doğum ↔ Evlenme yaşı</button><button type="button" data-o="dis-ticaret.ihracat-miktar.0|dis-ticaret.ithalat-miktar.0|degisim">İhracat ↔ İthalat</button></div></div>
+    P.kars.innerHTML = `<div class="kur"><label><span>${T("1. gösterge", "Indicator 1")}</span>${secHTML("mA")}</label><span class="vs">${T("ile", "and")}</span><label><span>${T("2. gösterge", "Indicator 2")}</span>${secHTML("mB")}</label><label><span>${T("Neyi karşılaştıralım?", "What to compare?")}</span>${olcuHTML("olcu")}</label>
+      <div class="ornek"><span>${T("Örnekler:", "Examples:")}</span><button type="button" data-o="ekonomi.konut-satis.t|ulastirma.arac-sayisi.0|duzey">${T("Konut satışı ↔ Otomobil sayısı", "House sales ↔ Cars")}</button><button type="button" data-o="fiyatlar.enflasyon-yillik.0|ekonomi.tuketici-guven.0|duzey">${T("Enflasyon ↔ Tüketici güveni", "Inflation ↔ Consumer confidence")}</button><button type="button" data-o="fiyatlar.ufe.0|fiyatlar.enflasyon-yillik.0|duzey">${T("Üretici ↔ Tüketici fiyatları", "Producer ↔ Consumer prices")}</button><button type="button" data-o="nufus.dogum-sayisi.0|nufus.ilk-evlenme.1|duzey">${T("Doğum ↔ Evlenme yaşı", "Births ↔ Age at marriage")}</button><button type="button" data-o="dis-ticaret.ihracat-miktar.0|dis-ticaret.ithalat-miktar.0|degisim">${T("İhracat ↔ İthalat", "Exports ↔ Imports")}</button></div></div>
       <section class="kpis sonuc-k"></section><article class="yorum"></article><section class="grid"></section>
-      <div class="eylem"><button class="btn ana" data-e="rapor" type="button">Rapor oluştur</button><button class="btn" data-e="liste" type="button">Listeye ekle</button><button class="btn" data-e="csv" type="button">Veriyi indir (CSV)</button><button class="btn" data-e="bag" type="button">Bağlantıyı kopyala</button></div>`;
+      <div class="eylem"><button class="btn ana" data-e="rapor" type="button">${T("Rapor oluştur", "Create report")}</button><button class="btn" data-e="liste" type="button">${T("Listeye ekle", "Add to list")}</button><button class="btn" data-e="csv" type="button">${T("Veriyi indir (CSV)", "Download data (CSV)")}</button><button class="btn" data-e="bag" type="button">${T("Bağlantıyı kopyala", "Copy link")}</button></div>`;
     const mA = P.kars.querySelector("#mA"), mB = P.kars.querySelector("#mB"), ol = P.kars.querySelector("#olcu");
     mA.value = M(q.get("a")) ? q.get("a") : M("ekonomi.konut-satis.t") ? "ekonomi.konut-satis.t" : K.metrik[0].id;
     mB.value = M(q.get("b")) ? q.get("b") : mA.value === "ulastirma.arac-sayisi.0" ? "ekonomi.konut-satis.t" : "ulastirma.arac-sayisi.0";
@@ -822,55 +977,55 @@
       const so = P.kars.querySelector(".sonuc-k"), yo = P.kars.querySelector(".yorum"), gr = P.kars.querySelector(".grid");
       so.innerHTML = gr.innerHTML = ""; kutular = [];
       if (!R.k) {
-        if (R.a.id === R.b.id) { yo.innerHTML = "<p>İki farklı gösterge seç.</p>"; return; }
+        if (R.a.id === R.b.id) { yo.innerHTML = `<p>${T("İki farklı gösterge seçin.", "Choose two different indicators.")}</p>`; return; }
         const kisa = [R.a, R.b].filter((m) => yillik(m.n).length < 6 || m.n.length < 6);
-        yo.innerHTML = `<h3>Bu karşılaştırma için yeterli ortak dönem yok</h3><p>İki göstergenin ortak dönem sayısı ${R.H.length}. Anlamlılık testi için en az 4 ortak dönem gerekir.</p>` +
+        yo.innerHTML = EN ? `<h3>Not enough common periods</h3><p>The two indicators share ${R.H.length} periods; the test needs at least 4. ${[R.a, R.b].map((m) => `<b>${esc(m.ad)}</b> covers ${aralik(m)}.`).join(" ")} Choose an indicator with a longer history; the list shows the years each one covers.</p>` : `<h3>Bu karşılaştırma için yeterli ortak dönem yok</h3><p>İki göstergenin ortak dönem sayısı ${R.H.length}. Anlamlılık testi için en az 4 ortak dönem gerekir.</p>` +
           `<p>${[R.a, R.b].map((m) => `<b>${esc(m.ad)}</b>: TÜİK'in veri servisinde ${aralik(m)} dönemi var (${m.n.length} ${{ M: "ay", Q: "çeyrek", S: "yarıyıl", Y: "yıl" }[m.fr]}).`).join(" ")}</p>` +
-          `<p>${kisa.length ? `Sorun <b>${kisa.map((m) => esc(m.ad)).join(" ve ")}</b> serisinin kısa olması. TÜİK bu göstergeyi yeni yöntemle yalnızca son yıllar için yayımlıyor.` : "İki seri farklı dönemleri kapsıyor."} ${R.a.fr !== R.b.fr ? "Göstergelerin sıklığı farklı olduğu için yalnızca tam yıllar karşılaştırılabiliyor." : ""} Daha uzun geçmişi olan bir gösterge seçmeni öneririm; seçim listesinde her göstergenin yanında hangi yılları kapsadığı yazıyor.</p>`;
+          `<p>${kisa.length ? `Sorun <b>${kisa.map((m) => esc(m.ad)).join(" ve ")}</b> serisinin kısa olması. TÜİK bu göstergeyi yeni yöntemle yalnızca son yıllar için yayımlıyor.` : "İki seri farklı dönemleri kapsıyor."} ${R.a.fr !== R.b.fr ? "Göstergelerin sıklığı farklı olduğu için yalnızca tam yıllar karşılaştırılabiliyor." : ""} Daha uzun geçmişi olan bir gösterge seçmenizi öneririz; seçim listesinde her göstergenin yanında hangi yılları kapsadığı yazıyor.</p>`;
         if (R.H.length >= 2) {
           const poz = R.H.every((h) => h[1] > 0 && h[2] > 0), s = (i) => R.H.map((h) => [h[0], poz ? (h[i] / R.H[0][i]) * 100 : h[i]]);
-          const el = kutuYap("Zaman içinde", `Ortak dönemlerdeki seyir${poz ? `, ${donem(R.H[0][0]).s} = 100` : ""}. Test yapılmadı.`, "genis", R.kaynak); gr.append(el);
+          const el = kutuYap(T("Zaman içinde", "Over time"), T(`Ortak dönemlerdeki seyir${poz ? `, ${donem(R.H[0][0]).s} = 100` : ""}. Test yapılmadı.`, `Common periods${poz ? `, ${donem(R.H[0][0]).s} = 100` : ""}. No test was run.`), "genis", R.kaynak); gr.append(el);
           kutular = [[el, { id: "k-e", tur: "cizgi", sifirdan: false, esik: poz ? 100 : null, esik_adi: poz ? `${donem(R.H[0][0]).s} = 100` : "", veri: { seriler: [{ ad: R.a.ad, noktalar: s(1) }, { ad: R.b.ad, noktalar: s(2) }] } }]]; ciz(el, kutular[0][1]);
         }
         return;
       }
       const { k, sp, dk, oran, H, a, b, olcu } = R, anl = k.p < 0.05;
-      so.innerHTML = kpiK("İlişkinin gücü (r)", rYaz(k.r), `${gucAd(k.r)}, ${k.r > 0 ? "aynı yönde" : "ters yönde"} · Spearman ${rYaz(sp.r)}`) +
-        kpiK("İstatistiksel olarak anlamlı mı?", `<span class="rozet ${anl ? "evet" : "hayir"}">${anl ? "Evet" : "Hayır"}</span>`, `p = ${pyaz(k.p)} · sınır 0,05`) +
-        kpiK("Ortak dönem", nf(0).format(k.n), `${donem(R.ilk).s} – ${donem(R.son).s}${frek(H[0][0]) === "Y" && (a.fr !== "Y" || b.fr !== "Y") ? " · yıllık ortalama" : ""}`) +
-        (dk ? kpiK("Eğilimden arındırılmış r", rYaz(dk.r), dk.p < 0.05 ? "Değişimlerde de anlamlı" : "Değişimlerde anlamlı değil") : "");
-      yo.innerHTML = `<h3>Otomatik yorum</h3>${R.yorum.map((s) => `<p>${s}</p>`).join("")}`;
+      so.innerHTML = kpiK(T("İlişkinin gücü (r)", "Strength (r)"), rYaz(k.r), `${gucAd(k.r)}, ${k.r > 0 ? T("aynı yönde", "same direction") : T("ters yönde", "opposite direction")} · Spearman ${rYaz(sp.r)}`) +
+        kpiK(T("İstatistiksel olarak anlamlı mı?", "Statistically significant?"), `<span class="rozet ${anl ? "evet" : "hayir"}">${anl ? T("Evet", "Yes") : T("Hayır", "No")}</span>`, `p = ${pyaz(k.p)} · ${T("sınır 0,05", "threshold 0.05")}`) +
+        kpiK(T("Ortak dönem", "Common periods"), nf(0).format(k.n), `${donem(R.ilk).s} – ${donem(R.son).s}${frek(H[0][0]) === "Y" && (a.fr !== "Y" || b.fr !== "Y") ? T(" · yıllık ortalama", " · annual average") : ""}`) +
+        (dk ? kpiK(T("Eğilimden arındırılmış r", "Detrended r"), rYaz(dk.r), dk.p < 0.05 ? T("Değişimlerde de anlamlı", "Also significant in changes") : T("Değişimlerde anlamlı değil", "Not significant in changes")) : "");
+      yo.innerHTML = `<h3>${T("Otomatik yorum", "Automatic interpretation")}</h3>${R.yorum.map((s) => `<p>${s}</p>`).join("")}`;
       const poz = olcu === "duzey" && H.every((h) => h[1] > 0 && h[2] > 0);
       const seri = (i) => H.map((h) => [h[0], poz ? (h[i] / H[0][i]) * 100 : h[i]]);
       const gE = { id: "k-e", tur: "cizgi", sifirdan: false, esik: poz ? 100 : null, esik_adi: poz ? `${donem(H[0][0]).s} = 100` : "", veri: { seriler: [{ ad: a.ad, noktalar: seri(1) }, { ad: b.ad, noktalar: seri(2) }] } };
-      const gO = { id: "k-o", tur: "cizgi", sifirdan: false, veri: { seriler: [{ ad: olcu === "degisim" ? "Fark" : "Oran", noktalar: R.O }, ...(oran && oran.tahmin != null ? [{ ad: "Eğilim (ön görü)", kesik: true, noktalar: [R.O[R.O.length - 1], [oran.sonraki, oran.tahmin]] }] : [])] } };
-      const gS = { id: "k-s", tur: "serpme", veri: { noktalar: H }, xad: a.ad, yad: b.ad, egim: k.egim, kesen: k.kesen, baslik: "Serpme" };
-      kutular = [[kutuYap("Zaman içinde", poz ? `İki gösterge ${donem(H[0][0]).s} = 100 alınarak aynı ölçeğe getirildi.` : olcu === "degisim" ? "İki göstergenin yıllık değişimleri." : "İki göstergenin değerleri.", "genis", R.kaynak), gE],
-        [kutuYap("Serpme grafiği", "Her nokta bir dönem. Kesikli çizgi ortalama ilişkiyi gösterir; koyu noktalar daha yeni dönemler.", "", R.kaynak), gS],
-        [kutuYap(olcu === "degisim" ? "Fark" : "Oran", olcu === "degisim" ? `${esc(a.ad)} değişimi eksi ${esc(b.ad)} değişimi.` : R.ters ? `${esc(b.ad)} ÷ ${esc(a.ad)}. Kesikli kısım basit eğilim ön görüsü.` : `${esc(a.ad)} ÷ ${esc(b.ad)}. Kesikli kısım basit eğilim ön görüsü.`, "genis", R.kaynak), gO]];
+      const gO = { id: "k-o", tur: "cizgi", sifirdan: false, veri: { seriler: [{ ad: olcu === "degisim" ? T("Fark", "Difference") : T("Oran", "Ratio"), noktalar: R.O }, ...(oran && oran.tahmin != null ? [{ ad: T("Eğilim (öngörü)", "Trend (projection)"), kesik: true, noktalar: [R.O[R.O.length - 1], [oran.sonraki, oran.tahmin]] }] : [])] } };
+      const gS = { id: "k-s", tur: "serpme", veri: { noktalar: H }, xad: a.ad, yad: b.ad, egim: k.egim, kesen: k.kesen, baslik: T("Serpme", "Scatter") };
+      kutular = [[kutuYap(T("Zaman içinde", "Over time"), poz ? T(`İki gösterge ${donem(H[0][0]).s} = 100 alınarak aynı ölçeğe getirildi.`, `Both indexed to ${donem(H[0][0]).s} = 100.`) : olcu === "degisim" ? T("İki göstergenin yıllık değişimleri.", "Annual changes of both indicators.") : T("İki göstergenin değerleri.", "Values of both indicators."), "genis", R.kaynak), gE],
+        [kutuYap(T("Serpme grafiği", "Scatter plot"), T("Her nokta bir dönemi gösterir. Kesikli çizgi ortalama ilişkiyi, koyu noktalar daha yeni dönemleri gösterir.", "Each dot is a period. The dashed line shows the average relationship; darker dots are more recent."), "", R.kaynak), gS],
+        [kutuYap(olcu === "degisim" ? T("Fark", "Difference") : T("Oran", "Ratio"), olcu === "degisim" ? T(`${esc(a.ad)} değişimi eksi ${esc(b.ad)} değişimi.`, `Change in ${esc(a.ad)} minus change in ${esc(b.ad)}.`) : (R.ters ? `${esc(b.ad)} ÷ ${esc(a.ad)}. ` : `${esc(a.ad)} ÷ ${esc(b.ad)}. `) + T("Kesikli kısım, basit eğilimin bir adım uzatılmasıdır.", "The dashed part extends the simple trend by one step."), "genis", R.kaynak), gO]];
       kutular.forEach(([el]) => gr.append(el)); kutular.forEach(([el, g]) => el.offsetParent && ciz(el, g));
     }
     [mA, mB, ol].forEach((s) => (s.onchange = kars));
     P.kars.querySelector(".ornek").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; const [x, y, o] = b.dataset.o.split("|"); mA.value = x; mB.value = y; ol.value = o; kars(); };
-    const istatTablo = (S) => `<table class="tablo-s"><thead><tr><th>1. gösterge</th><th>2. gösterge</th><th>Ölçü</th><th class="n">n</th><th class="n">r</th><th class="n">p</th><th class="n">q (düzeltilmiş)</th><th>Anlamlı mı?</th></tr></thead><tbody>${S.map((s) => `<tr><td>${esc(s.a.ad)}</td><td>${esc(s.b.ad)}</td><td>${s.olcu === "degisim" ? "Yıllık değişim" : "Değer"}</td><td class="n">${s.k.n}</td><td class="n">${rYaz(s.k.r)}</td><td class="n">${pyaz(s.k.p)}</td><td class="n">${s.q != null ? pyaz(s.q) : "–"}</td><td><span class="${(s.q ?? s.k.p) < 0.05 ? "evet" : "hayir"}">${(s.q ?? s.k.p) < 0.05 ? "Evet" : "Hayır"}</span>${s.dk && s.k.p < 0.05 && s.dk.p >= 0.05 ? ' <span class="uyari" title="Değişimlerde ilişki kayboluyor: ortak eğilim kaynaklı olabilir">eğilim?</span>' : ""}</td></tr>`).join("")}</tbody></table>`;
+    const istatTablo = (S) => `<table class="tablo-s"><thead><tr><th>${T("1. gösterge", "Indicator 1")}</th><th>${T("2. gösterge", "Indicator 2")}</th><th>${T("Ölçü", "Measure")}</th><th class="n">n</th><th class="n">r</th><th class="n">p</th><th class="n">${T("q (düzeltilmiş)", "q (adjusted)")}</th><th>${T("Anlamlı mı?", "Significant?")}</th></tr></thead><tbody>${S.map((s) => `<tr><td>${esc(s.a.ad)}</td><td>${esc(s.b.ad)}</td><td>${s.olcu === "degisim" ? T("Yıllık değişim", "Annual change") : T("Değer", "Value")}</td><td class="n">${s.k.n}</td><td class="n">${rYaz(s.k.r)}</td><td class="n">${pyaz(s.k.p)}</td><td class="n">${s.q != null ? pyaz(s.q) : "–"}</td><td><span class="${(s.q ?? s.k.p) < 0.05 ? "evet" : "hayir"}">${(s.q ?? s.k.p) < 0.05 ? T("Evet", "Yes") : T("Hayır", "No")}</span>${s.dk && s.k.p < 0.05 && s.dk.p >= 0.05 ? ' <span class="uyari" title="' + T("Değişimlerde ilişki kayboluyor; ortak bir eğilimden kaynaklanıyor olabilir.", "The link disappears in changes; it may come from a shared trend.") + '">' + T("eğilim?", "trend?") + '</span>' : ""}</td></tr>`).join("")}</tbody></table>`;
     P.kars.querySelector(".eylem").onclick = (e) => {
       const i = e.target.dataset.e; if (!i || !R.k) return;
-      if (i === "bag") { navigator.clipboard?.writeText(location.href); e.target.textContent = "Kopyalandı"; }
-      if (i === "liste") { if (!LISTE.some((s) => s.a === R.a && s.b === R.b && s.olcu === R.olcu)) LISTE.push(R); listeCiz(); e.target.textContent = `Listeye eklendi (${LISTE.length})`; }
-      if (i === "csv") { const s = [["Dönem", R.a.ad, R.b.ad], ...R.H].map((r) => r.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(";")).join("\n"); const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + s], { type: "text/csv" })); a.download = "tuik-karsilastirma.csv"; a.click(); }
-      if (i === "rapor") raporAc(`${R.a.ad} ile ${R.b.ad}`, `<p class="ust">TÜİK verileriyle Türkiye · Karşılaştırma raporu</p><h1>${esc(R.a.ad)} ile ${esc(R.b.ad)}</h1><p class="ust">${R.olcu === "degisim" ? "Yıllık değişimler" : "Değerlerin kendisi"} · ${R.k.n} ortak dönem · ${esc(R.kaynak)}</p>
-        <h2>Özet</h2>${istatTablo([R])}<h2>Yorum</h2>${R.yorum.map((s) => `<p>${s}</p>`).join("")}<h2>Zaman içinde</h2>${svgAl(kutular[0][0])}<div class="iki"><div><h2>Serpme grafiği</h2>${svgAl(kutular[1][0])}</div><div><h2>${R.olcu === "degisim" ? "Fark" : "Oran"}</h2>${svgAl(kutular[2][0])}</div></div>
-        <h2>Veri</h2><table><tr><th>Dönem</th><th>${esc(R.a.ad)}</th><th>${esc(R.b.ad)}</th></tr>${R.H.map(([p, u, v]) => `<tr><td>${donem(p).s}</td><td class="n">${nf2(u)}</td><td class="n">${nf2(v)}</td></tr>`).join("")}</table>`);
+      if (i === "bag") { navigator.clipboard?.writeText(location.href); e.target.textContent = T("Kopyalandı", "Copied"); }
+      if (i === "liste") { if (!LISTE.some((s) => s.a === R.a && s.b === R.b && s.olcu === R.olcu)) LISTE.push(R); listeCiz(); e.target.textContent = T(`Listeye eklendi (${LISTE.length})`, `Added (${LISTE.length})`); }
+      if (i === "csv") { const s = [[T("Dönem", "Period"), R.a.ad, R.b.ad], ...R.H].map((r) => r.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(";")).join("\n"); const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + s], { type: "text/csv" })); a.download = "tuik-karsilastirma.csv"; a.click(); }
+      if (i === "rapor") raporAc(`${R.a.ad} ${T("ile", "and")} ${R.b.ad}`, `<p class="ust">${T("TÜİK verileriyle Türkiye · Karşılaştırma raporu", "Türkiye in TÜİK data · Comparison report")}</p><h1>${esc(R.a.ad)} ${T("ile", "and")} ${esc(R.b.ad)}</h1><p class="ust">${R.olcu === "degisim" ? T("Yıllık değişimler", "Annual changes") : T("Değerlerin kendisi", "The values themselves")} · ${R.k.n} ${T("ortak dönem", "common periods")} · ${esc(R.kaynak)}</p>
+        <h2>${T("Özet", "Summary")}</h2>${istatTablo([R])}<h2>${T("Yorum", "Interpretation")}</h2>${R.yorum.map((s) => `<p>${s}</p>`).join("")}<h2>${T("Zaman içinde", "Over time")}</h2>${svgAl(kutular[0][0])}<div class="iki"><div><h2>${T("Serpme grafiği", "Scatter plot")}</h2>${svgAl(kutular[1][0])}</div><div><h2>${R.olcu === "degisim" ? T("Fark", "Difference") : T("Oran", "Ratio")}</h2>${svgAl(kutular[2][0])}</div></div>
+        <h2>${T("Veri", "Data")}</h2><table><tr><th>${T("Dönem", "Period")}</th><th>${esc(R.a.ad)}</th><th>${esc(R.b.ad)}</th></tr>${R.H.map(([p, u, v]) => `<tr><td>${donem(p).s}</td><td class="n">${nf2(u)}</td><td class="n">${nf2(v)}</td></tr>`).join("")}</table>`);
     };
 
     // ---------- 2. toplu tarama ve liste ----------
-    P.tara.innerHTML = `<div class="kur"><label><span>Bu göstergeyi</span>${secHTML("tA")}</label><span class="vs">diğer tüm göstergelerle</span><label><span>Ölçü</span>${olcuHTML("tO").replace('value="degisim"', 'value="degisim" selected')}</label><button class="btn ana" id="tBas" type="button">Tara</button></div>
-      <article class="yorum" id="tYorum"><h3>Nasıl çalışır?</h3><p>Seçtiğin göstergeyi panodaki diğer ${K.metrik.length - 1} göstergeyle tek tek karşılaştırır ve en anlamlı ilişkileri üstte listeler. Çok sayıda karşılaştırma yapınca bazıları şans eseri “anlamlı” çıkar; bu yüzden tabloda düzeltilmiş p değeri (q) de var ve karar q'ya göre verilir.</p></article>
-      <div id="tSonuc"></div><h2 class="bolum">Karşılaştırma listem</h2><p class="bolum-alt">“İki göstergeyi karşılaştır” sekmesinde “Listeye ekle” dediğin karşılaştırmalar burada birikir.</p><div id="liste"></div>
-      <div class="eylem"><button class="btn ana" data-e="rapor" type="button">Listeden rapor oluştur</button><button class="btn" data-e="csv" type="button">Listeyi indir (CSV)</button><button class="btn" data-e="bos" type="button">Listeyi temizle</button></div>`;
+    P.tara.innerHTML = `<div class="kur"><label><span>${T("Bu göstergeyi", "This indicator")}</span>${secHTML("tA")}</label><span class="vs">${T("diğer tüm göstergelerle", "against all others")}</span><label><span>${T("Ölçü", "Measure")}</span>${olcuHTML("tO").replace('value="degisim"', 'value="degisim" selected')}</label><button class="btn ana" id="tBas" type="button">${T("Tara", "Scan")}</button></div>
+      <article class="yorum" id="tYorum"><h3>${T("Nasıl çalışır?", "How does it work?")}</h3><p>${T(`Seçtiğiniz gösterge, panodaki diğer ${K.metrik.length - 1} göstergeyle tek tek karşılaştırılır ve en anlamlı ilişkiler üstte listelenir. Çok sayıda karşılaştırma yapıldığında bazı sonuçlar şans eseri “anlamlı” çıkar. Bu yüzden tabloda düzeltilmiş p değeri (q) de yer alır ve karar q'ya göre verilir.`, `The chosen indicator is compared with each of the other ${K.metrik.length - 1} indicators and the strongest links are listed first. With many comparisons some come out “significant” by chance, so the table also shows the adjusted p-value (q), and decisions use q.`)}</p></article>
+      <div id="tSonuc"></div><h2 class="bolum">${T("Karşılaştırma listem", "My comparison list")}</h2><p class="bolum-alt">${T("“İki göstergeyi karşılaştır” sekmesinde listeye eklediğiniz karşılaştırmalar burada birikir.", "Comparisons you add in the “Compare two indicators” tab collect here.")}</p><div id="liste"></div>
+      <div class="eylem"><button class="btn ana" data-e="rapor" type="button">${T("Listeden rapor oluştur", "Report from list")}</button><button class="btn" data-e="csv" type="button">${T("Listeyi indir (CSV)", "Download list (CSV)")}</button><button class="btn" data-e="bos" type="button">${T("Listeyi temizle", "Clear list")}</button></div>`;
     function listeCiz() {
       const L = P.tara.querySelector("#liste");
-      if (!LISTE.length) { L.innerHTML = `<p class="bos-k">Liste boş. Bir karşılaştırma yapıp “Listeye ekle”ye bas ya da tarama sonuçlarından ekle.</p>`; return; }
+      if (!LISTE.length) { L.innerHTML = `<p class="bos-k">${T("Liste boş. Bir karşılaştırma yapıp “Listeye ekle” düğmesine basın ya da tarama sonuçlarından ekleyin.", "The list is empty. Run a comparison and press “Add to list”, or add from scan results.")}</p>`; return; }
       const q = bh(LISTE.map((s) => s.k.p)); LISTE.forEach((s, i) => (s.q = LISTE.length > 1 ? q[i] : null));
       L.innerHTML = istatTablo(LISTE);
     }
@@ -882,74 +1037,123 @@
       const q = bh(TS.map((s) => s.k.p)); TS.forEach((s, i) => (s.q = q[i]));
       TS.sort((x, y) => x.q - y.q || Math.abs(y.k.r) - Math.abs(x.k.r));
       const an = TS.filter((s) => s.q < 0.05), tr = an.filter((s) => s.dk && s.dk.p >= 0.05);
-      P.tara.querySelector("#tYorum").innerHTML = `<h3>Otomatik yorum</h3><p><b>${esc(a.ad)}</b> ${TS.length} göstergeyle karşılaştırıldı. Çoklu test düzeltmesinden sonra <b>${an.length}</b> ilişki istatistiksel olarak anlamlı çıktı.${an.length ? ` En güçlüsü <b>${esc(an[0].b.ad)}</b> ile (r = ${rYaz(an[0].k.r)}).` : ""}</p>${tr.length ? `<p>Bu anlamlı ilişkilerden ${tr.length} tanesi dönemden döneme değişimlere bakınca kayboluyor (tabloda “eğilim?” işaretli). Bunlar büyük olasılıkla iki göstergenin aynı dönemde birlikte büyümesinden kaynaklanıyor.</p>` : ""}<p>Satıra tıklayınca o karşılaştırma ayrıntılı açılır. İlişki, nedensellik anlamına gelmez.</p>`;
-      P.tara.querySelector("#tSonuc").innerHTML = istatTablo(TS.slice(0, 25)).replace(/<tr><td>/g, (m, i) => m) + `<p class="bolum-alt">${TS.length > 25 ? `İlk 25 sonuç gösteriliyor. ` : ""}<button class="btn" id="tEkle" type="button">Anlamlı olanları listeme ekle</button></p>`;
+      P.tara.querySelector("#tYorum").innerHTML = EN ? `<h3>Automatic interpretation</h3><p><b>${esc(a.ad)}</b> was compared with ${TS.length} indicators. After adjusting for multiple testing, <b>${an.length}</b> links are statistically significant.${an.length ? ` The strongest is with <b>${esc(an[0].b.ad)}</b> (r = ${rYaz(an[0].k.r)}).` : ""}</p>${tr.length ? `<p>${tr.length} of these disappear when period-to-period changes are compared (marked “trend?”); they most likely reflect two indicators growing over the same years.</p>` : ""}<p>Click a row to open that comparison. Correlation is not causation.</p>`
+        : `<h3>Otomatik yorum</h3><p><b>${esc(a.ad)}</b> ${TS.length} göstergeyle karşılaştırıldı. Çoklu test düzeltmesinden sonra <b>${an.length}</b> ilişki istatistiksel olarak anlamlı çıktı.${an.length ? ` En güçlü ilişki <b>${esc(an[0].b.ad)}</b> ile (r = ${rYaz(an[0].k.r)}).` : ""}</p>${tr.length ? `<p>Bu anlamlı ilişkilerden ${tr.length} tanesi, dönemden döneme değişimlere bakıldığında kayboluyor (tabloda “eğilim?” işaretli). Bunlar büyük olasılıkla iki göstergenin aynı yıllarda birlikte büyümesinden kaynaklanıyor.</p>` : ""}<p>Bir satıra tıkladığınızda o karşılaştırma ayrıntılı olarak açılır. İki göstergenin birlikte hareket etmesi, birinin diğerine yol açtığını göstermez.</p>`;
+      P.tara.querySelector("#tSonuc").innerHTML = istatTablo(TS.slice(0, 25)).replace(/<tr><td>/g, (m, i) => m) + `<p class="bolum-alt">${TS.length > 25 ? T("İlk 25 sonuç gösteriliyor. ", "Showing the first 25. ") : ""}<button class="btn" id="tEkle" type="button">${T("Anlamlı olanları listeme ekle", "Add significant ones to my list")}</button></p>`;
       P.tara.querySelectorAll("#tSonuc tbody tr").forEach((tr, i) => { tr.tabIndex = 0; tr.onclick = () => { const s = TS[i]; mA.value = s.a.id; mB.value = s.b.id; ol.value = s.olcu; ac("kars"); kars(); scrollTo({ top: 0, behavior: "smooth" }); }; });
-      P.tara.querySelector("#tEkle").onclick = (e) => { an.forEach((s) => LISTE.includes(s) || LISTE.push(s)); listeCiz(); e.target.textContent = `${an.length} karşılaştırma eklendi`; };
+      P.tara.querySelector("#tEkle").onclick = (e) => { an.forEach((s) => LISTE.includes(s) || LISTE.push(s)); listeCiz(); e.target.textContent = T(`${an.length} karşılaştırma eklendi`, `${an.length} added`); };
     };
     P.tara.querySelector(".eylem").onclick = (e) => {
       const i = e.target.dataset.e; if (!i) return;
       if (i === "bos") { LISTE.length = 0; listeCiz(); }
-      if (i === "csv" && LISTE.length) { const s = [["1. gösterge", "2. gösterge", "Ölçü", "n", "r", "p", "q", "Anlamlı"], ...LISTE.map((s) => [s.a.ad, s.b.ad, s.olcu, s.k.n, s.k.r, s.k.p, s.q ?? "", (s.q ?? s.k.p) < 0.05 ? "Evet" : "Hayır"])].map((r) => r.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(";")).join("\n"); const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + s], { type: "text/csv" })); a.download = "tuik-karsilastirma-listesi.csv"; a.click(); }
-      if (i === "rapor" && LISTE.length) raporAc("Karşılaştırma listesi", `<p class="ust">TÜİK verileriyle Türkiye · Toplu karşılaştırma raporu</p><h1>${LISTE.length} karşılaştırma</h1><h2>Anlamlılık tablosu</h2>${istatTablo(LISTE)}<h2>Karşılaştırmalar tek tek</h2>${LISTE.map((s) => `<h3>${esc(s.a.ad)} ile ${esc(s.b.ad)}</h3>${s.yorum.slice(0, -1).map((x) => `<p>${x}</p>`).join("")}`).join("")}<p>İki göstergenin birlikte hareket etmesi, birinin diğerine yol açtığı anlamına gelmez.</p>`);
+      if (i === "csv" && LISTE.length) { const s = [[T("1. gösterge", "Indicator 1"), T("2. gösterge", "Indicator 2"), T("Ölçü", "Measure"), "n", "r", "p", "q", T("Anlamlı", "Significant")], ...LISTE.map((s) => [s.a.ad, s.b.ad, s.olcu, s.k.n, s.k.r, s.k.p, s.q ?? "", (s.q ?? s.k.p) < 0.05 ? T("Evet", "Yes") : T("Hayır", "No")])].map((r) => r.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(";")).join("\n"); const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + s], { type: "text/csv" })); a.download = "tuik-karsilastirma-listesi.csv"; a.click(); }
+      if (i === "rapor" && LISTE.length) raporAc(T("Karşılaştırma listesi", "Comparison list"), `<p class="ust">${T("TÜİK verileriyle Türkiye · Toplu karşılaştırma raporu", "Türkiye in TÜİK data · Comparison report")}</p><h1>${T(`${LISTE.length} karşılaştırma`, `${LISTE.length} comparisons`)}</h1><h2>${T("Anlamlılık tablosu", "Significance table")}</h2>${istatTablo(LISTE)}<h2>${T("Karşılaştırmalar tek tek", "Each comparison")}</h2>${LISTE.map((s) => `<h3>${esc(s.a.ad)} ${T("ile", "and")} ${esc(s.b.ad)}</h3>${s.yorum.slice(0, -1).map((x) => `<p>${x}</p>`).join("")}`).join("")}<p>${T("İki göstergenin birlikte hareket etmesi, birinin diğerine yol açtığını göstermez.", "Two indicators moving together does not mean one causes the other.")}</p>`);
     };
 
-    // ---------- 3. otomatik pano ----------
-    P.pano.innerHTML = `<div class="kur kur-pano"><label class="genis-l"><span>Göstergeleri seç (en fazla 12)</span><input type="search" id="pF" placeholder="Süz: konut, fiyat, nüfus…" autocomplete="off"></label>
+    // ponytail: en fazla 5 gösterge, çünkü palette 5 renk var; renkler döngüye girmesin.
+    // ---------- 3. ikiden fazla gösterge (Friedman) ----------
+    P.coklu.innerHTML = `<div class="kur kur-pano"><label class="genis-l"><span>${T("Karşılaştırılacak göstergeleri seçin (en az 3, en fazla 5)", "Choose the indicators to compare (3 to 5)")}</span><input type="search" id="cF" placeholder="${T("Süzün: konut, fiyat, nüfus…", "Filter: housing, price, population…")}" autocomplete="off"></label>
+      <div class="secim" id="cSec">${K.K.map((k) => { const ms = K.metrik.filter((m) => m.konu === k); return ms.length ? `<div class="grup"><b class="gb"><i></i>${esc(k.ad)}</b>${ms.map((m) => `<label data-t="${esc(nrm(m.ad + " " + k.ad))}"><input type="checkbox" value="${m.id}"> ${esc(m.ad)} <small>${aralik(m)}</small></label>`).join("")}</div>` : ""; }).join("")}</div>
+      <div class="pano-alt"><label><span>${T("Ölçü", "Measure")}</span><select id="cO"><option value="degisim">${T("Yıllık değişim", "Annual change")}</option><option value="duzey">${T("Değerlerin kendisi", "The values themselves")}</option></select></label><span id="cSay"></span><button class="btn ana" id="cBas" type="button">${T("Karşılaştır", "Compare")}</button></div></div>
+      <article class="yorum" id="cYorum"><h3>${T("Nasıl çalışır?", "How does it work?")}</h3><p>${T("Seçtiğiniz göstergeler ortak yıllara hizalanır. Friedman testi, her yıl göstergeleri kendi içinde sıralar ve bazı göstergelerin düzenli olarak öne çıkıp çıkmadığını sınar. Ardından her ikili ayrıca karşılaştırılır; çok sayıda test yapıldığı için p değerleri düzeltilir (q).", "The indicators are aligned on common years. The Friedman test ranks them within each year and checks whether some come out ahead consistently. Each pair is then compared on its own; p-values are adjusted because many tests are run (q).")}</p><p>${T("Birimleri farklı göstergeleri karşılaştırırken “Yıllık değişim” ölçüsünü kullanın. Böylece örneğin konut satışı ile enflasyon aynı ölçekte kıyaslanır.", "Use “Annual change” when the units differ, so that, for example, house sales and inflation are compared on the same scale.")}</p></article>
+      <div id="cSonuc"></div>`;
+    const cSec = P.coklu.querySelector("#cSec"), cSay = P.coklu.querySelector("#cSay"), cO = P.coklu.querySelector("#cO");
+    const cSecili = () => [...cSec.querySelectorAll("input:checked")].map((i) => M(i.value));
+    const cSayYaz = () => (cSay.textContent = T(`${cSecili().length} gösterge seçildi`, `${cSecili().length} selected`));
+    P.coklu.querySelector("#cF").oninput = (e) => { const v = nrm(e.target.value); cSec.querySelectorAll("label").forEach((l) => (l.hidden = v && !l.dataset.t.includes(v))); cSec.querySelectorAll(".grup").forEach((f) => (f.hidden = ![...f.querySelectorAll("label")].some((l) => !l.hidden))); };
+    cSec.onchange = (e) => { if (cSecili().length > 5) e.target.checked = false; cSayYaz(); };
+    ((q.get("c") || "fiyatlar.enflasyon-yillik.0,ekonomi.konut-satis.t,dis-ticaret.ihracat-miktar.0,dis-ticaret.ithalat-miktar.0").split(",")).forEach((id) => { const i = cSec.querySelector(`input[value="${id}"]`); if (i) i.checked = true; });
+    if (q.get("co") === "duzey") cO.value = "duzey";
+    cSayYaz();
+    let CK = [], CR = null;
+    function cokluKur() {
+      const S = cSecili(), out = P.coklu.querySelector("#cSonuc");
+      const u = new URL(location); u.searchParams.set("c", S.map((m) => m.id).join(",")); u.searchParams.set("co", cO.value); history.replaceState(null, "", u);
+      CK = []; CR = null;
+      if (S.length < 3) { out.innerHTML = `<p class="bos-k">${T("En az üç gösterge seçin. İki gösterge için “İki göstergeyi karşılaştır” sekmesini kullanın.", "Choose at least three indicators. For two, use the “Compare two indicators” tab.")}</p>`; return; }
+      const R = cokluKarsilastir(S, cO.value);
+      if (!R.f) { out.innerHTML = `<p class="bos-k">${T(`Seçilen göstergelerin ortak yıl sayısı ${R.ortak.length}. Test için en az 4 ortak yıl gerekir. Daha uzun geçmişi olan göstergeler seçin; listede her göstergenin kapsadığı yıllar yazıyor.`, `The chosen indicators share ${R.ortak.length} years. The test needs at least 4. Choose indicators with longer histories; the list shows the years each one covers.`)}</p>`; return; }
+      CR = R;
+      const anl = R.f.p < 0.05, deg = R.olcu === "degisim", bir = deg ? (S.every((m) => m.birim === "%") ? T("puan", "pts") : "%") : S[0].birim;
+      out.innerHTML = `<section class="kpis">${kpiK(T("Fark anlamlı mı?", "Is the difference significant?"), `<span class="rozet ${anl ? "evet" : "hayir"}">${anl ? T("Evet", "Yes") : T("Hayır", "No")}</span>`, `Friedman p = ${pyaz(R.f.p)} · ${T("sınır 0,05", "threshold 0.05")}`)}${kpiK("Friedman χ²", nf(2).format(R.f.ki), T(`serbestlik derecesi ${S.length - 1}`, `${S.length - 1} degrees of freedom`))}${kpiK(T("Sıralamanın tutarlılığı (W)", "Ranking consistency (W)"), nf(2).format(R.f.W), T("0 = her yıl farklı, 1 = her yıl aynı", "0 = changes every year, 1 = same every year"))}${kpiK(T("Ortak yıl", "Common years"), nf(0).format(R.ortak.length), `${R.ortak[0]}–${R.ortak[R.ortak.length - 1]}`)}</section>
+        <article class="yorum"><h3>${T("Otomatik yorum", "Automatic interpretation")}</h3>${R.yorum.map((s) => `<p>${s}</p>`).join("")}</article><section class="grid" id="cGrid"></section>
+        <h2 class="bolum">${T("İkili karşılaştırmalar", "Pairwise comparisons")}</h2><p class="bolum-alt">${T("Eşleştirilmiş t testi; q, çoklu test için düzeltilmiş p değeridir. Karar q'ya göre verilir.", "Paired t-test; q is the p-value adjusted for multiple testing. Decisions use q.")}</p>
+        <table class="tablo-s"><thead><tr><th>${T("1. gösterge", "Indicator 1")}</th><th>${T("2. gösterge", "Indicator 2")}</th><th class="n">${T("Ortalama fark", "Mean difference")}</th><th class="n">p</th><th class="n">q</th><th>${T("Anlamlı mı?", "Significant?")}</th></tr></thead><tbody>${R.ciftler.slice().sort((x, y) => x.q - y.q).map((c) => `<tr><td>${esc(c.a.ad)}</td><td>${esc(c.b.ad)}</td><td class="n">${nf2(c.m)}</td><td class="n">${pyaz(c.p)}</td><td class="n">${pyaz(c.q)}</td><td><span class="${c.q < 0.05 ? "evet" : "hayir"}">${c.q < 0.05 ? T("Evet", "Yes") : T("Hayır", "No")}</span></td></tr>`).join("")}</tbody></table>
+        <div class="eylem"><button class="btn ana" data-e="rapor" type="button">${T("Rapor oluştur", "Create report")}</button><button class="btn" data-e="csv" type="button">${T("Veriyi indir (CSV)", "Download data (CSV)")}</button><button class="btn" data-e="bag" type="button">${T("Bağlantıyı kopyala", "Copy link")}</button></div>`;
+      const cg = out.querySelector("#cGrid");
+      const gZ = { id: "c-z", tur: "cizgi", sifirdan: false, birim: deg ? "" : S[0].birim, veri: { seriler: S.map((m, j) => ({ ad: m.ad, noktalar: R.ortak.map((p, x) => [p, R.M[x][j]]) })) } };
+      const gO = { id: "c-o", tur: "cubuk", birim: deg ? "" : S[0].birim, veri: { donem: `${R.ortak[0]}–${R.ortak[R.ortak.length - 1]}`, kategoriler: R.sira.map((j) => [S[j].ad, R.ort[j]]) } };
+      CK = [[kutuYap(T("Yıllara göre", "By year"), deg ? T(`Her göstergenin yıllık değişimi (${bir}).`, `Annual change of each indicator (${bir}).`) : T("Göstergelerin ortak yıllardaki değerleri.", "Values in the common years."), "genis", R.kaynak), gZ],
+        [kutuYap(T("Ortalamalar", "Averages"), T(`${R.ortak.length} ortak yılın ortalaması, büyükten küçüğe.`, `Average over ${R.ortak.length} common years, largest first.`), "genis", R.kaynak), gO]];
+      CK[1][0].style.height = `${130 + S.length * 34}px`; // kısa çubuk listesi için boş alan bırakma
+      CK.forEach(([el]) => cg.append(el)); CK.forEach(([el, g]) => el.offsetParent && ciz(el, g));
+      out.querySelector(".eylem").onclick = (e) => {
+        const i = e.target.dataset.e; if (!i) return;
+        if (i === "bag") { navigator.clipboard?.writeText(location.href); e.target.textContent = T("Kopyalandı", "Copied"); }
+        if (i === "csv") { const s = [[T("Yıl", "Year"), ...S.map((m) => m.ad)], ...R.ortak.map((p, x) => [p, ...R.M[x]])].map((r) => r.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(";")).join("\n"); const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + s], { type: "text/csv" })); a.download = "tuik-coklu-karsilastirma.csv"; a.click(); }
+        if (i === "rapor") raporAc(T("Çoklu karşılaştırma", "Multi-indicator comparison"), `<p class="ust">${T("TÜİK verileriyle Türkiye · Çoklu karşılaştırma raporu", "Türkiye in TÜİK data · Multi-indicator comparison")}</p><h1>${S.map((m) => esc(m.ad)).join(", ")}</h1><p class="ust">${deg ? T("Yıllık değişim", "Annual change") : T("Değerlerin kendisi", "Values")} · ${R.ortak.length} ${T("ortak yıl", "common years")} · ${esc(R.kaynak)}</p>
+          <h2>${T("Yorum", "Interpretation")}</h2>${R.yorum.map((s) => `<p>${s}</p>`).join("")}<h2>${T("Yıllara göre", "By year")}</h2>${svgAl(CK[0][0])}<h2>${T("Ortalamalar", "Averages")}</h2>${svgAl(CK[1][0])}${out.querySelector("table").outerHTML.replace(/^/, `<h2>${T("İkili karşılaştırmalar", "Pairwise comparisons")}</h2>`)}`);
+      };
+    }
+    P.coklu.querySelector("#cBas").onclick = cokluKur;
+
+    // ---------- 4. otomatik pano ----------
+    P.pano.innerHTML = `<div class="kur kur-pano"><label class="genis-l"><span>${T("Göstergeleri seçin (en fazla 12)", "Choose indicators (up to 12)")}</span><input type="search" id="pF" placeholder="${T("Süzün: konut, fiyat, nüfus…", "Filter: housing, price, population…")}" autocomplete="off"></label>
       <div class="secim" id="pSec">${K.K.map((k) => { const ms = K.metrik.filter((m) => m.konu === k); return ms.length ? `<div class="grup" style="--c:${k.renk}"><b class="gb"><i></i>${esc(k.ad)}</b>${ms.map((m) => `<label data-t="${esc(nrm(m.ad + " " + k.ad))}"><input type="checkbox" value="${m.id}"> ${esc(m.ad)}</label>`).join("")}</div>` : ""; }).join("")}</div>
-      <div class="pano-alt"><span id="pSay">0 gösterge seçildi</span><button class="btn ana" id="pBas" type="button">Panoyu oluştur</button></div></div><div id="pano"></div>`;
+      <div class="pano-alt"><span id="pSay">${T("0 gösterge seçildi", "0 selected")}</span><button class="btn ana" id="pBas" type="button">${T("Panoyu oluştur", "Build dashboard")}</button></div></div><div id="pano"></div>`;
     const pSec = P.pano.querySelector("#pSec"), pSay = P.pano.querySelector("#pSay");
     P.pano.querySelector("#pF").oninput = (e) => { const v = nrm(e.target.value); pSec.querySelectorAll("label").forEach((l) => (l.hidden = v && !l.dataset.t.includes(v))); pSec.querySelectorAll(".grup").forEach((f) => (f.hidden = ![...f.querySelectorAll("label")].some((l) => !l.hidden))); };
     const secili = () => [...pSec.querySelectorAll("input:checked")].map((i) => M(i.value));
-    pSec.onchange = (e) => { const s = secili(); if (s.length > 12) { e.target.checked = false; } pSay.textContent = `${secili().length} gösterge seçildi`; };
+    pSec.onchange = (e) => { const s = secili(); if (s.length > 12) { e.target.checked = false; } pSay.textContent = T(`${secili().length} gösterge seçildi`, `${secili().length} selected`); };
     (q.get("m") || "").split(",").forEach((id) => { const i = pSec.querySelector(`input[value="${id}"]`); if (i) i.checked = true; });
     let PK = [];
     function panoKur() {
       const S = secili(), out = P.pano.querySelector("#pano");
       const u = new URL(location); u.searchParams.set("m", S.map((m) => m.id).join(",")); history.replaceState(null, "", u);
-      if (S.length < 2) { out.innerHTML = `<p class="bos-k">Panoyu oluşturmak için en az iki gösterge seç.</p>`; return; }
+      if (S.length < 2) { out.innerHTML = `<p class="bos-k">${T("Panoyu oluşturmak için en az iki gösterge seçin.", "Choose at least two indicators.")}</p>`; return; }
       // tüm çiftler: değer düzeyinde ilişki, BH düzeltmesi
       const C2 = []; S.forEach((a, i) => S.slice(i + 1).forEach((b) => { const r = karsilastir(a, b, "duzey"); if (r.k) C2.push(r); }));
       const qq = bh(C2.map((s) => s.k.p)); C2.forEach((s, i) => (s.q = qq[i]));
       const an = C2.filter((s) => s.q < 0.05).sort((x, y) => Math.abs(y.k.r) - Math.abs(x.k.r)), tr = an.filter((s) => s.dk && s.dk.p >= 0.05);
-      const ozet = [`Bu panoda ${S.length} gösterge ve aralarındaki ${C2.length} ilişki var.`];
+      const ozet = [T(`Bu panoda ${S.length} gösterge ve aralarındaki ${C2.length} ilişki yer alıyor.`, `This dashboard has ${S.length} indicators and ${C2.length} pairwise links.`)];
       S.forEach((m) => { const x = kpi({ ...m.g, vurgu: null, kpi_toplam: false, veri: { seriler: [{ ad: "", noktalar: m.n }] } }); m._k = x; });
-      if (an.length) ozet.push(`Düzeltilmiş p değerine göre ${an.length} ilişki istatistiksel olarak anlamlı. En güçlüsü <b>${esc(an[0].a.ad)}</b> ile <b>${esc(an[0].b.ad)}</b> arasında (r = ${rYaz(an[0].k.r)}, ${an[0].k.r > 0 ? "aynı yönde" : "ters yönde"}).`);
-      else ozet.push("Seçilen göstergeler arasında istatistiksel olarak anlamlı bir ilişki bulunmadı.");
-      if (tr.length) ozet.push(`Anlamlı ilişkilerden ${tr.length} tanesi dönemden döneme değişimlerde kayboluyor; bunlar büyük olasılıkla ortak bir zaman eğiliminden kaynaklanıyor.`);
-      out.innerHTML = `<h2 class="bolum">Panon hazır</h2><p class="bolum-alt">Seçimin bağlantıya yazıldı; bağlantıyı paylaşan herkes aynı panoyu görür.</p>
+      if (an.length) ozet.push(EN ? `After adjustment, ${an.length} links are statistically significant. The strongest is between <b>${esc(an[0].a.ad)}</b> and <b>${esc(an[0].b.ad)}</b> (r = ${rYaz(an[0].k.r)}, ${an[0].k.r > 0 ? "same direction" : "opposite directions"}).` : `Düzeltilmiş p değerine göre ${an.length} ilişki istatistiksel olarak anlamlı. En güçlüsü <b>${esc(an[0].a.ad)}</b> ile <b>${esc(an[0].b.ad)}</b> arasında (r = ${rYaz(an[0].k.r)}, ${an[0].k.r > 0 ? "aynı yönde" : "ters yönde"}).`);
+      else ozet.push(T("Seçilen göstergeler arasında istatistiksel olarak anlamlı bir ilişki bulunmadı.", "No statistically significant link was found among the chosen indicators."));
+      if (tr.length) ozet.push(EN ? `${tr.length} of the significant links disappear in period-to-period changes; they most likely come from a shared trend.` : `Anlamlı ilişkilerden ${tr.length} tanesi dönemden döneme değişimlerde kayboluyor; bunlar büyük olasılıkla ortak bir zaman eğiliminden kaynaklanıyor.`);
+      out.innerHTML = `<h2 class="bolum">${T("Panonuz hazır", "Your dashboard is ready")}</h2><p class="bolum-alt">${T("Seçiminiz bağlantıya yazıldı. Bağlantıyı açan herkes aynı panoyu görür.", "Your selection is saved in the link; anyone who opens it sees the same dashboard.")}</p>
         <section class="kpis">${S.map((m) => `<div class="kpi" style="--c:${m.konu.renk}"><span class="ust">${esc(m.konu.ad)}</span><span class="lab">${esc(m.ad)}</span><span class="val">${m._k.v}</span><span class="ctx">${m._k.ctx}</span>${spark(m._k.seri, m.konu.renk)}</div>`).join("")}</section>
-        <article class="yorum"><h3>Otomatik özet</h3>${ozet.map((s) => `<p>${s}</p>`).join("")}</article><section class="grid" id="pGrid"></section>
-        <div class="eylem"><button class="btn ana" data-e="rapor" type="button">Panoyu rapor olarak düzenle ve indir</button><button class="btn" data-e="bag" type="button">Bağlantıyı kopyala</button></div>`;
+        <article class="yorum"><h3>${T("Otomatik özet", "Automatic summary")}</h3>${ozet.map((s) => `<p>${s}</p>`).join("")}</article><section class="grid" id="pGrid"></section>
+        <div class="eylem"><button class="btn ana" data-e="rapor" type="button">${T("Panoyu rapor olarak düzenleyip indirin", "Edit and download as report")}</button><button class="btn" data-e="bag" type="button">${T("Bağlantıyı kopyala", "Copy link")}</button></div>`;
       const pg = out.querySelector("#pGrid");
-      const mat = kutuYap("İlişki matrisi", "Her hücre iki göstergenin ilişkisini gösterir. Turuncu aynı yönde, mavi ters yönde; yıldız anlamlı ilişkiyi (düzeltilmiş) işaretler.", "genis matris", "Kaynak: TÜİK; hesaplama bu panoda yapıldı");
+      const mat = kutuYap(T("İlişki matrisi", "Correlation matrix"), T("Her hücre iki göstergenin ilişkisini gösterir. Kırmızımsı tonlar aynı yönde, mavi tonlar ters yönde bir ilişkiyi; yıldız ise düzeltmeden sonra da anlamlı kalan ilişkiyi gösterir.", "Each cell shows how two indicators move together. Warm cells move in the same direction, blue cells in opposite directions; a star marks a link that stays significant after adjustment."), "genis matris", T("Kaynak: TÜİK; hesaplama bu sayfada yapıldı", "Source: TÜİK; computed on this page"));
       PK = [[mat, { id: "matris", tur: "matris", S, C2 }]];
-      S.forEach((m) => PK.push([kutuYap(esc(m.konu.ad), esc(m.ad), "", `Kaynak: TÜİK, ${m.g.kaynak} (${m.g.akis})`), { id: "p-" + m.id.replace(/\./g, "-"), tur: "cizgi", birim: m.birim, veri: { seriler: [{ ad: m.ad, noktalar: m.n }] } }]));
+      S.forEach((m) => PK.push([kutuYap(esc(m.konu.ad), esc(m.ad), "", `${T("Kaynak", "Source")}: TÜİK, ${m.g.kaynak} (${m.g.akis})`), { id: "p-" + m.id.replace(/\./g, "-"), tur: "cizgi", birim: m.birim, veri: { seriler: [{ ad: m.ad, noktalar: m.n }] } }]));
       PK.forEach(([el, g], i) => { if (i) el.style.setProperty("--k", S[i - 1].konu.renk); pg.append(el); });
       PK.forEach(([el, g]) => el.offsetParent && ciz(el, g));
       out.querySelector(".eylem").onclick = (e) => {
         const i = e.target.dataset.e; if (!i) return;
-        if (i === "bag") { navigator.clipboard?.writeText(location.href); e.target.textContent = "Kopyalandı"; }
-        if (i === "rapor") raporAc("Benim TÜİK panom", `<p class="ust">TÜİK verileriyle Türkiye · Otomatik pano</p><h1>Benim TÜİK panom</h1><h2>Göstergeler</h2><table><tr><th>Gösterge</th><th>Konu</th><th class="n">Son değer</th><th>Dönem ve değişim</th></tr>${S.map((m) => `<tr><td>${esc(m.ad)}</td><td>${esc(m.konu.ad)}</td><td class="n">${m._k.v}</td><td>${m._k.ctx.replace(/<[^>]+>/g, "")}</td></tr>`).join("")}</table>
-          <h2>Özet</h2>${ozet.map((s) => `<p>${s}</p>`).join("")}<h2>İlişki matrisi</h2>${svgAl(mat)}<h2>Anlamlılık tablosu</h2>${istatTablo(C2.slice().sort((x, y) => x.q - y.q))}<h2>Grafikler</h2><div class="iki">${PK.slice(1).map(([el], i) => `<div><h3>${esc(S[i].ad)}</h3>${svgAl(el)}</div>`).join("")}</div>`);
+        if (i === "bag") { navigator.clipboard?.writeText(location.href); e.target.textContent = T("Kopyalandı", "Copied"); }
+        if (i === "rapor") raporAc(T("TÜİK panom", "My TÜİK dashboard"), `<p class="ust">${T("TÜİK verileriyle Türkiye · Otomatik pano", "Türkiye in TÜİK data · Dashboard")}</p><h1>${T("TÜİK panom", "My TÜİK dashboard")}</h1><h2>${T("Göstergeler", "Indicators")}</h2><table><tr><th>${T("Gösterge", "Indicator")}</th><th>${T("Konu", "Topic")}</th><th class="n">${T("Son değer", "Latest")}</th><th>${T("Dönem ve değişim", "Period and change")}</th></tr>${S.map((m) => `<tr><td>${esc(m.ad)}</td><td>${esc(m.konu.ad)}</td><td class="n">${m._k.v}</td><td>${m._k.ctx.replace(/<[^>]+>/g, "")}</td></tr>`).join("")}</table>
+          <h2>${T("Özet", "Summary")}</h2>${ozet.map((s) => `<p>${s}</p>`).join("")}<h2>${T("İlişki matrisi", "Correlation matrix")}</h2>${svgAl(mat)}<h2>${T("Anlamlılık tablosu", "Significance table")}</h2>${istatTablo(C2.slice().sort((x, y) => x.q - y.q))}<h2>${T("Grafikler", "Charts")}</h2><div class="iki">${PK.slice(1).map(([el], i) => `<div><h3>${esc(S[i].ad)}</h3>${svgAl(el)}</div>`).join("")}</div>`);
       };
     }
     P.pano.querySelector("#pBas").onclick = panoKur;
-    let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(() => [...kutular, ...PK].forEach(([el, g]) => el.offsetParent && ciz(el, g)), 150); });
-    addEventListener("tk-tema", () => [...kutular, ...PK].forEach(([el, g]) => el.offsetParent && ciz(el, g)));
-    ac(["kars", "tara", "pano"].includes(q.get("s")) ? q.get("s") : "kars");
+    let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(() => [...kutular, ...CK, ...PK].forEach(([el, g]) => el.offsetParent && ciz(el, g)), 150); });
+    addEventListener("tk-tema", () => [...kutular, ...CK, ...PK].forEach(([el, g]) => el.offsetParent && ciz(el, g)));
+    ac(["kars", "coklu", "tara", "pano"].includes(q.get("s")) ? q.get("s") : "kars");
     kars();
+    if (q.get("s") === "coklu" || q.get("c")) cokluKur();
     if (q.get("m")) panoKur();
   }
 
   // ---------- ilişki matrisi (ısı haritası, ıraksak renk: mavi ters, turuncu aynı yön) ----------
   function matris(box, g, card) {
-    const c = C(card), T = tip(box), S = g.S, n = S.length, W = box.clientWidth - 20;
+    const c = C(card), TP = tip(box), S = g.S, n = S.length, W = box.clientWidth - 20;
     const lab = Math.min(260, W * 0.36), hc = Math.max(18, Math.min(52, (W - lab - 10) / n)), U = 20, H = n * hc + 8 + U;
     box.style.height = H + 12 + "px";
-    const renk = d3.scaleLinear().domain([-1, 0, 1]).range([SLOT[0], c.grid, SLOT[1]]).interpolate(d3.interpolateRgb);
+    const renk = d3.scaleLinear().domain([-1, 0, 1]).range([SL()[1], c.grid, SL()[0]]).interpolate(d3.interpolateRgb);
     const bul = (a, b) => g.C2.find((s) => (s.a === a && s.b === b) || (s.a === b && s.b === a));
-    const svg = d3.select(box).insert("svg", ".tk-tip").attr("viewBox", `0 0 ${W} ${H}`).attr("role", "img").attr("aria-label", "İlişki matrisi");
+    const svg = d3.select(box).insert("svg", ".tk-tip").attr("viewBox", `0 0 ${W} ${H}`).attr("role", "img").attr("aria-label", T("İlişki matrisi", "Correlation matrix"));
     const kes = Math.floor(lab / 6.4) - 3;
     S.forEach((a, i) => {
       svg.append("text").attr("x", lab + i * hc + hc / 2).attr("y", 13).attr("text-anchor", "middle").attr("font-size", 11).attr("font-weight", 600).attr("font-family", c.mono).attr("fill", c.muted).text(i + 1);
@@ -958,7 +1162,7 @@
         const s = i === j ? null : bul(a, b), r = i === j ? 1 : s ? s.k.r : null;
         const x0 = lab + j * hc, y0 = U + 4 + i * hc;
         svg.append("rect").attr("x", x0 + 1).attr("y", y0 + 1).attr("width", hc - 2).attr("height", hc - 2).attr("rx", 6).attr("fill", r == null ? c.surf : i === j ? c.grid : renk(r)).attr("stroke", r == null ? c.grid : "none")
-          .on("pointermove", (e) => { if (!s) return; const [mx, my] = d3.pointer(e, box); T.show(mx, my, `<b>${esc(a.ad)}</b><br>${esc(b.ad)}<br>r = ${rYaz(s.k.r)} · p = ${pyaz(s.k.p)} · q = ${pyaz(s.q)}<br>${s.k.n} ortak dönem`); }).on("pointerleave", T.hide);
+          .on("pointermove", (e) => { if (!s) return; const [mx, my] = d3.pointer(e, box); TP.show(mx, my, `<b>${esc(a.ad)}</b><br>${esc(b.ad)}<br>r = ${rYaz(s.k.r)} · p = ${pyaz(s.k.p)} · q = ${pyaz(s.q)}<br>${s.k.n} ${T("ortak dönem", "common periods")}`); }).on("pointerleave", TP.hide);
         if (s && hc >= 28) svg.append("text").attr("x", x0 + hc / 2).attr("y", y0 + hc / 2 + 4).attr("text-anchor", "middle").attr("font-size", 10.5).attr("font-weight", 600).attr("font-family", c.mono).attr("fill", Math.abs(r) > 0.6 ? "#fff" : c.ink).attr("pointer-events", "none").text(rYaz(r) + (s.q < 0.05 ? "*" : ""));
       });
     });

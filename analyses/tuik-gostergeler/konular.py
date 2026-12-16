@@ -114,7 +114,7 @@ def _insaat(v):
     return f"Bina yapmanın maliyeti {dn(p)} itibarıyla bir yılda <b>{oran(x)}</b> arttı."
 
 
-K("fiyatlar", "Fiyatlar ve enflasyon", "#d92d20", ["6"],
+K("fiyatlar", "Fiyatlar ve enflasyon", "var(--accent)", ["6"],
   "Market, kira, ulaşım: fiyatlar ne kadar ve nerede artıyor? TÜİK'in tüketici ve üretici fiyat endeksleri.",
   [
       dict(id="enflasyon-yillik", baslik="Fiyatlar bir yılda ne kadar arttı?", alt="Tüketici fiyat endeksi (TÜFE), bir önceki yılın aynı ayına göre değişim.",
@@ -158,7 +158,7 @@ def _katilim(v):
 
 def _atil(v):
     p, a = son(v, "Atıl işgücü oranı"); _, i = son(v, "İşsizlik oranı")
-    return f"İş arayan ama bulamayanların yanında, çalışmak isteyip iş aramayanlar ve daha çok çalışmak isteyenler de sayılınca oran <b>{oran(a)}</b> oluyor. Resmi işsizlik oranı ise {oran(i)}."
+    return f"İş arayan ama bulamayanların yanında, çalışmak isteyip iş aramayanlar ve daha çok çalışmak isteyenler de sayılınca oran <b>{oran(a)}</b> oluyor. Resmî işsizlik oranı ise {oran(i)}."
 
 
 def _meslek(v):
@@ -166,7 +166,7 @@ def _meslek(v):
     return f"En yüksek ortalama brüt aylık kazanç <b>{a}</b> mesleğinde: {tr(x, 0)} TL ({v['donem']})."
 
 
-K("isgucu", "İş ve kazanç", "#2563eb", ["8"],
+K("isgucu", "İş ve kazanç", "var(--accent)", ["8"],
   "Kaç kişi çalışıyor, kaç kişi iş arıyor, kim ne kazanıyor? TÜİK'in işgücü ve kazanç istatistikleri.",
   [
       dict(id="issizlik", baslik="İşsizlik ne durumda?", alt="İşsizlik oranı (15 yaş ve üstü, mevsim etkisinden arındırılmış), cinsiyete göre.",
@@ -181,7 +181,7 @@ K("isgucu", "İş ve kazanç", "#2563eb", ["8"],
            tur="cizgi", birim="%", akis="DF_ISGUCU_AYLIK_TEMEL_ISGUCU_C", baslangic="2014-01",
            filtre={"ISGUCU_GOSTERGE": "6", "TEMEL_YAS": "Y_GE15", "SEASONAL_ADJUST": "S"}, ayir="SEX",
            adlar={"_T": "Toplam", "1": "Erkek", "2": "Kadın"}, sira=["Erkek", "Toplam", "Kadın"], ozet=_katilim),
-      dict(id="atil-isgucu", baslik="Gerçek işsizlik ne kadar?", alt="Resmi işsizlik oranı ile daha geniş tanımlı ölçüler (mevsim etkisinden arındırılmış).",
+      dict(id="atil-isgucu", baslik="Gerçek işsizlik ne kadar?", alt="Resmî işsizlik oranı ile daha geniş tanımlı ölçüler (mevsim etkisinden arındırılmış).",
            tur="cizgi", birim="%", akis="DF_ISGUCU_AYLIK_TAMAMLAYICI_GOSTERGE_C", baslangic="2014-01",
            filtre={"SEX": "_T", "SEASONAL_ADJUST": "Y"}, ayir="ISGUCU_GOSTERGE",
            adlar={"8": "İşsizlik oranı", "9": "Eksik istihdam + işsiz", "10": "İşsiz + potansiyel işgücü", "11": "Atıl işgücü oranı"},
@@ -232,7 +232,7 @@ def _olum(v):
     return f"En sık ölüm nedeni <b>{kucuk(a)}</b> ({buyuk(x)} kişi). İkinci sırada {kucuk(b)} var."
 
 
-K("nufus", "Nüfus ve aile", "#059669", ["11"],
+K("nufus", "Nüfus ve aile", "var(--accent)", ["11"],
   "Kaç kişiyiz, nerede yaşıyoruz, kaç çocuk doğuyor, kaç yaşında evleniyoruz? TÜİK'in nüfus ve hayati istatistikleri.",
   [
       dict(id="nufus", baslik="Türkiye'nin nüfusu nasıl değişti?", alt="Toplam nüfus. 2007 öncesi genel nüfus sayımları, sonrası Adrese Dayalı Nüfus Kayıt Sistemi.",
@@ -281,7 +281,7 @@ def _getiri(v):
     return f"Son 12 ayda enflasyondan arındırılmış en yüksek getiriyi <b>{a}</b> sağladı ({oran(x)}). En kötü sonuç {b} oldu ({oran(y)})."
 
 
-K("ekonomi", "Ekonominin nabzı", "#d97706", ["9"],
+K("ekonomi", "Ekonominin nabzı", "var(--accent)", ["9"],
   "Güven, konut satışları, üretim ve yatırım getirileri: ekonominin bu ayki halini gösteren kısa dönemli göstergeler.",
   [
       dict(id="ekonomik-guven", baslik="Ekonomiye güven nasıl?", alt="Ekonomik güven endeksi. Kesikli çizgi 100: iyimserlik ve kötümserlik sınırı.",
@@ -316,7 +316,7 @@ def _kbtr(v):
     return f"Türkiye'de kişi başına gelir {p} yılında <b>{tr(x, 0)} dolar</b>."
 
 
-K("milli-gelir", "Milli gelir", "#7c3aed", ["16"],
+K("milli-gelir", "Milli gelir", "var(--accent)", ["16"],
   "Türkiye ne kadar üretiyor, gelir illere nasıl dağılıyor? TÜİK'in ulusal ve bölgesel hesapları.",
   [
       dict(id="kisi-basi-tr", baslik="Kişi başına gelir ne kadar?", alt="Kişi başına gayrisafi yurt içi hasıla, ABD doları.",
@@ -351,7 +351,7 @@ def _sanayi(v):
     return f"Sanayide en çok enerji tüketen sektör <b>{kucuk(a)}</b>."
 
 
-K("enerji", "Enerji", "#ea580c", ["5"],
+K("enerji", "Enerji", "var(--accent)", ["5"],
   "Evlerde ve fabrikalarda hangi enerji kaynağı ne kadar kullanılıyor, elektrik ve yakıt fiyatları nasıl değişiyor?",
   [
       dict(id="hanehalki-kaynak", baslik="Evlerde en çok hangi enerji kullanılıyor?", alt="Hanelerin nihai enerji tüketimi, kaynağa göre (terajul), son yıl.",
@@ -387,7 +387,7 @@ def _hizmet(v):
 
 
 HIZMET = ["SA", "SB", "SC", "SD", "SE", "SF", "SG", "SH", "SI", "SJ", "SK", "SL"]
-K("dis-ticaret", "Dış ticaret", "#0891b2", ["17"],
+K("dis-ticaret", "Dış ticaret", "var(--accent)", ["17"],
   "Türkiye dünyaya ne satıyor, ne alıyor? Mal ve hizmet ticaretinin miktarı ve değeri.",
   [
       dict(id="hadler", baslik="Sattığımız mallar aldıklarımıza göre ne kadar değerli?", alt="Dış ticaret hadleri endeksi (ihracat birim değeri / ithalat birim değeri × 100).",
@@ -409,7 +409,7 @@ K("dis-ticaret", "Dış ticaret", "#0891b2", ["17"],
 
 
 # ---------------- Çevre ----------------
-K("cevre", "Çevre", "#65a30d", ["3"],
+K("cevre", "Çevre", "var(--accent)", ["3"],
   "Ne kadar çöp üretiyoruz, ne kadar su çekiyoruz, çevre için ne kadar vergi ödüyoruz?",
   [
       dict(id="atik", baslik="Kişi başına ne kadar çöp çıkıyor?", alt="Belediyelerin topladığı kişi başına günlük ortalama atık (kg/kişi-gün).",
@@ -428,7 +428,7 @@ K("cevre", "Çevre", "#65a30d", ["3"],
 
 
 # ---------------- Eğitim ----------------
-K("egitim", "Eğitim", "#c026d3", ["4"],
+K("egitim", "Eğitim", "var(--accent)", ["4"],
   "Kaç yıl okula gidiyoruz, gençlerin ne kadarı üniversite bitiriyor, iller arasında fark ne kadar?",
   [
       dict(id="egitim-suresi", baslik="Ortalama kaç yıl okula gidiyoruz?", alt="25 yaş ve üstü nüfusun ortalama eğitim süresi (yıl).",
@@ -445,7 +445,7 @@ K("egitim", "Eğitim", "#c026d3", ["4"],
 
 
 # ---------------- Ulaştırma ----------------
-K("ulastirma", "Ulaştırma", "#475569", ["15"],
+K("ulastirma", "Ulaştırma", "var(--accent)", ["15"],
   "Yollarda kaç araç var, trafikte kaç kaza oluyor, kaç kişi hayatını kaybediyor?",
   [
       dict(id="arac-sayisi", baslik="Trafikte kaç araç var?", alt="Trafiğe kayıtlı motorlu kara taşıtı sayısı, türe göre.",
@@ -462,7 +462,7 @@ K("ulastirma", "Ulaştırma", "#475569", ["15"],
 
 
 # ---------------- Tarım ----------------
-K("tarim", "Tarım", "#a16207", ["13"],
+K("tarim", "Tarım", "var(--accent)", ["13"],
   "Tarlada ve ahırda neler oluyor: traktör sayısı, süt üretimi ve tarımın diğer istatistikleri.",
   [
       dict(id="traktor", baslik="Tarlada kaç traktör var?", alt="Toplam traktör sayısı.",
@@ -478,7 +478,7 @@ K("tarim", "Tarım", "#a16207", ["13"],
 
 
 # ---------------- Kültür ve turizm ----------------
-K("turizm", "Turizm ve kültür", "#db2777", ["14", "10"],
+K("turizm", "Turizm ve kültür", "var(--accent)", ["14", "10"],
   "Turistler Türkiye'de ne kadar harcıyor, parayı en çok neye veriyor?",
   [
       dict(id="turizm-harcama", baslik="Turistler Türkiye'de ne kadar harcıyor?", alt="Yurt içi turizm tüketimi (cari fiyatlarla, TÜİK tablosundaki birimle): yabancı ziyaretçiler ve Türkiye'de yaşayanlar.",

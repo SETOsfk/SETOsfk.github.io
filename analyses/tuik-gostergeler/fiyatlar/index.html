@@ -19,15 +19,15 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://setosfk.github.io/analyses/tuik-gostergeler/og/fiyatlar.png?v=20261215d">
 <link rel="icon" href="../favicon.svg">
-<script>try{var t=localStorage.getItem("pd-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
-<link rel="stylesheet" href="../theme.css?v=cc37a1fd">
-<style>:root{--k:#d92d20}</style>
+<script>try{var h=document.documentElement,t=localStorage.getItem("pd-theme");if(t==="light"||t==="dark")h.setAttribute("data-theme",t);if(localStorage.getItem("tk-cvd")==="1")h.dataset.cvd="1";if(localStorage.getItem("tk-dil")==="en")h.lang="en"}catch(e){}</script>
+<link rel="stylesheet" href="../theme.css?v=1958484d">
+<style>:root{--k:var(--accent)}</style>
 </head>
 <body>
 <div class="app">
 <aside class="side" aria-label="Rapor sayfaları">
   <button class="daralt" id="daralt" type="button" aria-label="Menüyü daralt"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 4h11M2.5 8h11M2.5 12h11"/></svg></button>
-  <a class="brand" href="../"><b>TÜİK Panosu</b><span>Türkiye'nin resmi istatistikleri</span></a>
+  <a class="brand" href="../"><b>TÜİK Panosu</b><span>Türkiye'nin resmî istatistikleri</span></a>
   <nav id="menu"></nav>
   <div class="alt">
     <a class="btn" href="../veri/tuik-tum-veriler.xlsx" download>Tüm veriler (Excel)</a>
@@ -38,23 +38,23 @@
 <main class="main">
   <div class="bar">
     <div><h1><i></i>Fiyatlar ve enflasyon</h1><p>Market, kira, ulaşım: fiyatlar ne kadar ve nerede artıyor? TÜİK'in tüketici ve üretici fiyat endeksleri.</p></div>
-    <div class="meta"><span class="chip" id="guncel">Güncellendi: —</span><span class="chip" id="say"></span><span class="chip">Kaynak: TÜİK</span></div>
+    <div class="meta"><span class="chip" id="guncel">Güncellendi: —</span><span class="chip" id="say"></span><span class="chip" data-en="Source: TÜİK">Kaynak: TÜİK</span></div>
   </div>
   <section class="kpis" id="kpis" aria-label="Temel göstergeler"></section>
-  <section class="grid" id="grid"><p class="bos">Veriler yükleniyor.</p></section>
-  <details class="setler"><summary>Bu konudaki tüm TÜİK veri setleri</summary>
-    <p>TÜİK'in bu konuda yayımladığı veri setlerinin tamamı. Kalın olanlar bu sayfada kullanılıyor; diğerlerine <a href="https://veriportali.tuik.gov.tr/">TÜİK Veri Portalı</a> üzerinden ulaşabilirsin.</p>
+  <section class="grid" id="grid"><p class="bos" data-en="Loading data…">Veriler yükleniyor…</p></section>
+  <details class="setler"><summary data-en="All TÜİK datasets on this topic">Bu konudaki tüm TÜİK veri setleri</summary>
+    <p data-en="Every dataset TÜİK publishes on this topic. Those in bold are used on this page; the rest are on the <a href=&quot;https://veriportali.tuik.gov.tr/&quot;>TÜİK Data Portal</a>.">TÜİK'in bu konuda yayımladığı veri setlerinin tamamı. Kalın yazılanlar bu sayfada kullanılıyor; diğerlerine <a href="https://veriportali.tuik.gov.tr/">TÜİK Veri Portalı</a>'ndan ulaşabilirsiniz.</p>
     <ul id="setler"></ul></details>
   <footer class="dip">
-    <span>Veriler günde iki kez (10.15 ve 18.15) TÜİK'in resmi veri servisinden otomatik çekilir ve TÜİK'in yayımladığı haliyle gösterilir.</span>
-    <span>Bu sayfa TÜİK'in resmi sayfası değildir. Verileri kullanırken kaynak olarak TÜİK'i göster.</span>
-    <span>İl sınırları: <a href="https://github.com/alpers/Turkey-Maps-GeoJSON">alpers/Turkey-Maps-GeoJSON</a> (Apache 2.0).</span>
-    <span>Kod: <a href="../tuik.py">tuik.py</a> · <a href="../konular.py">konular.py</a> · <a href="../TASARIM.md">tasarım sistemi</a> · <a href="https://github.com/SETOsfk/setosfk.github.io/blob/main/.github/workflows/tuik.yml">zamanlanmış görev</a></span>
+    <span data-en="Data are fetched automatically twice a day (10:15 and 18:15, Türkiye time) from TÜİK's official data service and shown exactly as TÜİK publishes them.">Veriler her gün 10.15 ve 18.15'te TÜİK'in resmî veri servisinden kendiliğinden çekilir ve TÜİK'in yayımladığı biçimiyle gösterilir.</span>
+    <span data-en="This site is not run by TÜİK. Please cite TÜİK as the source when you use the data.">Bu site TÜİK'e ait değildir. Verileri kullanırken TÜİK'i kaynak olarak belirtin.</span>
+    <span data-en="Province boundaries: <a href=&quot;https://github.com/alpers/Turkey-Maps-GeoJSON&quot;>alpers/Turkey-Maps-GeoJSON</a> (Apache 2.0).">İl sınırları: <a href="https://github.com/alpers/Turkey-Maps-GeoJSON">alpers/Turkey-Maps-GeoJSON</a> (Apache 2.0).</span>
+    <span data-en="Code: <a href=&quot;../tuik.py&quot;>tuik.py</a> · <a href=&quot;../konular.py&quot;>konular.py</a> · <a href=&quot;../TASARIM.md&quot;>design system</a> · <a href=&quot;https://github.com/SETOsfk/setosfk.github.io/blob/main/.github/workflows/tuik.yml&quot;>scheduled job</a>">Kod: <a href="../tuik.py">tuik.py</a> · <a href="../konular.py">konular.py</a> · <a href="../TASARIM.md">tasarım sistemi</a> · <a href="https://github.com/SETOsfk/setosfk.github.io/blob/main/.github/workflows/tuik.yml">zamanlanmış görev</a></span>
   </footer>
 </main>
 </div>
 <script src="../../../assets/d3.v7.min.js"></script>
-<script src="../tuik.js?v=cc37a1fd"></script>
+<script src="../tuik.js?v=1958484d"></script>
 <script>TK.kok = "../"; TK.konuSayfasi("fiyatlar").catch((e) => { console.error(e); const g = document.getElementById("grid"); if (g) g.innerHTML = '<p class="bos">Veri dosyası henüz oluşmadı.</p>'; });</script>
 </body>
 </html>

@@ -10,7 +10,7 @@ Bu belge panonun hangi ilkelere göre tasarlandığını ve hangi yapı taşlar�
 4. **Bir bakışta okunur, süs yoktur.** Stephen Few'un pano ilkeleri: Gereksiz çerçeve, gölge ve 3B efekt kullanılmaz. Izgara çizgileri silik, eksenler sadedir. Mürekkep veriye harcanır.
 5. **Tek eksen kuralı.** İki eksenli grafik kullanılmaz. Birimleri farklı iki gösterge ortak bir başlangıca (=100) çekilir ya da serpme grafiğinde karşılaştırılır.
 6. **Renk bir anlam taşır.** Her konunun kendi rengi vardır ve her yerde aynıdır. Erkek, Kadın ve Toplam her grafikte aynı renktedir. KPI kartlarında yeşil iyi yönde, kırmızı kötü yönde değişimi gösterir ve her zaman bir okla birlikte kullanılır. İlişki matrisinde turuncu aynı yönü, mavi ters yönü gösterir.
-7. **Belirsizlik dürüstçe gösterilir.** Her ilişki için anlamlılık testi yapılır. Ortak zaman eğiliminden kaynaklanan yanıltıcı ilişkiler, dönemden döneme farklarla ayrıca sınanır. Çok sayıda karşılaştırmada p değerleri düzeltilir (Benjamini-Hochberg). Ön görüler “resmî tahmin değildir” notuyla verilir. İlişkinin nedensellik olmadığı her yorumda hatırlatılır.
+7. **Belirsizlik dürüstçe gösterilir.** Her ilişki için anlamlılık testi yapılır. Ortak zaman eğiliminden kaynaklanan yanıltıcı ilişkiler, dönemden döneme farklarla ayrıca sınanır. Çok sayıda karşılaştırmada p değerleri düzeltilir (Benjamini-Hochberg). Öngörüler “resmî tahmin değildir” notuyla verilir. İlişkinin nedensellik olmadığı her yorumda hatırlatılır.
 8. **Her veri kaynağıyla birlikte gelir ve indirilebilir.** Her grafiğin altında TÜİK kaynağı ve akış kodu yazar. CSV, Excel ve PNG indirilebilir. Kullanıcının kendi oluşturduğu karşılaştırma ve panolar da CSV ve düzenlenebilir rapor (PDF, Word, HTML) olarak indirilebilir.
 9. **Herkes kullanabilir.** Her grafiğin bir tablo görünümü vardır. Klavyeyle gezilebilir. Telefonda tek sütuna iner.
 
@@ -31,14 +31,14 @@ Bu belge panonun hangi ilkelere göre tasarlandığını ve hangi yapı taşlar�
 
 - **KPI kartı:** konu etiketi, gösterge adı, son değer, bir yıllık değişim (ok ve renk), son 36 dönemin küçük çizgisi.
 - **Grafik kartı:** soru, bulgu cümlesi, grafik, kaynak ve indirme düğmeleri, tablo görünümü.
-- **Analiz kartı:** bulgu, ön görü kutusu, “Nasıl hesaplandı?” notu, grafik.
+- **Analiz kartı:** bulgu, öngörü kutusu, “Nasıl hesaplandı?” notu, grafik.
 - **Grafik türleri:** çizgi (yumuşak eğri ve degrade alan), kapsül çubuk, il haritası (en yüksek ve en düşük 5 il listesiyle), nüfus piramidi, serpme grafiği (regresyon çizgisiyle), ilişki matrisi.
 - **Arama penceresi:** konu, grafik ve analizleri birlikte arar; sonuçta son değer ve küçük çizgi görünür; “Karşılaştır” düğmesi göstergeyi karşılaştırma alanına taşır.
 - **Oluştur sayfası:** iki gösterge karşılaştırma, toplu tarama ve liste, otomatik pano. Her biri düzenlenebilir rapora dönüşür.
 
 ## 4. İstatistik yöntemi
 
-Göstergeler ortak dönemlere hizalanır. Frekansları farklıysa yalnızca tam yıllar için yıllık ortalama alınır. İlişki Pearson korelasyonu ile ölçülür; Spearman sıra korelasyonu ayrıca verilir. Anlamlılık iki yönlü t testiyle (serbestlik derecesi n − 2) ve %5 sınırıyla sınanır. Ön görüler son en fazla 8 dönemin doğrusal eğiliminin bir adım uzatılmasıdır.
+Göstergeler ortak dönemlere hizalanır. Frekansları farklıysa yalnızca tam yıllar için yıllık ortalama alınır. İlişki Pearson korelasyonu ile ölçülür; Spearman sıra korelasyonu ayrıca verilir. Anlamlılık iki yönlü t testiyle (serbestlik derecesi n − 2) ve %5 sınırıyla sınanır. Öngörüler son en fazla 8 dönemin doğrusal eğiliminin bir adım uzatılmasıdır.
 
 ## Kaynaklar
 
