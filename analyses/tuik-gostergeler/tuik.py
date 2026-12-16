@@ -400,7 +400,10 @@ def dizin(tok):
         if f.exists():
             for x in json.loads(f.read_text(encoding="utf-8")).get("tum_setler", []):
                 setler.setdefault(x["id"], (x["ad"], k["id"]))
-    bitis = time.time() + float(os.environ.get("TUIK_SURE", 6000))
+    bitis = time.time() + float(os.environ.get("TUIK_SURE", 7800))
+    hf = D / "_hata.json"  # önceki çalıştırmada zaman aşımına uğrayanlar en sona
+    eski = set(json.loads(hf.read_text())) if hf.exists() else set()
+    hatali = []
     def bir(i):
         f = D / f"{i}.json"
         if f.exists() and time.time() - f.stat().st_mtime < 20 * 86400:
@@ -412,12 +415,14 @@ def dizin(tok):
             d = dizin_isle(i, *setler[i], metin)
         except (SystemExit, Exception) as e:
             print("ALINAMADI", i, str(e)[:120], flush=True)
+            hatali.append(i)
             return "hata"
         if d:
             f.write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         return "tamam"
-    with ThreadPoolExecutor(6) as ex:
-        sonuc = list(ex.map(bir, sorted(setler)))
+    with ThreadPoolExecutor(10) as ex:
+        sonuc = list(ex.map(bir, sorted(setler, key=lambda i: (i in eski, i))))
+    hf.write_text(json.dumps(sorted(hatali)))
     print({x: sonuc.count(x) for x in set(sonuc)}, flush=True)
     dizin_ozet()
 
@@ -425,7 +430,7 @@ def dizin(tok):
 def dizin_ozet():
     """Arama için tek dosya: her veri setinin adı, konusu ve içinde geçen etiketler."""
     D = OUT / "dizin"; out = []
-    for f in sorted(D.glob("*.json")):
+    for f in sorted(D.glob("DF_*.json")):
         d = json.loads(f.read_text(encoding="utf-8"))
         et = sorted({e for s in d["seriler"] for e in s[0] if e} | set(d["sabit"].values()))
         out.append(dict(id=d["id"], ad=d["ad"], konu=d["konu"], n=len(d["seriler"]),
