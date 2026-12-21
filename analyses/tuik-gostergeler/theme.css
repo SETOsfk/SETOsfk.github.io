@@ -527,3 +527,6 @@ dialog.ara,dialog.onizle,dialog.rapor-d{border-radius:4px}
   .app.acik .side .alt{display:grid;padding:10px 0 8px}
   .app.acik .side .alt .btn,.app.acik .ayar button{min-height:44px}
 }
+/* Daraltılmış menü: ana sayfa bağlantılarının simgeleri görünsün (yazılar gizli) */
+.app.dar .side nav a:not(.konu-l) i{display:block}
+.app.dar .side nav a:not(.konu-l):not([aria-current]) i{opacity:.75}
