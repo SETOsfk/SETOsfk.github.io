@@ -39,8 +39,15 @@ def token():
     if not key:
         raise SystemExit("TUIK_SDMX_API_KEY yok.")
     body = urllib.parse.urlencode(dict(grant_type="password", client_id="nsi-ws-consumer", api_key=key)).encode()
-    for i in range(4):
-        b = http(TOKEN_URL, body, {"Content-Type": "application/x-www-form-urlencoded"})
+    for i in range(6):
+        try:
+            b = http(TOKEN_URL, body, {"Content-Type": "application/x-www-form-urlencoded"}, tries=3)
+        except SystemExit as e:  # giriş sunucusu geçici olarak yanıt vermiyor: bekle, yeniden dene (~10 dk)
+            print(f"token denemesi {i + 1}/6 başarısız: {e}", flush=True)
+            if i == 5:
+                raise
+            time.sleep(60 * (i + 1))
+            continue
         try:
             return json.loads(b)["access_token"]
         except (ValueError, KeyError, TypeError):

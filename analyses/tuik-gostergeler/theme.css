@@ -511,3 +511,19 @@ dialog.ara,dialog.onizle,dialog.rapor-d{border-radius:4px}
 @media (max-width:640px){.tek dl{grid-template-columns:1fr}.tek dd{margin-bottom:6px}}
 .tablo-not{font-size:13px;max-width:none;margin-top:8px}
 .kur-pano.kapali .sec-ozet{border-top:0}
+
+/* Telefon: üst çubuk (marka · arama · menü) + açılır menü (2026-12-21) */
+.ara-mob{display:none}
+@media (max-width:860px){
+  .side{flex-direction:row;flex-wrap:wrap;align-items:center;gap:2px;padding:4px 6px 4px 14px;overflow:visible;height:auto}
+  .brand{flex:1;order:0;padding:0}.brand b{font-size:17px}
+  .ara-mob,.side .daralt{display:inline-flex !important;align-items:center;justify-content:center;width:44px;height:44px;border:0;background:none;color:var(--ink);cursor:pointer;order:1;padding:0}
+  .ara-mob svg{width:20px;height:20px}.side .daralt svg{width:20px;height:20px}
+  .side .daralt{order:2}
+  .side nav,.side .alt{display:none;order:3;flex-basis:100%}
+  .app.acik .side nav{display:flex;flex-direction:column;gap:0;max-height:calc(100dvh - 230px);overflow:auto;padding:6px 0;border-top:1px solid var(--line)}
+  .app.acik .side nav a{min-height:44px;white-space:normal}
+  .app.acik .side nav .ara-btn{display:none}
+  .app.acik .side .alt{display:grid;padding:10px 0 8px}
+  .app.acik .side .alt .btn,.app.acik .ayar button{min-height:44px}
+}

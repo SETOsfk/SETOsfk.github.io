@@ -327,7 +327,19 @@
     const ayarla = (dar) => { app.classList.toggle("dar", dar); b.setAttribute("aria-expanded", !dar); b.title = b.ariaLabel = dar ? T("Menüyü aç", "Open menu") : T("Menüyü daralt", "Collapse menu"); };
     let dar = false; try { dar = localStorage.getItem("tk-dar") === "1"; } catch (e) {}
     ayarla(dar && innerWidth > 860);
-    b.onclick = () => { dar = !app.classList.contains("dar"); ayarla(dar); try { localStorage.setItem("tk-dar", dar ? "1" : "0"); } catch (e) {} setTimeout(() => dispatchEvent(new Event("resize")), 220); };
+    // Telefonda menü üst çubukta açılır kapanır bir liste olur; arama ayrı bir düğmeyle hep elde.
+    const mob = matchMedia("(max-width: 860px)");
+    if (!document.querySelector(".ara-mob")) {
+      const a = document.createElement("button"); a.type = "button"; a.className = "ara-mob"; a.ariaLabel = a.title = T("Ara", "Search");
+      a.innerHTML = `<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m13 13 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+      a.onclick = () => TK.ara(); b.before(a);
+    }
+    const ikon = b.innerHTML, carpi = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>`;
+    const ac = (v) => { app.classList.toggle("acik", v); b.innerHTML = v ? carpi : ikon; b.setAttribute("aria-expanded", v); b.title = b.ariaLabel = v ? T("Menüyü kapat", "Close menu") : T("Menüyü aç", "Open menu"); };
+    if (mob.matches) ac(false);
+    document.getElementById("menu").addEventListener("click", (e) => { if (mob.matches && e.target.closest("a")) ac(false); });
+    addEventListener("keydown", (e) => { if (e.key === "Escape" && app.classList.contains("acik")) { ac(false); b.focus(); } });
+    b.onclick = () => { if (mob.matches) return ac(!app.classList.contains("acik")); dar = !app.classList.contains("dar"); ayarla(dar); try { localStorage.setItem("tk-dar", dar ? "1" : "0"); } catch (e) {} setTimeout(() => dispatchEvent(new Event("resize")), 220); };
   }
   // ayarlar: tema, renk körlüğü modu, dil. Hepsi tarayıcıda saklanır.
   function tema() {
@@ -387,7 +399,9 @@
   async function konuSayfasi(id) {
     const [K, O] = await Promise.all([oku(`${TK.kok}veri/${id}.json`), oku(`${TK.kok}veri/ozet.json`)]);
     menu(O, id); tema();
-    document.getElementById("guncel").textContent = saat(K.guncellendi);
+    // "Güncellendi" yerine iki ayrı bilgi: son kontrol (günde iki kez) ve verinin en son değiştiği gün.
+    const gun = (iso) => new Date(iso.replace("Z", ":00Z")).toLocaleDateString(LOC, { day: "numeric", month: "long", timeZone: "Europe/Istanbul" });
+    document.getElementById("guncel").textContent = saat(O.guncellendi).replace(T("Güncellendi", "Updated"), T("Son kontrol", "Last checked")) + (gun(K.guncellendi) !== gun(O.guncellendi) ? T(` · Yeni veri en son ${gun(K.guncellendi)} tarihinde geldi`, ` · Last new data on ${gun(K.guncellendi)}`) : "");
     document.getElementById("say").textContent = T(`${K.grafikler.length} grafik · ${K.tum_setler.length} veri seti`, `${K.grafikler.length} charts · ${K.tum_setler.length} datasets`);
     if (EN) { document.querySelector(".bar h1").innerHTML = "<i></i>" + esc(K.ad); document.querySelector(".bar p").textContent = K.giris; document.title = `${K.ad} · TÜİK Dashboard`; }
     document.getElementById("kpis").innerHTML = K.grafikler.filter((g) => g.kpi).slice(0, 6).map((g) => kpiKart(g, K.renk, g.kpi, "#" + g.id)).join("");
