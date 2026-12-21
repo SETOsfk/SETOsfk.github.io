@@ -530,3 +530,10 @@ dialog.ara,dialog.onizle,dialog.rapor-d{border-radius:4px}
 /* Daraltılmış menü: ana sayfa bağlantılarının simgeleri görünsün (yazılar gizli) */
 .app.dar .side nav a:not(.konu-l) i{display:block}
 .app.dar .side nav a:not(.konu-l):not([aria-current]) i{opacity:.75}
+/* Renk körlüğü: rengin yanında şekil ve işaret */
+.tk-legend .isr{font-size:12px;margin-right:2px;line-height:1}
+.tk-legend span:has(.isr) i{display:none}
+.tk-legend span:has(.isr) i[style*="border-top"]{display:inline-block}
+.anl.evet::before{content:"✓ "}.anl.hayir::before{content:"≈ "}
+:root[data-cvd="1"] .kpi .d.iyi::after,:root[data-cvd="1"] .kpi .d.kotu::after{font-size:.9em}
+:root[data-cvd="1"] .rozet.evet::before{content:"✓ "}:root[data-cvd="1"] .rozet.hayir::before{content:"≈ "}
