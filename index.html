@@ -311,6 +311,20 @@ footer{max-width:880px;margin:0 auto;padding:22px clamp(16px,4vw,24px) 40px;disp
     </div>
   </div>
   <div class="card analysis">
+    <a class="map" href="projects/retail-demand-forecast/" aria-label="Open the interactive dashboard"><img src="projects/retail-demand-forecast/thumb.jpg" alt="Weekly units sold of one product and the model's forecast for the 13 test weeks before Christmas 2011" loading="lazy" width="720" height="376"></a>
+    <div>
+      <div class="k">E-commerce · demand forecasting</div>
+      <h3><a href="projects/retail-demand-forecast/">How many of each product will an online shop sell next week?</a></h3>
+      <p>Weekly demand for the 500 best-selling products of the same UK retailer, forecast 1 and 4 weeks ahead with seven methods: naive and seasonal baselines, moving average, exponential smoothing, TSB and a global LightGBM model. Rolling-origin backtest; the model was chosen on summer weeks and scored once on the 13 weeks before Christmas 2011. <a href="https://github.com/SETOsfk/retail-demand-forecast">Code</a></p>
+      <div class="stats">
+        <div class="stat"><b>56.2%</b><span>item-level WAPE for LightGBM vs 59.8% for the best simple rule (−3.6 pts, 95% CI 1.8–5.3)</span></div>
+        <div class="stat"><b>89%</b><span>product-weeks covered by its 90th-percentile stock level (target 90%; 12-week rule 81%)</span></div>
+        <div class="stat"><b>13.0%</b><span>warehouse-total error with plain exponential smoothing, better than LightGBM's 14.8%</span></div>
+      </div>
+      <a class="more" href="projects/retail-demand-forecast/">Open the interactive dashboard →</a>
+    </div>
+  </div>
+  <div class="card analysis">
     <a class="map" href="projects/credit-risk-validation/" aria-label="Open the interactive dashboard"><img src="projects/credit-risk-validation/thumb.jpg" alt="Share of defaults turned away at each approval rate: the scorecard and LightGBM lines almost overlap" loading="lazy" width="720" height="378"></a>
     <div>
       <div class="k">Credit risk · Taiwan 2005</div>
