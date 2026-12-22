@@ -1,0 +1,42 @@
+@font-face{font-family:"JetBrains Mono";font-weight:400;font-style:normal;font-display:swap;src:url(fonts/jetbrains-mono-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"JetBrains Mono";font-weight:400;font-style:normal;font-display:swap;src:url(fonts/jetbrains-mono-latin-ext-400-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"JetBrains Mono";font-weight:600;font-style:normal;font-display:swap;src:url(fonts/jetbrains-mono-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"JetBrains Mono";font-weight:600;font-style:normal;font-display:swap;src:url(fonts/jetbrains-mono-latin-ext-600-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Spectral";font-weight:400;font-style:normal;font-display:swap;src:url(fonts/spectral-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Spectral";font-weight:400;font-style:normal;font-display:swap;src:url(fonts/spectral-latin-ext-400-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Spectral";font-weight:600;font-style:normal;font-display:swap;src:url(fonts/spectral-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Spectral";font-weight:600;font-style:normal;font-display:swap;src:url(fonts/spectral-latin-ext-600-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+/* Turkish regulation RAG — "the Official Gazette". Newsprint paper, black serif headings under a heavy rule,
+   one red (the Gazette's masthead red) for the local model and for warnings; ink = the API model / baseline. */
+:root:not([data-theme="dark"]) { color-scheme: light;
+  --bg: #f4f1ea; --surface: #fffdf8; --surface-2: #ece7dc; --ink: #17140f; --ink-2: #3b352b; --muted: #6e6656;
+  --line: #d6cfbf; --grid: #e7e1d4; --accent: #b0161e; --accent-ink: #fff; --accent-soft: rgba(176, 22, 30, .08);
+  --water: #b0161e; --water-2: #e8a3a6; --water-soft: rgba(176, 22, 30, .12);
+  --f-display: "Spectral", Georgia, serif; --f-body: "Spectral", Georgia, serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, monospace; --r: 0;
+}
+:root[data-theme="dark"] { color-scheme: dark;
+  --bg: #15130f; --surface: #1d1a15; --surface-2: #25211b; --ink: #f0ebe0; --ink-2: #d2cabb; --muted: #9d9483;
+  --line: #3a342a; --grid: #29241d; --accent: #ff6b6b; --accent-ink: #1a0607; --accent-soft: rgba(255, 107, 107, .13);
+  --water: #ff6b6b; --water-2: #7a2a2d; --water-soft: rgba(255, 107, 107, .16);
+}
+body { font-size: 16.5px; }
+.pd-top { border-bottom: 3px double var(--ink); }
+.pd-title, .pd-chapter h2 { font-family: var(--f-display); font-weight: 600; }
+.pd-title { font-size: clamp(2.1rem, 4.6vw, 3.3rem); border-bottom: 4px solid var(--ink); padding-bottom: .5rem; }
+.pd-kicker { font-family: var(--f-mono); color: var(--accent); }
+.pd-kicker .dot { background: var(--accent); }
+.pd-kpis { gap: 0; border-top: 3px double var(--ink); border-bottom: 3px double var(--ink); background: transparent; }
+.pd-kpi { border: 0; border-right: 1px solid var(--line); border-radius: 0; box-shadow: none; background: transparent; }
+.pd-kpi:last-child { border-right: 0; }
+.pd-kpi .lab { font-family: var(--f-mono); text-transform: uppercase; letter-spacing: .06em; }
+.pd-kpi .val { font-family: var(--f-display); font-weight: 600; }
+.pd-kpi.is-model .val { color: var(--accent); }
+.pd-card, .pd-chart { border-radius: 0; box-shadow: none; }
+.pd-card { border: 1px solid var(--ink); background: var(--surface); }
+.pd-chapter { border-top: 1px solid var(--ink); }
+.pd-chapter .num { font-family: var(--f-mono); border-radius: 0; background: var(--ink); color: var(--surface); }
+.pd-chart-head .t { font-family: var(--f-mono); }
+.pd-seg { border: 1px solid var(--ink); border-radius: 0; }
+.pd-seg button { font-family: var(--f-mono); font-size: .78rem; }
+.pd-box h3 { font-family: var(--f-display); font-weight: 600; }
