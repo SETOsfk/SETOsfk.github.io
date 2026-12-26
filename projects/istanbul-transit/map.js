@@ -47,13 +47,14 @@ function zoomAt(f, sx = svg.clientWidth / 2, sy = svg.clientHeight / 2) {
   const ux = vb[0] + sx / svg.clientWidth * vb[2], uy = vb[1] + sy / svg.clientHeight * vb[3];
   vb = [ux - (ux - vb[0]) * w / vb[2], uy - (uy - vb[1]) * h / vb[3], w, h]; setVB();
 }
-svg.addEventListener('wheel', e => { e.preventDefault(); const r = svg.getBoundingClientRect(); zoomAt(e.deltaY > 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
-const pts = new Map(); let pinch = 0;
+svg.addEventListener('wheel', e => { if (!(e.ctrlKey || e.metaKey)) { hint(); return; } e.preventDefault(); const r = svg.getBoundingClientRect(); zoomAt(e.deltaY > 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+const pts = new Map(); let pinch = 0, hintT;
+function hint() { const h = $('zhint'); h.classList.add('show'); clearTimeout(hintT); hintT = setTimeout(() => h.classList.remove('show'), 1400); }
 svg.addEventListener('pointerdown', e => { pts.set(e.pointerId, [e.clientX, e.clientY]); svg.setPointerCapture(e.pointerId); svg.classList.add('drag'); });
 svg.addEventListener('pointermove', e => {
   if (!pts.has(e.pointerId)) return;
   const [ox, oy] = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
-  if (pts.size === 1) { vb[0] -= (e.clientX - ox) * px(); vb[1] -= (e.clientY - oy) * px(); setVB(); }
+  if (pts.size === 1 && e.pointerType !== 'touch') { vb[0] -= (e.clientX - ox) * px(); vb[1] -= (e.clientY - oy) * px(); setVB(); }
   else if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) { const r = svg.getBoundingClientRect(); zoomAt(pinch / d, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top); } pinch = d; }
 });
 const up = e => { pts.delete(e.pointerId); pinch = 0; if (!pts.size) svg.classList.remove('drag'); };
