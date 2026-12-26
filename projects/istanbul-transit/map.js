@@ -1,4 +1,4 @@
-// İstanbul transit 2023 on a full-screen map. One SVG; each chapter sets a state. No libraries.
+// Transit (one year per data file) on a full-screen map. One SVG; each chapter sets a state. No libraries.
 (() => {
 const D = window.MAP, NS = 'http://www.w3.org/2000/svg';
 const $ = id => document.getElementById(id);
@@ -9,7 +9,7 @@ const P = (lon, lat) => [(lon - 27.95) * Math.cos(41.05 * Math.PI / 180) * 1400,
 const MON = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
 const WD = ['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
 const C = D.city || {};
-{ const cs = document.getElementById('city'); cs.value = C.id || ''; cs.onchange = () => { location.search = cs.value ? '?city=' + cs.value : ''; }; }
+{ const cs = document.getElementById('city'); cs.value = C.id ?? 'istanbul2023'; cs.onchange = () => { location.search = cs.value ? '?city=' + cs.value : ''; }; }
 if (C.hero) { // another city: swap the Istanbul texts for this city's
   const h = C.hero, q = s => document.querySelector(s);
   q('.kicker').textContent = h.kicker; q('.sign h1').textContent = h.h1; q('.lede').textContent = h.lede;
@@ -19,18 +19,19 @@ if (C.hero) { // another city: swap the Istanbul texts for this city's
   if (C.noHolHours) q('[data-dt="2"]').remove();
 }
 const HOL = C.hol || {'01-01':'Yılbaşı','04-21':'Ramazan Bayramı','04-22':'Ramazan Bayramı','04-23':'Ramazan Bayramı, 23 Nisan','05-01':'Emek ve Dayanışma Günü','05-19':'19 Mayıs','06-28':'Kurban Bayramı','06-29':'Kurban Bayramı','06-30':'Kurban Bayramı','07-01':'Kurban Bayramı','07-15':'15 Temmuz','08-30':'Zafer Bayramı','10-29':'Cumhuriyet Bayramı'};
-const days = Array.from({ length: 365 }, (_, i) => new Date(Date.UTC(2023, 0, 1 + i)));
+const Y = D.year || 2023, ND = D.dayTotals.length, YT = Y + "'" + ['de','de','de','te','te','te','da','de','de','da'][Y % 10]; // ponytail: one year per data file
+const days = Array.from({ length: ND }, (_, i) => new Date(Date.UTC(Y, 0, 1 + i)));
 const key = d => String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
 const dtype = days.map(d => HOL[key(d)] ? 2 : (d.getUTCDay() % 6 === 0 ? 1 : 0));
 const dayName = i => { const d = days[i], h = HOL[key(d)]; return `${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${WD[d.getUTCDay()]}` + (h ? ` · ${h}` : ''); };
 const LC = C.colors || {M1:'#e2231a',M2:'#00a650',M3:'#00a3e0',M4:'#e4007c',M5:'#7b2d8e',M6:'#b8935a',M7:'#f49ac1',M8:'#1d71b8',M9:'#f2c500',M11:'#a77bca',Marmaray:'#5b8fc9',T1:'#1d4fa3',T2:'#8b5a2b',T3:'#8b5a2b',T4:'#f08a24',T5:'#8e5bd6',SK:'#7a8a3a',F1:'#6b7280',F2:'#6b7280',F3:'#6b7280',F4:'#6b7280',TF1:'#6b7280',TF2:'#6b7280'};
 const COL = { rail: '#E3262E', sea: '#14B8A6' };
 
-// data stations (with 2023 counts)
-const S = D.stations.map(([line, name, mode, approx, x, y, daily, hrs]) => {
+// data stations (with yearly counts)
+const S = D.stations.map(([line, name, mode, approx, x, y, daily, hrs, mon]) => {
   const m = [0, 0, 0], n = [0, 0, 0];
   daily.forEach((v, i) => { if (v > 0) { m[dtype[i]] += v; n[dtype[i]]++; } });
-  return { line, name, mode, approx, x, y, daily, hrs, year: daily.reduce((a, b) => a + b, 0), norm: m.map((v, k) => n[k] ? v / n[k] : 0) };
+  return { line, name, mode, approx, x, y, daily, hrs, mon, year: (mon || daily).reduce((a, b) => a + b, 0), norm: m.map((v, k) => n[k] ? v / n[k] : 0) };
 });
 // data stations take the official point's position
 D.off.forEach(o => { if (o[4] >= 0 && !S[o[4]].moved) { S[o[4]].x = o[2]; S[o[4]].y = o[3]; S[o[4]].moved = 1; } });
@@ -74,7 +75,7 @@ function pickLine(v) {
     if (liveN >= 0) pickLive(-1);
     if (v[0] === 'X') { pickLine(''); lsel.value = v; const i = IDX[v.slice(1)];
       if (v === 'Xotobus') busEls.forEach(p => p.classList.add('all'));
-      $('lnote').innerHTML = `<b>${S[i].name}</b><br>2023'te ${big(S[i].year)} biniş` + (v === 'Xotobus' ? ` · ${D.bus.length} ESHOT hattı. Hat bazında yolcu sayısı yayımlanmıyor.` : ` · ${D.piers.length} iskele`); $('lnote').style.display = '';
+      $('lnote').innerHTML = `<b>${S[i].name}</b><br>${YT} ${big(S[i].year)} biniş` + (v === 'Xotobus' ? ` · ${D.bus.length} ESHOT hattı. Hat bazında yolcu sayısı yayımlanmıyor.` : ` · ${D.piers.length} iskele`); $('lnote').style.display = '';
       select(i); return; } }
   ln = v === ln ? '' : v; lsel.value = ln; lnSet = lnOff = null; let pts = [], note = '';
   railEls.forEach(p => p.classList.toggle('dim', !!ln && 'r' + p.dataset.c !== ln));
@@ -84,13 +85,13 @@ function pickLine(v) {
     const c = ln.slice(1); lnSet = new Set(S.map((s, i) => onLine(s.line, c) ? i : -1).filter(i => i >= 0)); lnOff = new Set(D.off.map((o, i) => onLine(o[0], c) ? i : -1).filter(i => i >= 0));
     pts = [...lnOff].map(i => [D.off[i][2], D.off[i][3]]); const nod = [...lnOff].filter(i => D.off[i][4] < 0 && !D.off[i][5]).length;
     if (!pts.length) pts = railEls.filter(p => p.dataset.c === c).flatMap(p => (p.getAttribute('d').match(/-?[\d.]+/g) || []).map(Number).reduce((a, v, i) => (i % 2 ? a[a.length - 1].push(v) : a.push([v]), a), []));
-    if (LM) note = `<b>${S[IDX[c]].name}</b> ${LN[c]}<br>2023'te ${big(S[IDX[c]].year)} biniş` + (lnOff.size ? ` · ${lnOff.size} durak` : '');
-    else note = `<b>${c}</b> ${LN[c]}<br>${[...lnOff].filter(i => !D.off[i][5]).length} durak · 2023'te ${big([...lnSet].reduce((t, i) => t + S[i].year, 0))} geçiş` + (nod ? ` · ${nod} durağın verisi yok` : '');
+    if (LM) note = `<b>${S[IDX[c]].name}</b> ${LN[c]}<br>${YT} ${big(S[IDX[c]].year)} biniş` + (lnOff.size ? ` · ${lnOff.size} durak` : '');
+    else note = `<b>${c}</b> ${LN[c]}<br>${[...lnOff].filter(i => !D.off[i][5]).length} durak · ${YT} ${big([...lnSet].reduce((t, i) => t + S[i].year, 0))} geçiş` + (nod ? ` · ${nod} durağın verisi yok` : '');
   } else if (ln[0] === 's') {
     const fp = fPts[+ln.slice(1)], near = (x, y) => fp.some(([a, b]) => Math.hypot(a - x, b - y) < 4);
     lnSet = new Set(S.map((s, i) => s.mode === 'sea' && near(s.x, s.y) ? i : -1).filter(i => i >= 0)); lnOff = new Set();
     pts = fp; const f = D.ferries[+ln.slice(1)];
-    note = `<b>${f[0]}</b><br>${f[1]} · güzergâhtaki iskelelerin 2023 toplamı ${big([...lnSet].reduce((t, i) => t + S[i].year, 0))} geçiş`;
+    note = `<b>${f[0]}</b><br>${f[1]} · güzergâhtaki iskelelerin ${Y} toplamı ${big([...lnSet].reduce((t, i) => t + S[i].year, 0))} geçiş`;
   }
   offDots.forEach((e, i) => e.classList.toggle('dim', !!ln && !lnOff.has(i)));
   pierDots.forEach((e, i) => e.classList.toggle('dim', !!ln && !(ln[0] === 's' && fPts[+ln.slice(1)].some(([a, b]) => Math.hypot(a - D.piers[i][1], b - D.piers[i][2]) < 4))));
@@ -178,37 +179,38 @@ const xr = r => r >= 1 ? nf(r, r < 10 ? 1 : 0) + ' kat' : '%' + nf(r * 100, 0);
 // states
 let st = '', vals = [], cols = [], labels = [], vmax = 1, sel = -1, hour = 8, dt = 0, day = D.dayTotals.indexOf(Math.max(...D.dayTotals));
 const legend = $('lg');
-const base = C.hero ? '' : `<details><summary>Harita işaretleri</summary><div class="row"><span class="sw" style="border-color:#e2231a"></span>Raylı hat (İBB, bugünkü ağ)</div><div class="row"><span class="sw" style="border-top:2px dashed #a7a39a"></span>İnşaat hâlindeki hat</div><div class="row"><span class="sw" style="border-top:2px solid #0d9488;opacity:.6"></span>Vapur hattı (İBB rotası)</div><div class="row"><span class="dot" style="border:2px dashed #9aa1a8;width:10px;height:10px"></span>Durak, 2023 verisinde ayrı kaydı yok</div><div class="row"><span class="dot" style="border:2px solid #0f766e;border-radius:2px;width:9px;height:9px"></span>İskele</div></details>`;
-const modeLegend = t => LM ? `<h4>${t}</h4><div class="row" style="color:var(--muted)">${SZ}</div>${C.legendExtra || ''}` : C.hero ? `<h4>${t}</h4><div class="row"><span class="dot" style="background:${COL.rail};opacity:.7"></span>Metro istasyonu</div><div class="row" style="color:var(--muted)">Daire büyüklüğü: giriş sayısı</div>` : `<h4>${t}</h4><div class="row"><span class="dot" style="background:${COL.rail};opacity:.7"></span>Raylı sistem durağı</div><div class="row"><span class="dot" style="background:${COL.sea};opacity:.7"></span>Vapur iskelesi</div><div class="row" style="color:var(--muted)">Daire büyüklüğü: geçiş sayısı</div>${base}`;
+const base = C.hero && !C.full ? '' : `<details><summary>Harita işaretleri</summary><div class="row"><span class="sw" style="border-color:#e2231a"></span>Raylı hat (İBB, bugünkü ağ)</div><div class="row"><span class="sw" style="border-top:2px dashed #a7a39a"></span>İnşaat hâlindeki hat</div><div class="row"><span class="sw" style="border-top:2px solid #0d9488;opacity:.6"></span>Vapur hattı (İBB rotası)</div><div class="row"><span class="dot" style="border:2px dashed #9aa1a8;width:10px;height:10px"></span>Durak, ${Y} verisinde ayrı kaydı yok</div><div class="row"><span class="dot" style="border:2px solid #0f766e;border-radius:2px;width:9px;height:9px"></span>İskele</div></details>`;
+const modeLegend = t => LM ? `<h4>${t}</h4><div class="row" style="color:var(--muted)">${SZ}</div>${C.legendExtra || ''}` : C.hero && !C.full ? `<h4>${t}</h4><div class="row"><span class="dot" style="background:${COL.rail};opacity:.7"></span>Metro istasyonu</div><div class="row" style="color:var(--muted)">Daire büyüklüğü: giriş sayısı</div>` : `<h4>${t}</h4><div class="row"><span class="dot" style="background:${COL.rail};opacity:.7"></span>Raylı sistem durağı</div><div class="row"><span class="dot" style="background:${COL.sea};opacity:.7"></span>Vapur iskelesi</div><div class="row" style="color:var(--muted)">Daire büyüklüğü: geçiş sayısı</div>${base}`;
 const divLegend = (t, lo, hi) => `<h4>${t}</h4><div class="grad"></div><div class="gl"><span>${lo}</span><span>aynı</span><span>${hi}</span></div><div class="row" style="color:var(--muted)">${SZ}</div>${base}`;
 const pick = keys => keys.map(([l, n]) => S.findIndex(s => s.line === l && s.name === n)).filter(i => i >= 0);
 function ratio(num, den, minDen) { vals = num; cols = S.map((s, i) => den[i] >= minDen && num[i] > 0 ? div(num[i] / den[i]) : '#d1d5db'); }
 const STATES = {
-  year() { vals = S.map(s => s.year); cols = S.map(s => LM ? LC[s.line] || COL[s.mode] : COL[s.mode]); labels = []; legend.innerHTML = modeLegend('2023 toplam ' + UW); },
+  year() { vals = S.map(s => s.year); cols = S.map(s => LM ? LC[s.line] || COL[s.mode] : COL[s.mode]); labels = []; legend.innerHTML = modeLegend(Y + ' toplam ' + UW); },
   top() { STATES.year(); const by = {}; S.forEach((s, i) => { const k = C.nogroup ? i : s.mode + s.name; (by[k] = by[k] || []).push(i); });
     labels = Object.values(by).map(gr => ({ i: gr.reduce((a, b) => S[a].year > S[b].year ? a : b), v: gr.reduce((t, k) => t + S[k].year, 0) }))
       .sort((a, b) => b.v - a.v).slice(0, 8).map(o => ({ i: o.i, t: `${S[o.i].name}${S[o.i].mode === 'sea' && !LM ? ' iskelesi' : ''} ${nf(o.v / 1e6, 1)} mn` }));
     legend.innerHTML = modeLegend(LM ? 'En çok binilen ' + (C.pickLbl || 'hatlar').toLowerCase() : C.nogroup ? 'En yoğun istasyonlar' : 'En yoğun duraklar (aynı addaki hatlar birlikte)'); },
   hour() { vals = S.map(s => s.hrs[dt][hour]); cols = S.map(s => LM ? LC[s.line] || COL[s.mode] : COL[s.mode]); labels = S.map((s, i) => i).sort((a, b) => vals[b] - vals[a]).slice(0, 5);
     legend.innerHTML = modeLegend(`${['Hafta içi', 'Hafta sonu', 'Resmî tatil'][dt]} ${String(hour).padStart(2, '0')}.00, ortalama ${UW}`); },
-  holiday() { ratio(S.map(s => s.norm[2]), S.map(s => s.norm[0]), 1000); labels = LM ? S.map((s, i) => i).filter(i => S[i].norm[0] > 2000 && S[i].norm[2] > 0).sort((a, b) => S[a].norm[2] / S[a].norm[0] - S[b].norm[2] / S[b].norm[0]).filter((i, k, a) => k < 3 || k === a.length - 1) : C.pick ? C.pick.holiday.slice() : pick([['Deniz', 'Büyükada'], ['Deniz', 'Bostancı'], ['Deniz', 'Eminönü'], ['M3', 'Turgut Özal'], ['M2', 'İTÜ Ayazağa'], ['M3', 'İstoç']]);
+  holiday() { ratio(S.map(s => s.norm[2]), S.map(s => s.norm[0]), 1000); labels = LM ? S.map((s, i) => i).filter(i => S[i].norm[0] > 2000 && S[i].norm[2] > 0).sort((a, b) => S[a].norm[2] / S[a].norm[0] - S[b].norm[2] / S[b].norm[0]).filter((i, k, a) => k < 3 || k === a.length - 1) : C.pickIdx ? C.pickIdx.holiday.slice() : C.pick ? C.pick.holiday.slice() : pick([['Deniz', 'Büyükada'], ['Deniz', 'Bostancı'], ['Deniz', 'Eminönü'], ['M3', 'Turgut Özal'], ['M2', 'İTÜ Ayazağa'], ['M3', 'İstoç']]);
     legend.innerHTML = divLegend('Resmî tatil ortalaması, hafta içine göre', 'daha sakin', 'daha yoğun'); },
   feb() { const w = (a, b) => S.map(s => s.daily.slice(a, b + 1).reduce((x, y) => x + y, 0)); ratio(w(36, 40), w(29, 33), 5000);
     labels = pick([['Deniz', 'Kadıköy (Çayırbaşı)'], ['Deniz', 'Beşiktaş (Barbaros)'], ['Deniz', 'Eminönü'], ['Marmaray', 'Yenikapı']]); legend.innerHTML = divLegend('6–10 Şubat, bir önceki haftaya göre', 'azaldı', 'arttı'); },
+  growth() { ratio(S.map(s => s.year), D.prev, 1e6); labels = C.pickIdx.growth.slice(); legend.innerHTML = divLegend(`${Y} geçişi, 2023'e göre`, 'azaldı', 'arttı'); },
   season() { const m = mon => S.map(s => { let t = 0, n = 0; s.daily.forEach((v, i) => { if (days[i].getUTCMonth() === mon && dtype[i] === 0 && v > 0) { t += v; n++; } }); return n ? t / n : 0; });
-    ratio(m(6), m(9), 1000); labels = pick([['M1', 'Davutpaşa - YTÜ'], ['M7', 'Yıldız'], ['M6', 'Rumeli Hisarüstü'], ['Deniz', 'Bostancı'], ['Deniz', 'Büyükada']]);
-    legend.innerHTML = divLegend('Temmuz hafta içi, Ekim\'e göre', 'daha sakin', 'daha yoğun'); },
+    const [lo, hi] = C.season || [6, 9]; ratio(m(lo), m(hi), 1000); labels = C.season ? [] : pick([['M1', 'Davutpaşa - YTÜ'], ['M7', 'Yıldız'], ['M6', 'Rumeli Hisarüstü'], ['Deniz', 'Bostancı'], ['Deniz', 'Büyükada']]);
+    legend.innerHTML = divLegend(C.season ? `${MON[lo]} hafta içi, ${MON[hi]} ayına göre` : 'Temmuz hafta içi, Ekim\'e göre', 'daha sakin', 'daha yoğun'); },
   district() { STATES.year(); labels = []; legend.innerHTML = `<h4>${C.hero ? 'İlçedeki istasyonlardan giriş' : 'İlçede başlayan raylı + deniz yolculuğu'}</h4><div class="grad" style="background:linear-gradient(90deg,#fde7c8,#c2410c)"></div><div class="gl"><span>az</span><span>${big(Math.max(...Object.values(D.dist).map(([a, b]) => a + b)))}</span></div>${C.hero ? '' : '<div class="row">Gri: ilk 20\'de değil</div>'}`; },
   freq() { vals = S.map(() => 0); cols = S.map(() => '#d1d5db'); labels = []; legend.innerHTML = C.legendFreq || `<h4>Hafta içi sefer sayısı (iki yön)</h4><div class="row" style="color:var(--muted)">Çizgi kalınlığı: otobüsün günde kaç kez yola çıktığı. Yolcu sayısı değildir.</div>`; },
   stops() { STATES.freq(); legend.innerHTML = C.legendStops || `<h4>Durağa uğrayan otobüs (hafta içi bir gün)</h4><div class="row"><span class="dot" style="background:#c2410c;opacity:.6"></span>Daire büyüklüğü: sefer sayısı</div><div class="row" style="color:var(--muted)">Hizmet sıklığı, yolcu değil</div>`; },
   ferry() { STATES.freq(); legend.innerHTML = `<h4>İzdeniz: iskeleler arası sefer</h4><div class="row" style="color:var(--muted)">Çizgi kalınlığı: hafta içi günlük sefer. Düz çizgi, gerçek rota değil.</div>`; },
-  transfer() { STATES.freq(); legend.innerHTML = `<h4>Sistemler arası aktarma, 2023</h4><div class="row" style="color:var(--muted)">Yay kalınlığı: iki yön toplam aktarmalı biniş</div>`; },
+  transfer() { STATES.freq(); legend.innerHTML = `<h4>Sistemler arası aktarma, ${C.trY || Y}</h4><div class="row" style="color:var(--muted)">Yay kalınlığı: iki yön toplam aktarmalı biniş</div>`; },
   live() { STATES.year(); legend.innerHTML = `<h4>Canlı: ESHOT otobüs konumları</h4><div class="row"><span class="dot" style="background:#f59e0b;border:1.5px solid #111827"></span>Gidiş yönü</div><div class="row"><span class="dot" style="background:#fde047;border:1.5px solid #111827"></span>Dönüş yönü</div><div class="row" style="color:var(--muted)">15 saniyede bir yenilenir</div>`; if (liveN < 0) pickLive(D.bus.findIndex(b => b[0] === C.live)); },
   day() { const v = S.map(s => s.daily[day]); ratio(v, S.map(s => s.norm[dtype[day]]), 500);
     const rank = S.map((s, i) => i).filter(i => S[i].norm[dtype[day]] >= 3000 && v[i] > 0).sort((a, b) => v[b] / S[b].norm[dtype[day]] - v[a] / S[a].norm[dtype[day]]);
     labels = rank.slice(0, 5);
     $('top10').innerHTML = '<li>Normaline göre en yoğun:</li>' + rank.slice(0, 6).map(i => `<li><b>${label(S[i])}</b> ${xr(v[i] / S[i].norm[dtype[day]])}</li>`).join('');
-    $('day-lbl').textContent = dayName(day); mark.setAttribute('x', day * 2 - .7);
+    $('day-lbl').textContent = dayName(day); mark.setAttribute('x', day * 730 / ND - .7);
     legend.innerHTML = divLegend(`O günkü ${UW}, ${LM ? 'hattın' : 'durağın'} normaline göre`, 'sakin', 'yoğun'); },
 };
 const FOCUS = C.focus || { top: [1095, 795, 210], feb: [1105, 815, 260] };
@@ -279,31 +281,31 @@ let hTimer; $('hour-play').onclick = () => { if (hTimer) { clearInterval(hTimer)
   hTimer = setInterval(() => { const h = ($('hour').valueAsNumber + 1) % 24; $('hour').value = h; $('hour').oninput({ target: $('hour') }); if (h === 23) $('hour-play').click(); }, 600); };
 // day timeline
 const tl = $('tl'), tot = D.dayTotals, tmax = Math.max(...tot);
-days.forEach((d, i) => el('rect', { x: i * 2, y: 52 - tot[i] / tmax * 46, width: 1.6, height: tot[i] / tmax * 46, fill: dtype[i] === 2 ? '#8e5bd6' : dtype[i] === 1 ? '#9aa3ad' : '#3d444d' }, tl));
-MON.forEach((m, i) => { const x = days.findIndex(d => d.getUTCMonth() === i) * 2; el('line', { x1: x, x2: x, y1: 0, y2: 52, stroke: '#dde1db', 'stroke-width': .6 }, tl); });
+days.forEach((d, i) => el('rect', { x: i * 730 / ND, y: 52 - tot[i] / tmax * 46, width: 584 / ND, height: tot[i] / tmax * 46, fill: dtype[i] === 2 ? '#8e5bd6' : dtype[i] === 1 ? '#9aa3ad' : '#3d444d' }, tl));
+MON.forEach((m, i) => { const x = days.findIndex(d => d.getUTCMonth() === i) * 730 / ND; el('line', { x1: x, x2: x, y1: 0, y2: 52, stroke: '#dde1db', 'stroke-width': .6 }, tl); });
 const mark = el('rect', { y: 0, width: 3, height: 52, fill: '#ffb21a' }, tl);
-const pickDay = e => { const r = tl.getBoundingClientRect(); day = Math.max(0, Math.min(364, Math.floor((e.clientX - r.left) / r.width * 365))); setState('day'); };
+const pickDay = e => { const r = tl.getBoundingClientRect(); day = Math.max(0, Math.min(ND - 1, Math.floor((e.clientX - r.left) / r.width * ND))); setState('day'); };
 tl.addEventListener('pointerdown', e => { pickDay(e); tl.setPointerCapture(e.pointerId); tl.onpointermove = pickDay; });
 tl.addEventListener('pointerup', () => tl.onpointermove = null);
-$('day-prev').onclick = () => { day = (day + 364) % 365; setState('day'); };
-$('day-next').onclick = () => { day = (day + 1) % 365; setState('day'); };
+$('day-prev').onclick = () => { day = (day + ND - 1) % ND; setState('day'); };
+$('day-next').onclick = () => { day = (day + 1) % ND; setState('day'); };
 let dTimer; $('day-play').onclick = () => { if (dTimer) { clearInterval(dTimer); dTimer = 0; $('day-play').textContent = '▶ Oynat'; return; } $('day-play').textContent = '❚❚ Durdur'; dTimer = setInterval(() => $('day-next').click(), 350); };
 
 // details
 const info = $('info');
 function showOff(o) {
-  select(-1); info.innerHTML = `<button class="x" aria-label="Kapat">×</button><h4>${o[0]} ${o[1]}</h4><div class="sub">${o[5] ? 'İnşaat hâlindeki durak (İBB)' : 'Raylı sistem durağı (İBB)'}</div><p style="margin:.4rem 0 0">${o[5] ? 'Bu durak henüz açılmadı.' : '2023 verisinde bu durağın ayrı bir kaydı yok. Durak sonradan açılmış ya da geçişleri başka bir kodla kaydedilmiş olabilir.'}</p>`;
+  select(-1); info.innerHTML = `<button class="x" aria-label="Kapat">×</button><h4>${o[0]} ${o[1]}</h4><div class="sub">${o[5] ? 'İnşaat hâlindeki durak (İBB)' : 'Raylı sistem durağı (İBB)'}</div><p style="margin:.4rem 0 0">${o[5] ? 'Bu durak henüz açılmadı.' : '${Y} verisinde bu durağın ayrı bir kaydı yok. Durak sonradan açılmış ya da geçişleri başka bir kodla kaydedilmiş olabilir.'}</p>`;
   info.querySelector('.x').onclick = () => info.classList.remove('show'); info.classList.add('show');
 }
 function select(i) {
   sel = i; halos.forEach((c, j) => c.classList.toggle('sel', j === i)); if (i < 0) { info.classList.remove('show'); return; }
-  const s = S[i], w = 260, h = 60, m = Math.max(...s.daily) || 1;
-  const spark = s.daily.map((v, k) => `${k ? 'L' : 'M'}${(k / 364 * w).toFixed(1)},${(h - v / m * (h - 4)).toFixed(1)}`).join('');
+  const s = S[i], w = 260, h = 60, ser = s.mon || s.daily, m = Math.max(...ser) || 1;
+  const spark = ser.map((v, k) => `${k ? 'L' : 'M'}${(k / (ser.length - 1) * w).toFixed(1)},${(h - v / m * (h - 4)).toFixed(1)}`).join('');
   const hm = Math.max(...s.hrs[0], 1), bars = s.hrs[0].map((v, k) => `<rect x="${k * 10.8}" y="${44 - v / hm * 40}" width="8.5" height="${v / hm * 40}" fill="${COL[s.mode]}"/>`).join('');
-  const cur = st === 'day' ? `${dayName(day)}: <b>${nf(s.daily[day])}</b>` : st === 'hour' ? `${String(hour).padStart(2, '0')}.00 ortalaması: <b>${nf(s.hrs[dt][hour])}</b>` : `2023 toplamı: <b>${big(s.year)}</b>`;
-  const dx = st === 'day' ? day / 364 * w : -9;
+  const cur = st === 'day' && s.mon ? `${dayName(day)}: iskelede günlük veri yok` : st === 'growth' && D.prev[i] ? `${Y}: <b>${big(s.year)}</b> · 2023: ${big(D.prev[i])}` : st === 'day' ? `${dayName(day)}: <b>${nf(s.daily[day])}</b>` : st === 'hour' ? `${String(hour).padStart(2, '0')}.00 ortalaması: <b>${nf(s.hrs[dt][hour])}</b>` : `${Y} toplamı: <b>${big(s.year)}</b>`;
+  const dx = st === 'day' ? day / (ND - 1) * w : -9;
   info.innerHTML = `<button class="x" aria-label="Kapat">×</button><h4>${label(s)}</h4><div class="sub">${LM ? (C.kind || 'Hat') : s.mode === 'sea' ? 'Vapur' : C.hero ? 'Metro istasyonu' : 'Raylı sistem'}${s.approx ? ' · konum yaklaşık' : ''}</div><div class="v">${cur}</div>
-   <div class="tag">365 günlük ${UW}</div><svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><path d="${spark}" fill="none" stroke="${COL[s.mode]}" stroke-width="1.2"/><line x1="${dx}" x2="${dx}" y1="0" y2="${h}" stroke="#ffb21a" stroke-width="2"/></svg>
+   <div class="tag">${s.mon ? '12 aylık yolcu' : ND + ' günlük ' + UW}</div><svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><path d="${spark}" fill="none" stroke="${COL[s.mode]}" stroke-width="1.2"/><line x1="${dx}" x2="${dx}" y1="0" y2="${h}" stroke="#ffb21a" stroke-width="2"/></svg>
    ${C.noHours ? '' : `<div class="tag">Hafta içi saat saat (00–23)</div><svg viewBox="0 0 260 46" preserveAspectRatio="none">${bars}</svg>`}`;
   info.querySelector('.x').onclick = () => select(-1); info.classList.add('show');
 }
