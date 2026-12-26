@@ -151,3 +151,13 @@ b{font-weight:800} a{color:inherit}
 .city select{font:600 .85rem var(--sans);padding:.3rem .5rem;border-radius:8px;border:1px solid #3a414a;background:#1b2027;color:#fff}
 .bus{fill:none;stroke:#b9b4aa;stroke-width:.5;vector-effect:non-scaling-stroke;opacity:.45;pointer-events:none}
 .rl.hi{filter:drop-shadow(0 0 1.2px #1f2937)}
+.bus.on{stroke:#1d4ed8;stroke-width:2.4;opacity:.85}
+.bus-live{fill:#f59e0b;stroke:#111827;stroke-width:1.5;vector-effect:non-scaling-stroke}
+.bus-live.y1{fill:#fde047}
+.bus.all{stroke:#6b7280;opacity:.7;stroke-width:.9}
+.livedot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#16a34a;margin-right:4px;animation:lp 1.4s infinite}
+@keyframes lp{50%{opacity:.25}}
+.xstop{fill:#c2410c;fill-opacity:.45;stroke:#fff;stroke-width:.5;vector-effect:non-scaling-stroke}
+.xferry{stroke:#0d9488;stroke-linecap:round;opacity:.75;vector-effect:non-scaling-stroke}
+.xarc{fill:none;stroke:#7c3aed;opacity:.55;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.xnode{stroke:#fff;stroke-width:1.5;vector-effect:non-scaling-stroke}
