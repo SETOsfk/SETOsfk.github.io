@@ -146,3 +146,8 @@ b{font-weight:800} a{color:inherit}
   .info svg{height:42px}
   .tag{margin-top:.25rem}
 }
+
+.city{margin-left:auto;font:600 .8rem var(--sans);color:#c9ced6;display:flex;align-items:center;gap:.4rem}
+.city select{font:600 .85rem var(--sans);padding:.3rem .5rem;border-radius:8px;border:1px solid #3a414a;background:#1b2027;color:#fff}
+.bus{fill:none;stroke:#b9b4aa;stroke-width:.5;vector-effect:non-scaling-stroke;opacity:.45;pointer-events:none}
+.rl.hi{filter:drop-shadow(0 0 1.2px #1f2937)}

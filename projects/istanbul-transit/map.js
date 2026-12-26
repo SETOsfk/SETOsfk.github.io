@@ -8,12 +8,22 @@ const big = v => v >= 1e6 ? nf(v / 1e6, 1) + ' milyon' : v >= 1e4 ? nf(v / 1e3, 
 const P = (lon, lat) => [(lon - 27.95) * Math.cos(41.05 * Math.PI / 180) * 1400, (41.6 - lat) * 1400];
 const MON = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
 const WD = ['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
-const HOL = {'01-01':'Yılbaşı','04-21':'Ramazan Bayramı','04-22':'Ramazan Bayramı','04-23':'Ramazan Bayramı, 23 Nisan','05-01':'Emek ve Dayanışma Günü','05-19':'19 Mayıs','06-28':'Kurban Bayramı','06-29':'Kurban Bayramı','06-30':'Kurban Bayramı','07-01':'Kurban Bayramı','07-15':'15 Temmuz','08-30':'Zafer Bayramı','10-29':'Cumhuriyet Bayramı'};
+const C = D.city || {};
+{ const cs = document.getElementById('city'); cs.value = C.id || ''; cs.onchange = () => { location.search = cs.value ? '?city=' + cs.value : ''; }; }
+if (C.hero) { // another city: swap the Istanbul texts for this city's
+  const h = C.hero, q = s => document.querySelector(s);
+  q('.kicker').textContent = h.kicker; q('.sign h1').textContent = h.h1; q('.lede').textContent = h.lede;
+  q('.board').innerHTML = h.board.map(([a, b, c]) => `<div role="listitem"><span class="b-lbl">${a}</span><span class="b-val">${b}</span><span class="b-note">${c}</span></div>`).join('');
+  q('.steps').innerHTML = C.steps; q('.method').innerHTML = C.method; q('.crumb').textContent = '/ Projeler / ' + C.crumb;
+  q('.attr').textContent = C.attr; document.title = h.kicker + ' · Sertan Şafak';
+  if (C.noHolHours) q('[data-dt="2"]').remove();
+}
+const HOL = C.hol || {'01-01':'Yılbaşı','04-21':'Ramazan Bayramı','04-22':'Ramazan Bayramı','04-23':'Ramazan Bayramı, 23 Nisan','05-01':'Emek ve Dayanışma Günü','05-19':'19 Mayıs','06-28':'Kurban Bayramı','06-29':'Kurban Bayramı','06-30':'Kurban Bayramı','07-01':'Kurban Bayramı','07-15':'15 Temmuz','08-30':'Zafer Bayramı','10-29':'Cumhuriyet Bayramı'};
 const days = Array.from({ length: 365 }, (_, i) => new Date(Date.UTC(2023, 0, 1 + i)));
 const key = d => String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
 const dtype = days.map(d => HOL[key(d)] ? 2 : (d.getUTCDay() % 6 === 0 ? 1 : 0));
 const dayName = i => { const d = days[i], h = HOL[key(d)]; return `${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${WD[d.getUTCDay()]}` + (h ? ` · ${h}` : ''); };
-const LC = {M1:'#e2231a',M2:'#00a650',M3:'#00a3e0',M4:'#e4007c',M5:'#7b2d8e',M6:'#b8935a',M7:'#f49ac1',M8:'#1d71b8',M9:'#f2c500',M11:'#a77bca',Marmaray:'#5b8fc9',T1:'#1d4fa3',T2:'#8b5a2b',T3:'#8b5a2b',T4:'#f08a24',T5:'#8e5bd6',SK:'#7a8a3a',F1:'#6b7280',F2:'#6b7280',F3:'#6b7280',F4:'#6b7280',TF1:'#6b7280',TF2:'#6b7280'};
+const LC = C.colors || {M1:'#e2231a',M2:'#00a650',M3:'#00a3e0',M4:'#e4007c',M5:'#7b2d8e',M6:'#b8935a',M7:'#f49ac1',M8:'#1d71b8',M9:'#f2c500',M11:'#a77bca',Marmaray:'#5b8fc9',T1:'#1d4fa3',T2:'#8b5a2b',T3:'#8b5a2b',T4:'#f08a24',T5:'#8e5bd6',SK:'#7a8a3a',F1:'#6b7280',F2:'#6b7280',F3:'#6b7280',F4:'#6b7280',TF1:'#6b7280',TF2:'#6b7280'};
 const COL = { rail: '#E3262E', sea: '#14B8A6' };
 
 // data stations (with 2023 counts)
@@ -24,7 +34,9 @@ const S = D.stations.map(([line, name, mode, approx, x, y, daily, hrs]) => {
 });
 // data stations take the official point's position
 D.off.forEach(o => { if (o[4] >= 0 && !S[o[4]].moved) { S[o[4]].x = o[2]; S[o[4]].y = o[3]; S[o[4]].moved = 1; } });
-const label = s => s.mode === 'sea' ? `${s.name} iskelesi` : `${s.line} ${s.name}`;
+const LM = !!C.lineMode, UW = LM ? 'biniş' : 'geçiş', SZ = LM ? 'Çizgi kalınlığı: biniş sayısı' : 'Daire büyüklüğü: geçiş sayısı';
+const label = s => LM ? s.name : s.mode === 'sea' ? `${s.name} iskelesi` : C.colors ? s.name + (s.line ? ` (${s.line})` : '') : `${s.line} ${s.name}`;
+const onLine = (code, c) => code === c || String(code).split(',').includes(c);
 
 // layers
 const svg = $('svg'), W = 2200;
@@ -33,33 +45,38 @@ const gD = g('d'), gDL = g('dl'), gW = g('w'), gF = g('f'), gR = g('r'), gH = g(
 const dPaths = {}, dCen = {};
 D.districts.forEach(([name, d, c]) => { dCen[name] = c; dPaths[name] = el('path', { d, class: 'dist' }, gD); });
 const dLbls = D.districts.map(([name, , c]) => { const t = el('text', { x: c[0], y: c[1], class: 'dlbl' }, gDL); t.textContent = name; return t; });
-const wLbls = [['KARADENİZ', 29.15, 41.33, 0], ['MARMARA DENİZİ', 28.93, 40.86, 0], ['İSTANBUL BOĞAZI', 29.072, 41.135, -62], ['HALİÇ', 28.952, 41.04, -35]]
-  .map(([t, lon, lat, r]) => { const [x, y] = P(lon, lat), e = el('text', { x, y, class: 'wlbl', 'data-r': r }, gW); e.textContent = t; return e; });
+const wLbls = (C.water || [['KARADENİZ', 29.15, 41.33, 0], ['MARMARA DENİZİ', 28.93, 40.86, 0], ['İSTANBUL BOĞAZI', 29.072, 41.135, -62], ['HALİÇ', 28.952, 41.04, -35]].map(([t, lon, lat, r]) => [t, ...P(lon, lat), r]))
+  .map(([t, x, y, r]) => { const e = el('text', { x, y, class: 'wlbl', 'data-r': r }, gW); e.textContent = t; return e; });
 const ferryEls = D.ferries.map(([name, type, d], fi) => { const p = el('path', { d, class: 'ferry' + (type === 'Özel Motor' ? ' priv' : type === 'Arabalı Vapur' ? ' car' : '') }, gF); el('title', {}, p).textContent = `${name} (${type})`; p.addEventListener('click', e => { e.stopPropagation(); pickLine('s' + fi); }); return p; });
+(D.bus || []).forEach(d => el('path', { d, class: 'bus' }, gR)); // ponytail: faint context only, no data on it
 D.lines.filter(l => l[1]).forEach(([c, , d]) => el('path', { d, class: 'rl con' }, gR));
-const railEls = D.lines.filter(l => !l[1]).map(([c, , d]) => { const p = el('path', { d, class: 'rl', stroke: LC[c] || '#888' }, gR); p.dataset.c = c; p.addEventListener('click', e => { e.stopPropagation(); pickLine('r' + c); }); return p; });
+const IDX = {}; S.forEach((s, i) => IDX[s.line] = i);
+const railEls = D.lines.filter(l => !l[1]).sort((a, b) => LM ? (S[IDX[b[0]]]?.year || 0) - (S[IDX[a[0]]]?.year || 0) : 0).map(([c, , d]) => { const p = el('path', { d, class: 'rl', stroke: LC[c] || '#888' }, gR); p.dataset.c = c; p.addEventListener('click', e => { e.stopPropagation(); pickLine('r' + c); if (LM && IDX[c] >= 0) select(IDX[c]); }); return p; });
 const halos = S.map((s, i) => { const c = el('circle', { cx: s.x, cy: s.y, r: 0, class: 'halo' }, gH); c.addEventListener('click', e => { e.stopPropagation(); select(i); }); return c; });
-const offDots = D.off.map(o => { const [c, name, x, y, idx, con] = o, e = el('circle', { cx: x, cy: y, r: 2, class: 'sd' + (con ? ' con' : idx < 0 ? ' nod' : ''), stroke: LC[c] || '#888' }, gO);
-  e.addEventListener('click', ev => { ev.stopPropagation(); idx >= 0 ? select(idx) : showOff(o); }); return e; });
+const offDots = D.off.map(o => { const [c, name, x, y, idx, con] = o, e = el('circle', { cx: x, cy: y, r: 2, class: 'sd' + (con ? ' con' : idx < 0 ? ' nod' : ''), stroke: LC[c] || LC[String(c).split(',')[0]] || '#888' }, gO);
+  e.addEventListener('click', ev => { ev.stopPropagation(); idx >= 0 ? select(idx) : LM && IDX[c] >= 0 ? select(IDX[c]) : showOff(o); }); return e; });
 const pierDots = D.piers.map(([name, x, y]) => el('rect', { x, y, width: 1, height: 1, class: 'pier' }, gO));
 
 // line picker: focus one rail or ferry line, fade the rest
-const LN = {M1:'Yenikapı – Havalimanı / Kirazlı',M2:'Yenikapı – Hacıosman',M3:'Bakırköy – Kayaşehir',M4:'Kadıköy – Sabiha Gökçen',M5:'Üsküdar – Samandıra',M6:'Levent – Boğaziçi Üniversitesi',M7:'Kabataş – Mahmutbey',M8:'Bostancı – Parseller',M9:'Ataköy – Olimpiyat',M11:'Gayrettepe – İstanbul Havalimanı',Marmaray:'Halkalı – Gebze',T1:'Kabataş – Bağcılar',T2:'Taksim – Tünel',T3:'Kadıköy – Moda',T4:'Topkapı – Mescid-i Selam',T5:'Eminönü – Alibeyköy',F1:'Taksim – Kabataş',F2:'Karaköy – Tünel',F3:'Vadi İstanbul – Seyrantepe',F4:'Boğaziçi Ü. – Hisarüstü',TF1:'Maçka – Taşkışla',TF2:'Eyüp – Piyer Loti',SK:'Sirkeci – Kazlıçeşme'};
+const LN = C.names || {M1:'Yenikapı – Havalimanı / Kirazlı',M2:'Yenikapı – Hacıosman',M3:'Bakırköy – Kayaşehir',M4:'Kadıköy – Sabiha Gökçen',M5:'Üsküdar – Samandıra',M6:'Levent – Boğaziçi Üniversitesi',M7:'Kabataş – Mahmutbey',M8:'Bostancı – Parseller',M9:'Ataköy – Olimpiyat',M11:'Gayrettepe – İstanbul Havalimanı',Marmaray:'Halkalı – Gebze',T1:'Kabataş – Bağcılar',T2:'Taksim – Tünel',T3:'Kadıköy – Moda',T4:'Topkapı – Mescid-i Selam',T5:'Eminönü – Alibeyköy',F1:'Taksim – Kabataş',F2:'Karaköy – Tünel',F3:'Vadi İstanbul – Seyrantepe',F4:'Boğaziçi Ü. – Hisarüstü',TF1:'Maçka – Taşkışla',TF2:'Eyüp – Piyer Loti',SK:'Sirkeci – Kazlıçeşme'};
 const ord = c => { const m = c.match(/^([A-Z]+)(\d*)$/); return (['M', 'Marmaray', 'T', 'F', 'TF', 'SK'].indexOf(m ? m[1] : c) + 10) * 100 + (m && m[2] ? +m[2] : 0); };
-const railCodes = [...new Set(railEls.map(p => p.dataset.c))].filter(c => LN[c] && D.off.some(o => o[0] === c && !o[5])).sort((a, b) => ord(a) - ord(b));
+const railCodes = [...new Set(railEls.map(p => p.dataset.c))].filter(c => LN[c] && (LM ? IDX[c] >= 0 : D.off.some(o => onLine(o[0], c) && !o[5]))).sort((a, b) => LM ? S[IDX[b]].year - S[IDX[a]].year : ord(a) - ord(b));
 const lsel = $('lsel');
-lsel.innerHTML = '<option value="">Tüm ağ</option><optgroup label="Raylı sistem">' + railCodes.map(c => `<option value="r${c}">${c} · ${LN[c]}</option>`).join('') + '</optgroup><optgroup label="Vapur hatları (İBB)">' +
-  D.ferries.map((f, i) => [f, i]).sort((a, b) => a[0][0].localeCompare(b[0][0], 'tr')).map(([f, i]) => `<option value="s${i}">${f[0]}${f[1] === 'Şehir Hatları' ? '' : ' (' + f[1] + ')'}</option>`).join('') + '</optgroup>';
+lsel.innerHTML = '<option value="">Tüm ağ</option><optgroup label="' + (LM ? (C.pickLbl || 'Hatlar') : 'Raylı sistem') + '">' + railCodes.map(c => `<option value="r${c}">${LM ? S[IDX[c]].name : c} · ${LN[c]}</option>`).join('') + '</optgroup>' + (D.ferries.length ? '<optgroup label="Vapur hatları (İBB)">' : '') +
+  D.ferries.map((f, i) => [f, i]).sort((a, b) => a[0][0].localeCompare(b[0][0], 'tr')).map(([f, i]) => `<option value="s${i}">${f[0]}${f[1] === 'Şehir Hatları' ? '' : ' (' + f[1] + ')'}</option>`).join('') + (D.ferries.length ? '</optgroup>' : '');
 const fPts = D.ferries.map(f => (f[2].match(/-?[\d.]+/g) || []).map(Number).reduce((a, v, i) => (i % 2 ? a[a.length - 1].push(v) : a.push([v]), a), []));
 let ln = '', lnSet = null, lnOff = null;
 function pickLine(v) {
   ln = v === ln ? '' : v; lsel.value = ln; lnSet = lnOff = null; let pts = [], note = '';
   railEls.forEach(p => p.classList.toggle('dim', !!ln && 'r' + p.dataset.c !== ln));
+  railEls.forEach(p => { const on = 'r' + p.dataset.c === ln; p.classList.toggle('hi', on); if (on) gR.appendChild(p); });
   ferryEls.forEach((p, i) => { p.classList.toggle('dim', !!ln && 's' + i !== ln); p.classList.toggle('hi', 's' + i === ln); });
   if (ln[0] === 'r') {
-    const c = ln.slice(1); lnSet = new Set(S.map((s, i) => s.line === c ? i : -1).filter(i => i >= 0)); lnOff = new Set(D.off.map((o, i) => o[0] === c ? i : -1).filter(i => i >= 0));
+    const c = ln.slice(1); lnSet = new Set(S.map((s, i) => onLine(s.line, c) ? i : -1).filter(i => i >= 0)); lnOff = new Set(D.off.map((o, i) => onLine(o[0], c) ? i : -1).filter(i => i >= 0));
     pts = [...lnOff].map(i => [D.off[i][2], D.off[i][3]]); const nod = [...lnOff].filter(i => D.off[i][4] < 0 && !D.off[i][5]).length;
-    note = `<b>${c}</b> ${LN[c]}<br>${[...lnOff].filter(i => !D.off[i][5]).length} durak · 2023'te ${big([...lnSet].reduce((t, i) => t + S[i].year, 0))} geçiş` + (nod ? ` · ${nod} durağın verisi yok` : '');
+    if (!pts.length) pts = railEls.filter(p => p.dataset.c === c).flatMap(p => (p.getAttribute('d').match(/-?[\d.]+/g) || []).map(Number).reduce((a, v, i) => (i % 2 ? a[a.length - 1].push(v) : a.push([v]), a), []));
+    if (LM) note = `<b>${S[IDX[c]].name}</b> ${LN[c]}<br>2023'te ${big(S[IDX[c]].year)} biniş` + (lnOff.size ? ` · ${lnOff.size} durak` : '');
+    else note = `<b>${c}</b> ${LN[c]}<br>${[...lnOff].filter(i => !D.off[i][5]).length} durak · 2023'te ${big([...lnSet].reduce((t, i) => t + S[i].year, 0))} geçiş` + (nod ? ` · ${nod} durağın verisi yok` : '');
   } else if (ln[0] === 's') {
     const fp = fPts[+ln.slice(1)], near = (x, y) => fp.some(([a, b]) => Math.hypot(a - x, b - y) < 4);
     lnSet = new Set(S.map((s, i) => s.mode === 'sea' && near(s.x, s.y) ? i : -1).filter(i => i >= 0)); lnOff = new Set();
@@ -118,37 +135,37 @@ const div = r => { const t = Math.max(-1, Math.min(1, Math.log2(r || 1e-9) / 1.5
 const xr = r => r >= 1 ? nf(r, r < 10 ? 1 : 0) + ' kat' : '%' + nf(r * 100, 0);
 
 // states
-let st = '', vals = [], cols = [], labels = [], vmax = 1, sel = -1, hour = 8, dt = 0, day = 278;
+let st = '', vals = [], cols = [], labels = [], vmax = 1, sel = -1, hour = 8, dt = 0, day = D.dayTotals.indexOf(Math.max(...D.dayTotals));
 const legend = $('lg');
-const base = `<details><summary>Harita işaretleri</summary><div class="row"><span class="sw" style="border-color:#e2231a"></span>Raylı hat (İBB, bugünkü ağ)</div><div class="row"><span class="sw" style="border-top:2px dashed #a7a39a"></span>İnşaat hâlindeki hat</div><div class="row"><span class="sw" style="border-top:2px solid #0d9488;opacity:.6"></span>Vapur hattı (İBB rotası)</div><div class="row"><span class="dot" style="border:2px dashed #9aa1a8;width:10px;height:10px"></span>Durak, 2023 verisinde ayrı kaydı yok</div><div class="row"><span class="dot" style="border:2px solid #0f766e;border-radius:2px;width:9px;height:9px"></span>İskele</div></details>`;
-const modeLegend = t => `<h4>${t}</h4><div class="row"><span class="dot" style="background:${COL.rail};opacity:.7"></span>Raylı sistem durağı</div><div class="row"><span class="dot" style="background:${COL.sea};opacity:.7"></span>Vapur iskelesi</div><div class="row" style="color:var(--muted)">Daire büyüklüğü: geçiş sayısı</div>${base}`;
-const divLegend = (t, lo, hi) => `<h4>${t}</h4><div class="grad"></div><div class="gl"><span>${lo}</span><span>aynı</span><span>${hi}</span></div><div class="row" style="color:var(--muted)">Daire büyüklüğü: geçiş sayısı</div>${base}`;
+const base = C.hero ? '' : `<details><summary>Harita işaretleri</summary><div class="row"><span class="sw" style="border-color:#e2231a"></span>Raylı hat (İBB, bugünkü ağ)</div><div class="row"><span class="sw" style="border-top:2px dashed #a7a39a"></span>İnşaat hâlindeki hat</div><div class="row"><span class="sw" style="border-top:2px solid #0d9488;opacity:.6"></span>Vapur hattı (İBB rotası)</div><div class="row"><span class="dot" style="border:2px dashed #9aa1a8;width:10px;height:10px"></span>Durak, 2023 verisinde ayrı kaydı yok</div><div class="row"><span class="dot" style="border:2px solid #0f766e;border-radius:2px;width:9px;height:9px"></span>İskele</div></details>`;
+const modeLegend = t => LM ? `<h4>${t}</h4><div class="row" style="color:var(--muted)">${SZ}</div>${C.legendExtra || ''}` : C.hero ? `<h4>${t}</h4><div class="row"><span class="dot" style="background:${COL.rail};opacity:.7"></span>Metro istasyonu</div><div class="row" style="color:var(--muted)">Daire büyüklüğü: giriş sayısı</div>` : `<h4>${t}</h4><div class="row"><span class="dot" style="background:${COL.rail};opacity:.7"></span>Raylı sistem durağı</div><div class="row"><span class="dot" style="background:${COL.sea};opacity:.7"></span>Vapur iskelesi</div><div class="row" style="color:var(--muted)">Daire büyüklüğü: geçiş sayısı</div>${base}`;
+const divLegend = (t, lo, hi) => `<h4>${t}</h4><div class="grad"></div><div class="gl"><span>${lo}</span><span>aynı</span><span>${hi}</span></div><div class="row" style="color:var(--muted)">${SZ}</div>${base}`;
 const pick = keys => keys.map(([l, n]) => S.findIndex(s => s.line === l && s.name === n)).filter(i => i >= 0);
 function ratio(num, den, minDen) { vals = num; cols = S.map((s, i) => den[i] >= minDen && num[i] > 0 ? div(num[i] / den[i]) : '#d1d5db'); }
 const STATES = {
-  year() { vals = S.map(s => s.year); cols = S.map(s => COL[s.mode]); labels = []; legend.innerHTML = modeLegend('2023 toplam geçiş'); },
-  top() { STATES.year(); const by = {}; S.forEach((s, i) => { (by[s.mode + s.name] = by[s.mode + s.name] || []).push(i); });
+  year() { vals = S.map(s => s.year); cols = S.map(s => LM ? LC[s.line] || COL[s.mode] : COL[s.mode]); labels = []; legend.innerHTML = modeLegend('2023 toplam ' + UW); },
+  top() { STATES.year(); const by = {}; S.forEach((s, i) => { const k = C.nogroup ? i : s.mode + s.name; (by[k] = by[k] || []).push(i); });
     labels = Object.values(by).map(gr => ({ i: gr.reduce((a, b) => S[a].year > S[b].year ? a : b), v: gr.reduce((t, k) => t + S[k].year, 0) }))
-      .sort((a, b) => b.v - a.v).slice(0, 8).map(o => ({ i: o.i, t: `${S[o.i].name}${S[o.i].mode === 'sea' ? ' iskelesi' : ''} ${nf(o.v / 1e6, 1)} mn` }));
-    legend.innerHTML = modeLegend('En yoğun duraklar (aynı addaki hatlar birlikte)'); },
-  hour() { vals = S.map(s => s.hrs[dt][hour]); cols = S.map(s => COL[s.mode]); labels = S.map((s, i) => i).sort((a, b) => vals[b] - vals[a]).slice(0, 5);
-    legend.innerHTML = modeLegend(`${['Hafta içi', 'Hafta sonu', 'Resmî tatil'][dt]} ${String(hour).padStart(2, '0')}.00, ortalama geçiş`); },
-  holiday() { ratio(S.map(s => s.norm[2]), S.map(s => s.norm[0]), 1000); labels = pick([['Deniz', 'Büyükada'], ['Deniz', 'Bostancı'], ['Deniz', 'Eminönü'], ['M3', 'Turgut Özal'], ['M2', 'İTÜ Ayazağa'], ['M3', 'İstoç']]);
+      .sort((a, b) => b.v - a.v).slice(0, 8).map(o => ({ i: o.i, t: `${S[o.i].name}${S[o.i].mode === 'sea' && !LM ? ' iskelesi' : ''} ${nf(o.v / 1e6, 1)} mn` }));
+    legend.innerHTML = modeLegend(LM ? 'En çok binilen ' + (C.pickLbl || 'hatlar').toLowerCase() : C.nogroup ? 'En yoğun istasyonlar' : 'En yoğun duraklar (aynı addaki hatlar birlikte)'); },
+  hour() { vals = S.map(s => s.hrs[dt][hour]); cols = S.map(s => LM ? LC[s.line] || COL[s.mode] : COL[s.mode]); labels = S.map((s, i) => i).sort((a, b) => vals[b] - vals[a]).slice(0, 5);
+    legend.innerHTML = modeLegend(`${['Hafta içi', 'Hafta sonu', 'Resmî tatil'][dt]} ${String(hour).padStart(2, '0')}.00, ortalama ${UW}`); },
+  holiday() { ratio(S.map(s => s.norm[2]), S.map(s => s.norm[0]), 1000); labels = LM ? S.map((s, i) => i).filter(i => S[i].norm[0] > 2000 && S[i].norm[2] > 0).sort((a, b) => S[a].norm[2] / S[a].norm[0] - S[b].norm[2] / S[b].norm[0]).filter((i, k, a) => k < 3 || k === a.length - 1) : C.pick ? C.pick.holiday.slice() : pick([['Deniz', 'Büyükada'], ['Deniz', 'Bostancı'], ['Deniz', 'Eminönü'], ['M3', 'Turgut Özal'], ['M2', 'İTÜ Ayazağa'], ['M3', 'İstoç']]);
     legend.innerHTML = divLegend('Resmî tatil ortalaması, hafta içine göre', 'daha sakin', 'daha yoğun'); },
   feb() { const w = (a, b) => S.map(s => s.daily.slice(a, b + 1).reduce((x, y) => x + y, 0)); ratio(w(36, 40), w(29, 33), 5000);
     labels = pick([['Deniz', 'Kadıköy (Çayırbaşı)'], ['Deniz', 'Beşiktaş (Barbaros)'], ['Deniz', 'Eminönü'], ['Marmaray', 'Yenikapı']]); legend.innerHTML = divLegend('6–10 Şubat, bir önceki haftaya göre', 'azaldı', 'arttı'); },
   season() { const m = mon => S.map(s => { let t = 0, n = 0; s.daily.forEach((v, i) => { if (days[i].getUTCMonth() === mon && dtype[i] === 0 && v > 0) { t += v; n++; } }); return n ? t / n : 0; });
     ratio(m(6), m(9), 1000); labels = pick([['M1', 'Davutpaşa - YTÜ'], ['M7', 'Yıldız'], ['M6', 'Rumeli Hisarüstü'], ['Deniz', 'Bostancı'], ['Deniz', 'Büyükada']]);
     legend.innerHTML = divLegend('Temmuz hafta içi, Ekim\'e göre', 'daha sakin', 'daha yoğun'); },
-  district() { STATES.year(); labels = []; legend.innerHTML = `<h4>İlçede başlayan raylı + deniz yolculuğu</h4><div class="grad" style="background:linear-gradient(90deg,#fde7c8,#c2410c)"></div><div class="gl"><span>az</span><span>215 milyon</span></div><div class="row">Gri: ilk 20'de değil</div>`; },
+  district() { STATES.year(); labels = []; legend.innerHTML = `<h4>${C.hero ? 'İlçedeki istasyonlardan giriş' : 'İlçede başlayan raylı + deniz yolculuğu'}</h4><div class="grad" style="background:linear-gradient(90deg,#fde7c8,#c2410c)"></div><div class="gl"><span>az</span><span>${big(Math.max(...Object.values(D.dist).map(([a, b]) => a + b)))}</span></div>${C.hero ? '' : '<div class="row">Gri: ilk 20\'de değil</div>'}`; },
   day() { const v = S.map(s => s.daily[day]); ratio(v, S.map(s => s.norm[dtype[day]]), 500);
     const rank = S.map((s, i) => i).filter(i => S[i].norm[dtype[day]] >= 3000 && v[i] > 0).sort((a, b) => v[b] / S[b].norm[dtype[day]] - v[a] / S[a].norm[dtype[day]]);
     labels = rank.slice(0, 5);
     $('top10').innerHTML = '<li>Normaline göre en yoğun:</li>' + rank.slice(0, 6).map(i => `<li><b>${label(S[i])}</b> ${xr(v[i] / S[i].norm[dtype[day]])}</li>`).join('');
     $('day-lbl').textContent = dayName(day); mark.setAttribute('x', day * 2 - .7);
-    legend.innerHTML = divLegend('O günkü geçiş, durağın normaline göre', 'sakin', 'yoğun'); },
+    legend.innerHTML = divLegend(`O günkü ${UW}, ${LM ? 'hattın' : 'durağın'} normaline göre`, 'sakin', 'yoğun'); },
 };
-const FOCUS = { top: [1095, 795, 210], feb: [1105, 815, 260] };
+const FOCUS = C.focus || { top: [1095, 795, 210], feb: [1105, 815, 260] };
 const hmax = Math.max(...S.map(s => Math.max(...s.hrs.flat()))), ymax = Math.max(...S.map(s => s.year));
 function setState(name) {
   if (name !== st && !pts.size && !ln) { const f = FOCUS[name]; if (f) frame([f[0] - f[2] / 2, f[1] - f[2] / 2, f[2], f[2]]); else home(); svg.setAttribute('viewBox', vb.join(' ')); }
@@ -162,6 +179,9 @@ function setState(name) {
 function redraw() {
   const k = px(), mob = window.innerWidth < 900, rmax = (mob ? 13 : 19) * k, z = 1 / k; // z: screen px per map unit
   halos.forEach((c, i) => { const r = vals[i] > 0 ? Math.max(Math.sqrt(vals[i] / vmax) * rmax, 2 * k) : 0; c.setAttribute('r', r); c.setAttribute('fill', cols[i]); c.setAttribute('fill-opacity', .62); c.setAttribute('stroke', cols[i]); });
+  if (LM) { railEls.forEach(p => { const i = IDX[p.dataset.c], v = i >= 0 ? vals[i] : 0;
+    p.style.strokeWidth = i >= 0 && v > 0 ? Math.max(Math.sqrt(v / vmax) * (mob ? 9 : 13), 1.2) : 1; p.style.stroke = i >= 0 ? (v > 0 ? cols[i] : '#d1d5db') : '#c4c0b8'; });
+    halos.forEach((c, i) => { if (railEls.some(p => p.dataset.c === S[i].line)) c.setAttribute('r', 0); }); }
   const dr = (z > 4 ? 3.4 : z > 1.6 ? 2.6 : 1.8) * k;
   offDots.forEach(e => e.setAttribute('r', dr));
   const ps = (z > 1.6 ? 6 : 4) * k; pierDots.forEach((e, i) => { const [, x, y] = D.piers[i]; e.setAttribute('x', x - ps / 2); e.setAttribute('y', y - ps / 2); e.setAttribute('width', ps); e.setAttribute('height', ps); });
@@ -182,7 +202,9 @@ function redraw() {
     else if (z > 3 && !ln) D.piers.forEach(([n, x, y]) => add(n.replace(/ ŞH\.?/, '').replace(/ \(.*\)/, ''), x, y, ' sea'));
   }
   gT.textContent = '';
-  labels.forEach(o => { const i = o.i ?? o; if (ln && !lnSet.has(i)) return; const s = S[i], t = el('text', { x: s.x + 7 * k, y: s.y - 7 * k, class: 'lbl' }, gT); t.style.fontSize = 12.5 * k + 'px'; t.style.strokeWidth = 3.5 * k + 'px'; t.textContent = o.t || label(s); });
+  const lb = [];
+  labels.forEach(o => { const i = o.i ?? o; if (ln && !lnSet.has(i)) return; const s = S[i], sx = (s.x - vb[0]) * z, sy = (s.y - vb[1]) * z, w = (o.t || label(s)).length * 7.2;
+    if (lb.some(b => sx + 7 < b[2] && sx + 7 + w > b[0] && sy - 21 < b[3] && sy - 7 > b[1])) return; lb.push([sx + 7, sy - 21, sx + 7 + w, sy - 7]); const t = el('text', { x: s.x + 7 * k, y: s.y - 7 * k, class: 'lbl' }, gT); t.style.fontSize = 12.5 * k + 'px'; t.style.strokeWidth = 3.5 * k + 'px'; t.textContent = o.t || label(s); });
   if (st === 'district') {
     const m = Math.max(...Object.values(D.dist).map(([a, b]) => a + b));
     for (const n in dPaths) { const v = D.dist[n]; dPaths[n].style.fill = v ? `color-mix(in srgb, #c2410c ${Math.round(10 + 90 * (v[0] + v[1]) / m)}%, #fde7c8)` : '#e7e5df'; }
@@ -222,9 +244,9 @@ function select(i) {
   const hm = Math.max(...s.hrs[0], 1), bars = s.hrs[0].map((v, k) => `<rect x="${k * 10.8}" y="${44 - v / hm * 40}" width="8.5" height="${v / hm * 40}" fill="${COL[s.mode]}"/>`).join('');
   const cur = st === 'day' ? `${dayName(day)}: <b>${nf(s.daily[day])}</b>` : st === 'hour' ? `${String(hour).padStart(2, '0')}.00 ortalaması: <b>${nf(s.hrs[dt][hour])}</b>` : `2023 toplamı: <b>${big(s.year)}</b>`;
   const dx = st === 'day' ? day / 364 * w : -9;
-  info.innerHTML = `<button class="x" aria-label="Kapat">×</button><h4>${label(s)}</h4><div class="sub">${s.mode === 'sea' ? 'Vapur' : 'Raylı sistem'}${s.approx ? ' · konum yaklaşık' : ''}</div><div class="v">${cur}</div>
-   <div class="tag">365 günlük geçiş</div><svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><path d="${spark}" fill="none" stroke="${COL[s.mode]}" stroke-width="1.2"/><line x1="${dx}" x2="${dx}" y1="0" y2="${h}" stroke="#ffb21a" stroke-width="2"/></svg>
-   <div class="tag">Hafta içi saat saat (00–23)</div><svg viewBox="0 0 260 46" preserveAspectRatio="none">${bars}</svg>`;
+  info.innerHTML = `<button class="x" aria-label="Kapat">×</button><h4>${label(s)}</h4><div class="sub">${LM ? (C.kind || 'Hat') : s.mode === 'sea' ? 'Vapur' : C.hero ? 'Metro istasyonu' : 'Raylı sistem'}${s.approx ? ' · konum yaklaşık' : ''}</div><div class="v">${cur}</div>
+   <div class="tag">365 günlük ${UW}</div><svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><path d="${spark}" fill="none" stroke="${COL[s.mode]}" stroke-width="1.2"/><line x1="${dx}" x2="${dx}" y1="0" y2="${h}" stroke="#ffb21a" stroke-width="2"/></svg>
+   ${C.noHours ? '' : `<div class="tag">Hafta içi saat saat (00–23)</div><svg viewBox="0 0 260 46" preserveAspectRatio="none">${bars}</svg>`}`;
   info.querySelector('.x').onclick = () => select(-1); info.classList.add('show');
 }
 
