@@ -45,83 +45,66 @@
   <button class="pd-iconbtn" id="pd-theme" type="button" aria-label="Toggle theme"></button>
 </div></header>
 <main class="pd-wrap">
-<section class="pd-head">
-  <div class="tape" aria-hidden="true"></div>
-  <div class="pd-kicker"><span><i class=dot></i>E-commerce · demand forecasting</span><span>500 products · 105 weeks</span><span>UK online retailer, 2009–2011</span></div>
+<header class="dock">
   <h1 class="pd-title">How many of each product will the shop sell next week?</h1>
   <p class="pd-answer">A buyer orders stock one to four weeks ahead, so every product needs a weekly number. I forecast 500 products of a real online gift-ware retailer with seven methods and scored them once on the 13 weeks before Christmas 2011, after choosing the model on the summer weeks. A global <b>LightGBM</b> model missed <b>56.2%</b> of the units it should have predicted, against <b>59.8%</b> for the best simple rule (the 4-week average): <b>3.6 points</b> better (95% CI 1.8–5.3), and <b>4.9 points</b> four weeks ahead. For the warehouse total, plain exponential smoothing was the most accurate method. “Same week last year” was the worst rule of all.</p>
-  <div class="barcode" aria-hidden="true"></div>
-</section>
-<section class="pd-kpis" aria-label="Key numbers">
-  <div class="pd-kpi is-model"><div class="lab">Item-level error, LightGBM</div><div class="val">56.2%</div><div class="ctx">WAPE, 1 week ahead · 4-week average 59.8% · exponential smoothing 65.0% · same week last year 109.8%</div></div>
-  <div class="pd-kpi"><div class="lab">Error removed vs the best simple rule</div><div class="val">3.6 pts</div><div class="ctx">95% CI 1.8–5.3 · about 2,400 fewer units mis-forecast per week, of 67,900 sold · 4 weeks ahead: 4.9 pts</div></div>
-  <div class="pd-kpi"><div class="lab">Weeks the 90% stock level was enough</div><div class="val">89%</div><div class="ctx">LightGBM 90th-percentile forecast · target 90% · “highest 10% of the last 12 weeks” rule: 81%</div></div>
-  <div class="pd-kpi"><div class="lab">Warehouse total, best method</div><div class="val">13.0%</div><div class="ctx">exponential smoothing on the sum of all 500 products · LightGBM 14.8%: the complex model helps per product, not in total</div></div>
-</section>
-
-<section class="pd-chapter">
-  <div class="num">Bay 01 · One product at a time</div>
-  <h2>Pick a product and see what each method would have ordered</h2>
-  <p>Black is what really sold each week; orange is the forecast made one or four weeks earlier, using only data available then. The 13 test weeks (5 September – 28 November 2011) are the shop's busiest; nothing in them was used to build or tune the model. With LightGBM selected, the shaded band is its 90th-percentile forecast: the stock level that should run out in only one week out of ten.</p>
-  <div class="pd-card">
-    <div class="pd-controls">
+</header>
+<div class="rack">
+<section class="level first">
+  <div class="load">
+    <div class="pickrow"><div class="pd-controls">
       <select class="pick" id="item" aria-label="Product"></select>
       <span class="pd-seg" role="group" aria-label="Forecast horizon" id="hseg"><button type="button" data-h="h1" aria-pressed="true">1 week ahead</button><button type="button" data-h="h4" aria-pressed="false">4 weeks ahead</button></span>
       <span class="pd-seg" role="group" aria-label="Method" id="mseg"><button type="button" data-m="lightgbm" aria-pressed="true">LightGBM</button><button type="button" data-m="moving_avg_4" aria-pressed="false">4-week avg</button><button type="button" data-m="ets_ses" aria-pressed="false">Exp. smoothing</button><button type="button" data-m="seasonal_naive" aria-pressed="false">Last year</button></span>
     </div>
-    <div class="pd-chart" id="explorer"></div>
+    </div>
+    <p class="say" id="say" aria-live="polite"></p>
+    <div class="pd-chart" id="pallets"></div>
+    <div class="pd-legend"><span class="li"><i class="bx sold"></i>forecast and sold</span><span class="li"><i class="bx miss"></i>sold, but not in the forecast</span><span class="li"><i class="bx over"></i>in the forecast, but not sold</span><span class="li"><i class="sw o"></i>forecast</span><span class="li" id="p90key"><i class="sw d"></i>LightGBM 90th percentile</span></div>
+  </div>
+  <div class="beam"><span class="bay">13 test weeks, one pallet each</span></div>
+  <div class="load">
+    <h2>Pick a product and see what each method would have ordered</h2>
+    <p>Black is what really sold each week; orange is the forecast made one or four weeks earlier, using only data available then. The 13 test weeks (5 September – 28 November 2011) are the shop's busiest; nothing in them was used to build or tune the model. With LightGBM selected, the shaded band is its 90th-percentile forecast: the stock level that should run out in only one week out of ten.</p>
+    <div class="carton"><div class="pd-chart" id="explorer"></div>
     <div class="pd-legend"><span class="li"><i class="sw"></i>units sold</span><span class="li"><i class="sw o"></i>forecast</span><span class="li"><i class="sw b"></i>LightGBM 90th percentile</span></div>
-    <div class="ticket" id="ticket"></div>
+    <div class="ticket" id="ticket"></div></div>
   </div>
 </section>
-
-<section class="pd-chapter">
-  <div class="num">Bay 02 · Leaderboard</div>
-  <h2>Seven methods, one test, scored once</h2>
+<section class="level"><div class="beam"><span class="bay">All 500 products, seven methods</span></div><div class="load"><h2>Seven methods, one test, scored once</h2>
   <p>WAPE is the share of units the forecast got wrong: all absolute errors added up, divided by all units sold. Bias says whether a method orders too much (+) or too little (−) in total. The ranking on the 13 summer development weeks was the same at the top: LightGBM first, the 4-week average second.</p>
-  <div class="pd-card">
+  <div class="carton">
     <div class="pd-chart-head"><span class="t">Item-level WAPE on the 13 test weeks · lower is better</span><span class="pd-seg" role="group" aria-label="Forecast horizon" id="hseg2"><button type="button" data-h="h1" aria-pressed="true">1 week</button><button type="button" data-h="h4" aria-pressed="false">4 weeks</button></span></div>
     <div class="pd-chart" id="board"></div>
-    <p class="pd-note">95% interval for LightGBM's gain from resampling the 500 products 2,000 times. “Exp. smoothing” = simple exponential smoothing fitted per product; “damped” adds a damped trend; TSB is built for products that often sell nothing.</p>
-  </div>
-</section>
-
-<section class="pd-chapter">
-  <div class="num">Bay 03 · Where the gain comes from</div>
-  <h2>Steady products don't need machine learning</h2>
+    <p class="pd-note">LightGBM mis-forecasts about 2,400 fewer units per week than the 4-week average, of 67,900 sold. 95% interval for LightGBM's gain from resampling the 500 products 2,000 times. “Exp. smoothing” = simple exponential smoothing fitted per product; “damped” adds a damped trend; TSB is built for products that often sell nothing.</p>
+  </div></div></section>
+<section class="level"><div class="beam"><span class="bay">Smooth, intermittent, erratic, lumpy</span></div><div class="load"><h2>Steady products don't need machine learning</h2>
   <p>Products were sorted by how they sold before the test, using the Syntetos–Boylan rule: how often a week has no sale, and how much the size of an order swings. For the 65 <b>smooth</b> products, exponential smoothing and TSB were as good as LightGBM. The gain comes from <b>lumpy</b> products, where a few big wholesale orders arrive at random: there exponential smoothing chased each spike (83.4%) and LightGBM held at 56.5%.</p>
   <div class="duo">
-    <div class="pd-card"><div class="pd-chart-head"><span class="t">WAPE by demand pattern, 1 week ahead</span></div><div class="pd-chart" id="segments"></div>
+    <div class="carton"><div class="pd-chart-head"><span class="t">WAPE by demand pattern, 1 week ahead</span></div><div class="pd-chart" id="segments"></div>
       <div class="pd-legend"><span class="li"><svg viewBox="0 0 22 22"><circle cx="11" cy="11" r="5" class="f-water"/></svg>LightGBM</span><span class="li"><svg viewBox="0 0 22 22"><circle cx="11" cy="11" r="4" class="f-muted"/></svg>other methods (hover)</span></div></div>
-    <div class="pd-card"><div class="pd-chart-head"><span class="t">Per product vs warehouse total, 1 week ahead</span></div><div class="pd-chart" id="levels"></div>
+    <div class="carton"><div class="pd-chart-head"><span class="t">Per product vs warehouse total, 1 week ahead</span></div><div class="pd-chart" id="levels"></div>
       <p class="pd-note">Summed over all 500 products the errors cancel out, and the smoothest method wins. LightGBM beat the 4-week average on only 51% of products: its gain sits in the high-volume ones.</p></div>
-  </div>
-</section>
-
-<section class="pd-chapter">
-  <div class="num">Bay 04 · Week by week and safety stock</div>
-  <h2>The gain held in 11 of 13 weeks; the 90% stock level held too</h2>
+  </div></div></section>
+<section class="level"><div class="beam"><span class="bay">Safety stock</span></div><div class="load"><h2>The gain held in 11 of 13 weeks; the 90% stock level held too</h2>
   <p>A model that wins on average can still lose in the weeks that matter. LightGBM was ahead of the 4-week average in 11 of the 13 test weeks one week ahead, and in 12 of 13 four weeks ahead. For safety stock, its 90th-percentile forecast covered demand in 89.0% of product-weeks (target 90%), at 1.79 times the units sold. The common rule “stock the highest 10% of the last 12 weeks” covered only 80.7%, and 77.0% four weeks ahead.</p>
   <div class="duo">
-    <div class="pd-card"><div class="pd-chart-head"><span class="t">Item-level WAPE per test week</span></div><div class="pd-chart" id="weekly"></div>
+    <div class="carton"><div class="pd-chart-head"><span class="t">Item-level WAPE per test week</span></div><div class="pd-chart" id="weekly"></div>
       <div class="pd-legend"><span class="li"><i class="sw o"></i>LightGBM</span><span class="li"><i class="sw m"></i>4-week average</span><span class="li"><i class="sw"></i>exponential smoothing</span></div></div>
-    <div class="pd-card"><div class="pd-chart-head"><span class="t">Share of product-weeks covered by the stock level</span><span class="pd-seg" role="group" aria-label="Forecast horizon" id="hseg3"><button type="button" data-h="h1" aria-pressed="true">1 week</button><button type="button" data-h="h4" aria-pressed="false">4 weeks</button></span></div><div class="pd-chart" id="stock"></div>
+    <div class="carton"><div class="pd-chart-head"><span class="t">Share of product-weeks covered by the stock level</span><span class="pd-seg" role="group" aria-label="Forecast horizon" id="hseg3"><button type="button" data-h="h1" aria-pressed="true">1 week</button><button type="button" data-h="h4" aria-pressed="false">4 weeks</button></span></div><div class="pd-chart" id="stock"></div>
       <p class="pd-note">Covering more weeks costs stock: higher coverage means more units on the shelf per unit sold.</p></div>
-  </div>
-</section>
-
-<section class="pd-boxes">
-  <div class="pd-card pd-box"><h3>What I found</h3><ol>
+  </div></div></section>
+<section class="level"><div class="beam"><span class="bay">Goods out</span></div><div class="load duo">
+<div class="slip"><h2>Packing slip: what I found</h2><ol>
     <li>LightGBM cut item-level error from 59.8% to 56.2% one week ahead and from 64.1% to 59.3% four weeks ahead, against the best of six simpler methods. The interval stays above zero in both.</li>
     <li>The gain comes from lumpy and erratic products; for steady products and for the warehouse total, exponential smoothing is enough and cheaper to run.</li>
     <li>“Same week last year” was wrong by 109.8% and ordered 44.6% too much: many products sold far less in 2011 than in 2010. Last year's level is useful as a model input, not as a forecast.</li>
-    <li>Its 90th-percentile forecast gave the stock level it promised (89% vs 90%); the 12-week rule fell short.</li></ol></div>
-  <div class="pd-card pd-box warn"><h3>Read with care</h3><ul>
+    <li>Its 90th-percentile forecast gave the stock level it promised (89% vs 90%); the 12-week rule fell short.</li></ol></div><div class="slip care"><h2>Handle with care</h2><ul>
     <li>One UK retailer whose customers are largely wholesalers; a single big order can be most of a product's week. Error levels near 56% are normal for this kind of data, not for a supermarket.</li>
     <li>The 500 products were chosen by sales before June 2011, so products launched later (the cold-start problem) are not covered.</li>
     <li>No promotions, prices of competitors or stock-outs are in the data: a week with no sale may also be a week with no stock.</li>
-    <li>SARIMA with a 52-week season was not fitted: two years of weekly data are too short to estimate it reliably.</li></ul></div>
-</section>
+    <li>SARIMA with a 52-week season was not fitted: two years of weekly data are too short to estimate it reliably.</li></ul></div></div></section>
+</div>
 <footer class="pd-foot">
   <div><b>Method</b>Weekly units for the 500 best-selling products (60% of all product units). Rolling origin: for every target week each model is refit on data up to 1 or 4 weeks earlier. Model choice (loss function, feature groups) on 13 development weeks, 6 June – 29 August 2011; the 13 test weeks, 5 September – 28 November 2011, were scored once. LightGBM: one global model, Tweedie loss, lags, rolling means, last year's level, week of year, price and order counts. Interval: item-level bootstrap, 2,000 resamples.</div>
   <div><b>Data &amp; licence</b>UCI <i>Online Retail II</i>, Chen (2012), <a href="https://doi.org/10.24432/C5CG6D">doi:10.24432/C5CG6D</a>, CC BY 4.0. 1,067,371 invoice lines, 1 December 2009 – 9 December 2011; 22,523 lines that appear in both yearly sheets were counted once; cancellations, returns and non-product lines removed.</div>
@@ -150,9 +133,38 @@ function seg(id, key, cb) {
 }
 const sel = document.getElementById("item");
 R.items.forEach((it, i) => { const o = document.createElement("option"); o.value = i; o.textContent = `${it.id} · ${it.name} (${it.segment})`; sel.appendChild(o); });
-sel.addEventListener("change", () => { st.item = +sel.value; ex.redraw(); });
-seg("hseg", "h", (h) => { st.h = h; ex.redraw(); });
-seg("mseg", "m", (m) => { st.m = m; ex.redraw(); });
+sel.addEventListener("change", () => { st.item = +sel.value; draw(); });
+const draw = () => { pal.redraw(); ex.redraw(); };
+seg("hseg", "h", (h) => { st.h = h; draw(); });
+seg("mseg", "m", (m) => { st.m = m; draw(); });
+
+/* one pallet per test week: cartons = units sold, orange strap = forecast. Shares the product / horizon / method controls. */
+const pal = PD.chart(document.getElementById("pallets"), (w) => (w < 560 ? 300 : 400), (svg, W, H) => {
+  const it = R.items[st.item], F = it.f[st.h], f = F[st.m], act = it.units.slice(T0, T0 + 13), p90 = st.m === "lightgbm" ? F.lgb_p90 : null;
+  const small = W < 560, m = { l: 4, r: 4, t: 16, b: 48 }, base = H - m.b, top = d3.max([...act, ...f, ...(p90 || [])]);
+  const unit = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000].find((u) => top / u <= 14) || 5000;
+  const x = d3.scaleBand().domain(d3.range(13)).range([m.l, W - m.r]).paddingInner(small ? 0.16 : 0.22).paddingOuter(0.08), bw = x.bandwidth();
+  const y = d3.scaleLinear().domain([0, top]).range([base, m.t]), cols = small ? 1 : 2;
+  document.getElementById("p90key").hidden = !p90;
+  d3.range(13).forEach((i) => {
+    const g = svg.append("g").attr("transform", `translate(${x(i)},0)`);
+    const stack = (a, b, cls) => { for (let v = Math.floor(a / unit) * unit; v < b - 1e-9; v += unit) {
+      const lo = Math.max(v, a), hi = Math.min(v + unit, b); if (y(lo) - y(hi) < 0.5) continue;
+      d3.range(cols).forEach((c) => { const cw = bw / cols;
+        g.append("rect").attr("class", "box " + cls).attr("x", c * cw + 0.75).attr("width", cw - 1.5).attr("y", y(hi) + 0.75).attr("height", Math.max(0.5, y(lo) - y(hi) - 1.5));
+        if (cls !== "over" && y(lo) - y(hi) > 9) g.append("rect").attr("class", "tapeline").attr("x", c * cw + cw / 2 - 2).attr("width", 4).attr("y", y(hi) + 0.75).attr("height", (y(lo) - y(hi)) * 0.45); }); } };
+    const lo = Math.min(act[i], f[i]);
+    stack(0, lo, "sold"); if (act[i] > f[i]) stack(f[i], act[i], "miss"); else stack(act[i], f[i], "over");
+    if (p90) g.append("line").attr("class", "p90").attr("x1", -3).attr("x2", bw + 3).attr("y1", y(p90[i])).attr("y2", y(p90[i]));
+    g.append("line").attr("class", "strap").attr("x1", -4).attr("x2", bw + 4).attr("y1", y(f[i])).attr("y2", y(f[i]));
+    g.append("path").attr("class", "wood").attr("d", `M-2 ${base + 2}h${bw + 4}v5h${-(bw + 4)}zM0 ${base + 7}h${bw * 0.16}v6h${-bw * 0.16}zM${bw * 0.42} ${base + 7}h${bw * 0.16}v6h${-bw * 0.16}zM${bw * 0.84} ${base + 7}h${bw * 0.16}v6h${-bw * 0.16}z`);
+    if (!small || i % 3 === 0) g.append("text").attr("class", "t-lab").attr("text-anchor", "middle").attr("x", bw / 2).attr("y", base + 30).text(d3.timeFormat(small ? "%d/%m" : "%d %b")(testWeeks[i]));
+    g.append("rect").attr("x", -4).attr("y", m.t).attr("width", bw + 8).attr("height", base).attr("fill", "transparent")
+      .on("mousemove", (ev) => PD.tip.show(ev, `<div class="h">Week of ${fmtW(testWeeks[i])}</div><div class="c">sold ${comma(act[i])}<br>${NAME[st.m]} forecast ${comma(f[i])}${p90 ? `<br>90% level ${comma(p90[i])}` : ""}</div>`)).on("mouseleave", () => PD.tip.hide());
+  });
+  const tot = d3.sum(act), off = d3.sum(act, (a, i) => Math.abs(a - f[i]));
+  document.getElementById("say").innerHTML = `<b>${PD.esc(it.name)}</b>, a product with ${it.segment} demand. It sold <b>${comma(tot)}</b> units in 13 weeks; ${NAME[st.m]} was off by <b class="o">${comma(off)}</b>. One layer of cartons is ${comma(unit)} units.`;
+});
 
 const ex = PD.chart(document.getElementById("explorer"), (w) => (w < 560 ? 260 : 330), (svg, W, H) => {
   const it = R.items[st.item], F = it.f[st.h], f = F[st.m], band = F.lgb_p90;
@@ -181,14 +193,14 @@ const ex = PD.chart(document.getElementById("explorer"), (w) => (w < 560 ? 260 :
 let bh = "h1";
 const board = PD.chart(document.getElementById("board"), 270, (svg, W, H) => {
   const s = R.res["test_" + bh], ms = R.methods.slice().sort((a, b) => s[a].wape - s[b].wape);
-  const m = { l: W < 560 ? 150 : 180, r: 150, t: 6, b: 22 };
+  const small = W < 560, m = { l: small ? 146 : 180, r: small ? 46 : 150, t: 16, b: 22 };
   const x = d3.scaleLinear().domain([0, 1.15]).range([m.l, W - m.r]), y = d3.scaleBand().domain(ms).range([m.t, H - m.b]).padding(0.25);
-  PD.axis(svg.append("g").attr("transform", `translate(0,${H - m.b})`), d3.axisBottom(x).ticks(5).tickFormat(d3.format(".0%")).tickSize(3));
+  PD.axis(svg.append("g").attr("transform", `translate(0,${H - m.b})`), d3.axisBottom(x).ticks(small ? 2 : 5).tickFormat(d3.format(".0%")).tickSize(3));
   svg.append("g").selectAll("rect").data(ms).join("rect").attr("class", (d) => (d === "lightgbm" ? "f-water" : "f-muted")).attr("fill-opacity", (d) => (d === "lightgbm" ? 1 : 0.45))
     .attr("x", m.l).attr("y", (d) => y(d)).attr("height", y.bandwidth()).attr("width", (d) => x(s[d].wape) - m.l);
   svg.append("g").selectAll("text").data(ms).join("text").attr("class", "t-lab").attr("text-anchor", "end").attr("x", m.l - 8).attr("y", (d) => y(d) + y.bandwidth() / 2 + 4).text((d) => NAME[d]);
   svg.append("g").selectAll("text").data(ms).join("text").attr("class", (d) => (d === "lightgbm" ? "t-big" : "t-lab")).attr("x", (d) => x(s[d].wape) + 6).attr("y", (d) => y(d) + y.bandwidth() / 2 + 4)
-    .text((d) => `${pct(s[d].wape)} · bias ${s[d].bias > 0 ? "+" : "−"}${pct(Math.abs(s[d].bias))}`);
+    .text((d) => small ? pct(s[d].wape) : `${pct(s[d].wape)} · bias ${s[d].bias > 0 ? "+" : "−"}${pct(Math.abs(s[d].bias))}`);
   const g = s.lightgbm_vs_best_other;
   svg.append("text").attr("class", "t-water").attr("font-size", 12).attr("font-family", "var(--f-mono)").attr("x", W - 4).attr("text-anchor", "end").attr("y", y("lightgbm") - 4)
     .text(`−${pts(g.wape_points)} pts vs ${NAME[g.other]} [${pts(g.ci95[0])}, ${pts(g.ci95[1])}]`);
@@ -222,7 +234,7 @@ PD.chart(document.getElementById("levels"), 230, (svg, W, H) => {
     g.selectAll("rect").data(ms).join("rect").attr("class", (mm) => (mm === "lightgbm" ? "f-water" : "f-muted")).attr("fill-opacity", (mm) => (mm === "lightgbm" ? 1 : 0.45))
       .attr("x", (mm) => x1(mm)).attr("width", x1.bandwidth()).attr("y", (mm) => y(f(mm))).attr("height", (mm) => y(0) - y(f(mm)));
     g.selectAll("text.v").data(ms).join("text").attr("class", (mm) => (f(mm) === best ? "t-big" : "t-lab")).attr("text-anchor", "middle").attr("x", (mm) => x1(mm) + x1.bandwidth() / 2).attr("y", (mm) => y(f(mm)) - 4).text((mm) => pct(f(mm)));
-    g.selectAll("text.n").data(ms).join("text").attr("class", "t-lab").attr("font-size", 10).attr("text-anchor", "middle").attr("x", (mm) => x1(mm) + x1.bandwidth() / 2).attr("y", H - m.b + 13).text((mm) => ({ lightgbm: "LightGBM", moving_avg_4: "4-wk avg", ets_ses: "Exp. sm." }[mm]));
+    g.selectAll("text.n").data(ms).join("text").attr("class", "t-lab").attr("font-size", 10).attr("text-anchor", "middle").attr("x", (mm) => x1(mm) + x1.bandwidth() / 2).attr("y", H - m.b + 13).text((mm) => ({ lightgbm: W < 400 ? "LGBM" : "LightGBM", moving_avg_4: W < 400 ? "4-wk" : "4-wk avg", ets_ses: W < 400 ? "Exp." : "Exp. sm." }[mm]));
     g.append("text").attr("class", "t-big").attr("text-anchor", "middle").attr("x", x0.bandwidth() / 2).attr("y", H - 6).text(lab);
   });
   svg.append("line").attr("class", "s-line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(0)).attr("y2", y(0));
@@ -251,7 +263,7 @@ const stock = PD.chart(document.getElementById("stock"), 230, (svg, W, H) => {
     .attr("x", m.l).attr("y", (r) => y(r[0])).attr("height", y.bandwidth()).attr("width", (r) => x(P[r[0]].coverage) - m.l);
   svg.append("g").selectAll("text.l").data(rows).join("text").attr("class", "t-lab").attr("text-anchor", "end").attr("x", m.l - 8).attr("y", (r) => y(r[0]) + y.bandwidth() / 2 + 4).text((r) => r[1]);
   svg.append("g").selectAll("text.v").data(rows).join("text").attr("class", "t-big").attr("fill", "var(--surface)").attr("style", "fill:var(--surface)").attr("text-anchor", "end").attr("x", (r) => x(P[r[0]].coverage) - 8).attr("y", (r) => y(r[0]) + y.bandwidth() / 2 + 4)
-    .text((r) => `${pct(P[r[0]].coverage)} · stock ${d3.format(".2f")(P[r[0]].stock_vs_demand)}×`);
+    .text((r) => W < 560 ? pct(P[r[0]].coverage) : `${pct(P[r[0]].coverage)} · stock ${d3.format(".2f")(P[r[0]].stock_vs_demand)}×`);
   svg.append("line").attr("class", "s-crit").attr("stroke-width", 2).attr("stroke-dasharray", "4 3").attr("x1", x(0.9)).attr("x2", x(0.9)).attr("y1", m.t - 6).attr("y2", H - m.b);
   svg.append("text").attr("class", "t-crit").attr("font-size", 11).attr("font-family", "var(--f-mono)").attr("text-anchor", "middle").attr("x", x(0.9)).attr("y", m.t - 8).text("target 90%");
 });

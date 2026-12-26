@@ -30,7 +30,9 @@ const I18N = {
     c2t: "Övgü mü, tat mı?", c2s: "Aynı lojistik model, farklı kelime grupları. ROC AUC (0,5 = yazı-tura).",
     c3t: "Oranı değiştiren kelimeler", c3s: "Lojistik regresyon katsayıları (≥30 incelemede geçen kelimeler).", wS: "Tat ve yapı", wA: "Tümü",
     c4t: "Puan pahalı mı?", c4s: "Puan bandına göre medyan çıkış fiyatı (USD, fiyatı bilinen şaraplar).",
-    found: "Ne buldum", care: "Dikkat",
+    nose: "Burun", palate: "Damak", bill: "Hesap", verdict: "Karar", care: "Dikkat",
+    mapNote: "Her daire bir apelasyon: büyüklüğü incelenen şarap sayısı, rengi 90+ alanların payı (koyu: daha çok). Konumlar yaklaşıktır. Şarapları görmek için bir daireye dokun.",
+    left: "Sol Yaka", right: "Sağ Yaka", wines: "şarap", all: "tüm apelasyonlar",
     fData: "Veri ve lisans", fDataTxt: "Dong ve ark. (2020), Beverages 6(1):5 — Wine Spectator incelemelerinden Computational Wine Wheel ile çıkarılmış ikili tanımlayıcılar (Kaggle: jessiedong1). Kaggle'da lisans \"Unknown\"; repo ham veriyi yeniden dağıtmaz, uygulama yalnız türetilmiş etiketleri gösterir. Peynir ve muadil kaynakları her kartta.",
     fMethod: "Yöntem", fMethodTxt: "Seyrek ikili öznitelikler; çoğunluk sınıfı, Naive Bayes, lojistik regresyon, doğrusal SVM, rastgele orman, gradyan artırma. Rastgele / şaraba göre gruplu / zamansal (2000–11 → 2012–16) doğrulama. Python (scikit-learn) ve R (glmnet, ranger) aynı katlarla.",
     fRepro: "Yeniden üret", fLegal: "Not", fLegalTxt: "Ticari değildir; hiçbir üretici ya da satıcıyla bağı yoktur, satış yapmaz. 18 yaş ve üzeri içindir.",
@@ -65,7 +67,9 @@ const I18N = {
     c2t: "Praise or flavour?", c2s: "Same logistic model, different word groups. ROC AUC (0.5 = coin flip).",
     c3t: "Words that move the odds", c3s: "Logistic-regression coefficients (words in ≥30 reviews).", wS: "Flavour & structure", wA: "All",
     c4t: "Is a high score expensive?", c4s: "Median release price by score band (USD, wines with a price).",
-    found: "What I found", care: "Read with care",
+    nose: "Nose", palate: "Palate", bill: "The bill", verdict: "Verdict", care: "Read with care",
+    mapNote: "Each circle is an appellation: its size is the number of wines reviewed, its colour the share that scored 90+ (darker: more). Positions are approximate. Tap a circle to see its wines.",
+    left: "Left Bank", right: "Right Bank", wines: "wines", all: "all appellations",
     fData: "Data & licence", fDataTxt: "Dong et al. (2020), Beverages 6(1):5 — binary descriptors extracted from Wine Spectator reviews by the Computational Wine Wheel (Kaggle: jessiedong1). Kaggle lists the licence as \"Unknown\"; the repo does not redistribute raw data and the app shows derived tags only. Cheese and equivalent sources are on every card.",
     fMethod: "Method", fMethodTxt: "Sparse binary features; majority class, naive Bayes, logistic regression, linear SVM, random forest, gradient boosting. Random / grouped-by-wine / temporal (2000–11 → 2012–16) validation. Python (scikit-learn) and R (glmnet, ranger) on the same folds.",
     fRepro: "Reproduce", fLegal: "Note", fLegalTxt: "Non-commercial; no tie to any producer or seller, sells nothing. For adults 18+.",
@@ -104,7 +108,7 @@ let L = (navigator.language || "tr").startsWith("tr") ? "tr" : "en";
 try { L = localStorage.getItem("wine-lang") || L; } catch (e) {}
 const t = (k) => I18N[L][k];
 let D = null;
-const S = { mode: "name", wine: null, picked: new Set(), loc: null, shops: null, wordSet: "sensory" };
+const S = { mode: "name", ap: null, wine: null, picked: new Set(), loc: null, shops: null, wordSet: "sensory" };
 
 const $ = (s, r = document) => r.querySelector(s);
 const el = (tag, attrs = {}, ...kids) => {
@@ -143,15 +147,15 @@ function paintNumbers() {
     rf: p1(g("random", "all", "random_forest").accuracy), gb: p1(g("grouped", "all", "gradient_boosting").accuracy),
     legOut: p1(lg.selection_outside_cv.accuracy), legIn: p1(lg.selection_inside_cv.accuracy),
     legLeak: fmtNum((lg.selection_outside_cv.accuracy - lg.selection_inside_cv.accuracy) * 100, 1) };
-  $("#kpis").replaceChildren(...t("kpi")(n).map((k, i) => el("div", { class: "kpi" + (i === 1 ? " hi" : "") },
-    el("div", { class: "l" }, k[0]), el("div", { class: "v" }, k[1]), el("div", { class: "c" }, k[2]))));
-  $("#found").replaceChildren(...FOUND[L](n).map((x) => el("li", {}, x)));
+  const k = t("kpi")(n), F = FOUND[L](n), fig = (x) => el("p", { class: "fact" }, el("b", {}, x[1]), el("span", {}, `${x[0]} · ${x[2]}`));
+  $("#n2").replaceChildren(fig(k[1]), el("p", {}, F[1]));
+  $("#n1").replaceChildren(fig(k[0]), el("p", {}, F[0]), fig(k[2]), fig(k[3]), el("p", {}, F[2]));
 }
 
 $("#lang").addEventListener("click", () => {
   L = L === "tr" ? "en" : "tr";
   try { localStorage.setItem("wine-lang", L); } catch (e) {}
-  paintStatic(); if (D) { renderLeft(); renderDetail(); renderCharts(); }
+  paintStatic(); if (D) { renderMap(); renderLeft(); renderDetail(); renderCharts(); }
 });
 $("#theme").addEventListener("click", () => {
   const cur = document.documentElement.getAttribute("data-theme") ||
@@ -197,6 +201,43 @@ function similarWines(i, k = 5) {
   return res;
 }
 
+/* ------------------------------------------------------------------ map of the appellations */
+const PLACE = { "Médoc": [45.33, -0.9], "St.-Estèphe": [45.26, -0.77], "Pauillac": [45.2, -0.75], "St.-Julien": [45.155, -0.735], "Haut-Médoc": [45.12, -0.83], "Listrac-Médoc": [45.075, -0.8], "Moulis-en-Médoc": [45.055, -0.75], "Margaux": [45.035, -0.675],
+  "Pessac-Léognan": [44.76, -0.61], "Graves": [44.64, -0.48], "Cérons": [44.635, -0.335], "Barsac": [44.605, -0.32], "Sauternes": [44.535, -0.34], "Cadillac": [44.64, -0.315], "Loupiac": [44.62, -0.3], "Ste.-Croix-du-Mont": [44.59, -0.275], "Cadillac Côtes de Bordeaux": [44.72, -0.4],
+  "Entre-Deux-Mers": [44.72, -0.2], "Bordeaux Haut-Benauge": [44.67, -0.2], "Graves de Vayres": [44.89, -0.32], "Ste.-Foy-Bordeaux": [44.84, 0.1], "Blaye Côtes de Bordeaux": [45.14, -0.61], "Côtes de Bourg": [45.045, -0.55], "Fronsac": [44.93, -0.27], "Canon-Fronsac": [44.91, -0.29],
+  "Pomerol": [44.93, -0.2], "Lalande-de-Pomerol": [44.965, -0.2], "St.-Emilion": [44.885, -0.155], "St.-Georges-St.-Emilion": [44.925, -0.155], "Montagne-St.-Emilion": [44.935, -0.13], "Lussac-St.-Emilion": [44.955, -0.095], "Puisseguin-St.-Emilion": [44.925, -0.075], "Castillon Côtes de Bordeaux": [44.865, -0.03], "Francs Côtes de Bordeaux": [44.94, -0.0] };
+const pickAp = (a) => { S.ap = a; S.mode = "name"; $("#tab-name").setAttribute("aria-pressed", true); $("#tab-taste").setAttribute("aria-pressed", false); renderMap(); renderLeft(); };
+function renderMap() {
+  const K = 640, X = (lon) => (lon + 1.1) * 0.709 * K, Y = (lat) => (45.45 - lat) * K, W = 580, H = 640, w = D.wines;
+  const n = new Map(), hi = new Map();
+  w.ap.forEach((a, i) => { n.set(a, (n.get(a) || 0) + 1); if (w.s[i] >= 90) hi.set(a, (hi.get(a) || 0) + 1); });
+  const share = (a) => (hi.get(a) || 0) / n.get(a), tint = (a) => `color-mix(in srgb, var(--accent) ${Math.round(8 + 92 * Math.min(1, share(a) / 0.7))}%, var(--surface))`;
+  const info = (a) => `${D.appellations[a]} · ${fmtNum(n.get(a))} ${t("wines")} · 90+: ${L === "tr" ? "%" + fmtPct(share(a), 0) : fmtPct(share(a), 0) + "%"}`;
+  const pts = [...n.keys()].filter((a) => PLACE[D.appellations[a]]).map((a) => { const [la, lo] = PLACE[D.appellations[a]]; return { a, x: X(lo), y: Y(la), r: Math.max(5, 0.52 * Math.sqrt(n.get(a))) }; });
+  for (let k = 0; k < 80; k++) for (const p of pts) for (const q of pts) { if (p === q) continue; const dx = q.x - p.x || 0.1, dy = q.y - p.y, d = Math.hypot(dx, dy), o = p.r + q.r + 2 - d;
+    if (o > 0) { p.x -= dx / d * o * 0.25; p.y -= dy / d * o * 0.25; q.x += dx / d * o * 0.25; q.y += dy / d * o * 0.25; } }
+  const s = sv("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "group", "aria-label": "Bordeaux" });
+  const line = (pp) => "M" + pp.map(([la, lo]) => `${X(lo).toFixed(1)} ${Y(la).toFixed(1)}`).join("L");
+  const river = (pp, width) => s.append(sv("path", { d: line(pp), class: "river", "stroke-width": width }));
+  s.append(sv("path", { class: "river-fill", d: line([[45.5, -1.0], [45.35, -0.8], [45.2, -0.72], [45.1, -0.66], [45.03, -0.585], [45.04, -0.6], [45.1, -0.69], [45.2, -0.735], [45.3, -0.83], [45.5, -1.2]]) + "Z" }));
+  river([[45.05, -0.605], [44.96, -0.545], [44.88, -0.545], [44.84, -0.565], [44.79, -0.54], [44.72, -0.47], [44.66, -0.4], [44.6, -0.3], [44.55, -0.25], [44.5, -0.16], [44.44, -0.1]], 7);
+  river([[45.04, -0.6], [44.99, -0.46], [44.94, -0.39], [44.9, -0.34], [44.905, -0.25], [44.85, -0.19], [44.84, -0.1], [44.845, -0.02], [44.83, 0.1], [44.84, 0.3]], 6);
+  const word = (la, lo, str, cls, a = {}) => { const x = sv("text", { x: X(lo), y: Y(la), class: cls, "text-anchor": "middle", ...a }); x.textContent = str; s.append(x); };
+  word(45.29, -0.64, "Gironde", "water"); word(44.575, -0.12, "Garonne", "water"); word(44.795, 0.02, "Dordogne", "water");
+  word(44.92, -0.86, t("left"), "bank"); word(45.2, -0.3, t("right"), "bank");
+  s.append(sv("rect", { class: "city", x: X(-0.578) - 4, y: Y(44.838) - 4, width: 8, height: 8 })); word(44.832, -0.63, "Bordeaux", "town", { "text-anchor": "end" });
+  const NAMED = { "Médoc": "l", "Haut-Médoc": "l", "Margaux": "l", "Pauillac": "l", "St.-Estèphe": "l", "St.-Julien": "l", "Pessac-Léognan": "l", "Graves": "l", "Sauternes": "l", "Barsac": "l", "Fronsac": "l", "Pomerol": "t", "St.-Emilion": "b", "Castillon Côtes de Bordeaux": "r", "Blaye Côtes de Bordeaux": "r" };
+  const names = sv("g", { class: "names" });
+  for (const q of pts) { const g = sv("g", { class: "ap", tabindex: 0, role: "button", "aria-pressed": q.a === S.ap, "aria-label": info(q.a) });
+    g.append(sv("circle", { cx: q.x, cy: q.y, r: q.r, style: `fill:${tint(q.a)}` }), sv("circle", { class: "hit", cx: q.x, cy: q.y, r: Math.max(q.r, 11) }));
+    const nm = D.appellations[q.a], v = { l: [q.x - q.r - 5, q.y + 4, "end"], r: [q.x + q.r + 5, q.y + 4, "start"], t: [q.x, q.y - q.r - 24, "middle"], b: [q.x, q.y + q.r + 14, "middle"] }[NAMED[nm]];
+    if (v) { const x = sv("text", { x: v[0], y: v[1], "text-anchor": v[2] }); x.textContent = nm.replace(" Côtes de Bordeaux", ""); names.append(x); }
+    const go = () => pickAp(q.a === S.ap ? null : q.a); g.addEventListener("click", go); g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+    hover(g, info(q.a)); s.append(g); }
+  s.append(names); $("#map").replaceChildren(s);
+  $("#generic").replaceChildren(...[...n.keys()].filter((a) => !PLACE[D.appellations[a]]).sort((a, b) => n.get(b) - n.get(a)).map((a) => el("button", { class: "chip", type: "button", "aria-pressed": a === S.ap, onclick: () => pickAp(a === S.ap ? null : a) }, D.appellations[a])));
+}
+
 /* ------------------------------------------------------------------ left panel */
 function renderLeft() {
   const box = $("#left");
@@ -206,8 +247,12 @@ function renderLeft() {
     const run = () => {
       const q = norm(inp.value.trim());
       const hits = [];
+      const inAp = (li) => S.ap === null || D.wines.ap[labelRows(li)[0]] === S.ap;
       if (q.length >= 2) {
-        for (let li = 0; li < D.names.length && hits.length < 40; li++) if (norm(D.names[li]).includes(q)) hits.push(li);
+        for (let li = 0; li < D.names.length && hits.length < 40; li++) if (norm(D.names[li]).includes(q) && inAp(li)) hits.push(li);
+      } else if (S.ap !== null) {
+        const top = (li) => Math.max(...labelRows(li).map((r) => D.wines.s[r]));
+        hits.push(...D.names.map((_, li) => li).filter(inAp).map((li) => [top(li), li]).sort((a, b) => b[0] - a[0]).slice(0, 40).map((x) => x[1]));
       } else {
         // default: a few famous labels to start from
         for (const n of ["Château Margaux Margaux", "Château Pétrus Pomerol", "Château d'Yquem Sauternes", "Château Cheval Blanc St.-Emilion", "Château Latour Pauillac", "Château Haut-Brion Pessac-Léognan White"]) {
@@ -216,12 +261,12 @@ function renderLeft() {
       }
       ul.replaceChildren(...hits.map((li) => {
         const rows = labelRows(li), best = Math.max(...rows.map((r) => D.wines.s[r]));
-        return el("li", {}, el("button", { type: "button", onclick: () => { S.wine = rows[0]; S.shops = null; renderDetail(); } },
+        return el("li", {}, el("button", { type: "button", onclick: () => { S.wine = rows[0]; S.shops = null; renderDetail(); $("#detail").scrollIntoView({ block: "start", behavior: "smooth" }); } },
           el("span", { class: "nm" }, D.names[li]), el("span", { class: "meta" }, `${rows.length}× · max ${best}`)));
       }));
     };
     inp.addEventListener("input", run);
-    box.replaceChildren(inp, ul);
+    box.replaceChildren(...[S.ap !== null && el("button", { class: "chip", type: "button", "aria-pressed": true, onclick: () => pickAp(null) }, `${D.appellations[S.ap]} × ${t("all")}`), inp, ul].filter(Boolean));
     run();
   } else {
     const fams = {};
@@ -476,5 +521,6 @@ for (const [id, set] of [["#w-s", "sensory"], ["#w-a", "all"]]) {
 paintStatic();
 try { if (!localStorage.getItem("age-ok")) { const dlg = $("#age"); dlg.showModal(); dlg.addEventListener("close", () => { if (dlg.returnValue === "yes") localStorage.setItem("age-ok", "1"); }); } } catch (e) {}
 fetch("data/wine.json").then((r) => r.json()).then((d) => {
-  D = d; paintNumbers(); renderLeft(); renderDetail(); renderCharts();
+  D = d; S.wine = labelRows(D.names.indexOf("Château Margaux Margaux"))[0] ?? null;
+  paintNumbers(); renderMap(); renderLeft(); renderDetail(); renderCharts();
 }).catch(() => { $("#detail").textContent = "data/wine.json could not be loaded (open via a web server, e.g. python -m http.server)."; });

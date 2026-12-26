@@ -36,45 +36,28 @@
   <button class="pill" id="theme" type="button" aria-label="Theme">◐</button>
 </div></header>
 
-<main class="wrap">
-  <section class="hero">
-    <div class="kicker"><b>●</b> <span data-i="kicker"></span></div>
-    <h1 data-i="title"></h1>
-    <p class="lede" data-i="lede"></p>
-    <p style="margin:0"><a class="btn" href="https://setosfk.github.io/projects/scotch-whisky/finder/" data-i="finderLink"></a></p>
-  </section>
-  <section class="kpis" id="kpis" aria-label="Key numbers"></section>
-
-  <section class="block">
-    <h2 data-i="appTitle"></h2>
-    <p class="sub" data-i="appSub"></p>
+<main>
+<div class="terroir wrap">
+  <section class="intro">
+    <h1 data-i="title"></h1><p class="lede" data-i="lede"></p>
+    <h2 data-i="appTitle"></h2><p class="sub" data-i="appSub"></p>
     <div class="tabs" role="tablist">
       <button class="pill" role="tab" id="tab-name" aria-pressed="true" data-i="tabName"></button>
       <button class="pill" role="tab" id="tab-taste" aria-pressed="false" data-i="tabTaste"></button>
     </div>
-    <div class="explorer">
-      <div class="card panel" id="left"></div>
-      <div class="card detail" id="detail" aria-live="polite"></div>
-    </div>
+    <div class="panel" id="left"></div>
   </section>
-
-  <section class="block">
-    <h2 data-i="anTitle"></h2>
-    <p class="sub" data-i="anSub"></p>
-    <div class="charts">
-      <div class="card chart"><h3 data-i="c1t"></h3><p data-i="c1s"></p><div id="c1"></div></div>
-      <div class="card chart"><h3 data-i="c2t"></h3><p data-i="c2s"></p><div id="c2"></div></div>
-      <div class="card chart"><h3 data-i="c3t"></h3><p data-i="c3s"></p>
-        <div class="tabs"><button class="pill" id="w-s" aria-pressed="true" data-i="wS"></button><button class="pill" id="w-a" aria-pressed="false" data-i="wA"></button></div>
-        <div id="c3"></div></div>
-      <div class="card chart"><h3 data-i="c4t"></h3><p data-i="c4s"></p><div id="c4"></div></div>
-    </div>
-    <div class="boxes">
-      <div class="card box"><h3 data-i="found"></h3><ol id="found"></ol></div>
-      <div class="card box warn"><h3 data-i="care"></h3><ul id="care"></ul></div>
-    </div>
-  </section>
-
+  <section class="chart-map"><div id="map"></div><p class="legend-line" data-i="mapNote"></p><div class="chips" id="generic"></div></section>
+</div>
+<section class="wrap"><div class="label" id="detail" aria-live="polite"></div></section>
+<section class="wrap sheet">
+  <h2 data-i="anTitle"></h2><p class="sub" data-i="anSub"></p>
+  <section class="note-row"><h3 class="sense" data-i="nose"></h3><div class="words"><h4 data-i="c2t"></h4><p class="muted" data-i="c2s"></p><div id="n2"></div></div><div class="fig"><div id="c2"></div></div></section>
+<section class="note-row"><h3 class="sense" data-i="palate"></h3><div class="words"><h4 data-i="c3t"></h4><p class="muted" data-i="c3s"></p><div id="n3"></div></div><div class="fig"><div class="tabs"><button class="pill" id="w-s" aria-pressed="true" data-i="wS"></button><button class="pill" id="w-a" aria-pressed="false" data-i="wA"></button></div><div id="c3"></div></div></section>
+<section class="note-row"><h3 class="sense" data-i="bill"></h3><div class="words"><h4 data-i="c4t"></h4><p class="muted" data-i="c4s"></p><div id="n4"></div></div><div class="fig"><div id="c4"></div></div></section>
+<section class="note-row"><h3 class="sense" data-i="verdict"></h3><div class="words"><h4 data-i="c1t"></h4><p class="muted" data-i="c1s"></p><div id="n1"></div></div><div class="fig"><div id="c1"></div></div></section>
+<section class="note-row"><h3 class="sense" data-i="care"></h3><ul id="care"></ul></section>
+  <p class="more"><a class="btn" href="https://setosfk.github.io/projects/scotch-whisky/finder/" data-i="finderLink"></a></p>
   <footer>
     <div><b data-i="fData"></b><span data-i="fDataTxt"></span></div>
     <div><b data-i="fMethod"></b><span data-i="fMethodTxt"></span></div>
@@ -84,6 +67,7 @@ python python/build_web.py
 Rscript R/run_analysis.R</pre><a href="https://github.com/SETOsfk/wineapp">github.com/SETOsfk/wineapp</a></div>
     <div><b data-i="fLegal"></b><span data-i="fLegalTxt"></span></div>
   </footer>
+</section>
 </main>
 
 <dialog id="age"><p data-i="age"></p><form method="dialog" class="row"><button class="btn" value="yes" data-i="ageYes"></button><a class="btn ghost" href="https://setosfk.github.io/" data-i="ageNo"></a></form></dialog>

@@ -35,38 +35,30 @@
   <button class="pill" id="lang" type="button" aria-label="Language">EN</button>
   <button class="pill" id="theme" type="button" aria-label="Theme">◐</button>
 </div></header>
-<main class="wrap">
-  <section class="hero">
-    <div class="kicker"><b>●</b> <span data-i="kicker"></span></div>
-    <h1 data-i="title"></h1>
-    <p class="lede" data-i="lede"></p>
-  </section>
-  <section class="kpis" id="kpis" aria-label="Key numbers"></section>
-
-  <section class="block">
-    <h2 data-i="appTitle"></h2>
-    <p class="sub" data-i="appSub"></p>
-    <div class="explorer">
-      <div class="card panel" id="left"></div>
-      <div class="card detail" id="detail" aria-live="polite"></div>
-    </div>
-  </section>
-
-  <section class="block">
-    <h2 data-i="anTitle"></h2>
-    <p class="sub" data-i="anSub"></p>
-    <div class="charts">
-      <div class="card chart"><h3 data-i="c1t"></h3><p data-i="c1s"></p><div id="c1"></div></div>
-      <div class="card chart"><h3 data-i="c2t"></h3><p data-i="c2s"></p><div id="c2"></div></div>
-      <div class="card chart"><h3 data-i="c3t"></h3><p data-i="c3s"></p><div id="c3"></div></div>
-      <div class="card chart"><h3 data-i="c4t"></h3><p data-i="c4s"></p><div id="c4"></div></div>
-    </div>
-    <div class="boxes">
-      <div class="card box"><h3 data-i="found"></h3><ol id="found"></ol></div>
-      <div class="card box warn"><h3 data-i="care"></h3><ul id="care"></ul></div>
-    </div>
-  </section>
-
+<main>
+<section class="marquee"><div class="board"><h1 data-i="title"></h1><p data-i="lede"></p></div></section>
+<section class="house">
+  <div class="screens">
+    <figure class="screen"><h2 data-i="s1t"></h2><div class="sheet"><div id="strip1"></div><div class="num" id="k0"></div></div><figcaption id="s1c"></figcaption></figure>
+    <figure class="screen spoiled"><h2 data-i="s2t"></h2><div class="sheet"><div id="strip2"></div><div class="num" id="k1"></div></div><figcaption id="s2c"></figcaption></figure>
+  </div>
+  <p class="gift" id="k2"></p>
+  <div class="seats" aria-hidden="true"></div>
+</section>
+<section class="reel"><div class="film">
+  <div class="leader"><h2 data-i="anTitle"></h2><p data-i="anSub"></p></div>
+<article class="frame"><div class="pic chart"><h3 data-i="c1t"></h3><p data-i="c1s"></p><div id="c1"></div></div><div class="say" id="f1"></div></article>
+<article class="frame"><div class="pic chart"><h3 data-i="c2t"></h3><p data-i="c2s"></p><div id="c2"></div></div><div class="say" id="f2"></div></article>
+<article class="frame"><div class="pic chart"><h3 data-i="c3t"></h3><p data-i="c3s"></p><div id="c3"></div></div><div class="say" id="f3"></div></article>
+<article class="frame"><div class="pic chart"><h3 data-i="c4t"></h3><p data-i="c4s"></p><div id="c4"></div></div><div class="say" id="f4"></div></article>
+</div></section>
+<section class="wrap wall">
+  <h2 data-i="appTitle"></h2><p class="sub" data-i="appSub"></p>
+  <div class="explorer"><div class="panel" id="left"></div><div class="detail" id="detail" aria-live="polite"></div></div>
+</section>
+<section class="credits"><div class="wrap">
+  <h2 data-i="care"></h2><ul id="care"></ul>
+  <p class="cast" id="k3"></p>
   <footer>
     <div><b data-i="fData"></b><span data-i="fDataTxt"></span></div>
     <div><b data-i="fTeam"></b><span data-i="fTeamTxt"></span></div>
@@ -75,6 +67,7 @@ python reanalysis/python/run_analysis.py
 python reanalysis/python/build_web.py
 Rscript reanalysis/R/run_analysis.R</pre><a href="https://github.com/SETOsfk/netflix-prize-data-analysis">github.com/SETOsfk/netflix-prize-data-analysis</a></div>
   </footer>
+</div></section>
 </main>
 <div class="tip" id="tip" role="tooltip"></div>
 <script src="app.js"></script>

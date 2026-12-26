@@ -13,7 +13,11 @@ const I18N = {
     c2t: "Öğrenme eğrisi", c2s: "Matris ayrıştırma (k = 50), tur başına test RMSE; kesikli: eğitim.",
     c3t: "Az puan veren kullanıcı zor", c3s: "Probe'da RMSE, test puanının sahibinin eğitimdeki puan sayısına göre.",
     c4t: "Veride bir kırılma: 2004", c4s: "Aylık ortalama puan (en az 10.000 puanlı aylar).",
-    found: "Ne buldum", care: "Dikkat",
+    s1t: "1. salon: resmî probe", s2t: "2. salon: rastgele bölme",
+    s1c: (n) => `Saklanan kareler filmin sonu. Model, kullanıcının en yeni puanlarını önceki puanlarına bakarak tahmin ediyor.`,
+    s2c: (n) => `Saklanan kareler rastgele. Test puanlarının %${n.fut}'si, modelin gördüğü son puanla aynı gün ya da ondan önce: model filmin sonunu zaten izlemiş.`,
+    strip: "Bir kullanıcının puanları, eskiden yeniye (şema). Dolu kareleri model görür, soru işaretli kareleri tahmin eder.",
+    care: "Dikkat",
     fData: "Veri ve lisans", fDataTxt: "Netflix Prize veri seti (Netflix, 2006; Kaggle: netflix-inc/netflix-prize-data). Lisans: yalnız araştırma amaçlı, yeniden dağıtılamaz, ticari kullanılamaz; kullanımı belirtilmelidir. Bu sayfa yalnız toplu sonuçlar ve film benzerlikleri içerir; tek bir puan, kullanıcı ya da tarih yayımlanmaz. Netflix ile bağı yoktur.",
     fTeam: "Takım", fTeamTxt: "Özgün proje (2025): Yunus Emre Civelek, Mxlenos ve Sertan Şafak — veri birleştirme, keşif, recommenderlab/recosystem ve NeuMF modelleri depoda duruyor. 2026 yeniden analizi: Sertan Şafak.",
     fRepro: "Yeniden üret", showTable: "Tabloyu göster",
@@ -43,7 +47,11 @@ const I18N = {
     c2t: "Learning curve", c2s: "Matrix factorisation (k = 50), test RMSE per epoch; dashed: training.",
     c3t: "Light users are hard", c3s: "Probe RMSE by how many training ratings the test rating's user has.",
     c4t: "A break in the data: 2004", c4s: "Monthly mean rating (months with at least 10,000 ratings).",
-    found: "What I found", care: "Read with care",
+    s1t: "Screen 1: the official probe", s2t: "Screen 2: a random split",
+    s1c: (n) => `The hidden frames are the ending. The model predicts each user's newest ratings from the earlier ones.`,
+    s2c: (n) => `The hidden frames are scattered. ${n.fut}% of test ratings fall on or before the last rating the model has seen: it already knows the ending.`,
+    strip: "One user's ratings, oldest to newest (diagram). The model sees the filled frames and predicts the ones with a question mark.",
+    care: "Read with care",
     fData: "Data & licence", fDataTxt: "Netflix Prize dataset (Netflix, 2006; Kaggle: netflix-inc/netflix-prize-data). Licence: research only, no redistribution, no commercial use; use must be acknowledged. This page holds aggregates and film similarities only — no single rating, user or date is published. Not affiliated with Netflix.",
     fTeam: "Team", fTeamTxt: "Original project (2025): Yunus Emre Civelek, Mxlenos and Sertan Şafak — data merging, exploration, recommenderlab/recosystem and NeuMF models remain in the repo. 2026 re-analysis: Sertan Şafak.",
     fRepro: "Reproduce", showTable: "Show table",
@@ -97,7 +105,21 @@ function nums() {
     m03: mo("2003-12"), m04: mo("2004-06") };
 }
 
+/* ------------------------------------------------------------------ the two screens: which ratings are held out */
+function strip(host, hidden) {
+  const s = sv("svg", { viewBox: "0 0 480 58", width: "100%", role: "img", "aria-label": t("strip") });
+  for (let i = 0; i < 24; i++) { const g = sv("g", { transform: `translate(${i * 20},0)`, class: hidden(i) ? "hid" : "seen" });
+    g.append(sv("rect", { class: "stock", width: 20, height: 58 }), sv("rect", { class: "fr", x: 1.5, y: 12, width: 17, height: 34, rx: 1 }));
+    for (const x of [3.5, 11.5]) for (const y of [3.5, 50]) g.append(sv("rect", { class: "hole", x, y, width: 5, height: 4.5, rx: 1 }));
+    if (hidden(i)) g.append(txt(10, 36, "?", { "text-anchor": "middle" }));
+    s.append(g); }
+  hover(s, t("strip")); host.replaceChildren(s);
+}
+
 /* ------------------------------------------------------------------ similar films */
+const poster = (j, extra) => { const F = D.films, h = [...F.t[j]].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+  return el("button", { type: "button", class: `poster p${h % 5} a${(h >>> 5) % 4}`, lang: "en", onclick: () => { S.i = j; renderLeft(); renderDetail(); } },
+    el("span", { class: "yr" }, F.y[j] ?? ""), el("span", { class: "tt" }, F.t[j]), extra && el("span", { class: "ex" }, extra)); };
 function renderLeft() {
   const F = D.films, inp = el("input", { class: "search", type: "search", placeholder: t("searchPh"), "aria-label": t("searchPh"), value: S.q });
   const ul = el("ul", { class: "results" });
@@ -115,11 +137,8 @@ function renderDetail() {
   const F = D.films, i = S.i;
   if (i === null) { $("#detail").replaceChildren(el("div", { class: "empty" }, t("pick"))); return; }
   $("#detail").replaceChildren(
-    el("h3", {}, F.t[i]), el("div", { class: "muted" }, `${F.y[i] ?? "—"} · ${F.n[i].toLocaleString()} ${t("ratings")} · ${t("mean")} ${fmt(F.m[i], 2)}`),
-    el("div", { class: "sec" }, el("h4", {}, t("neighbours")), el("ul", { class: "results" }, F.nb[i].map(([j, s]) => el("li", {},
-      el("button", { type: "button", onclick: () => { S.i = j; renderLeft(); renderDetail(); } },
-        el("span", { class: "nm" }, `${F.t[j]} `, el("span", { class: "muted" }, `(${F.y[j] ?? "—"})`)),
-        el("span", { class: "meta" }, `${fmt(100 * s, 0)}% ${t("sim")} · ${fmt(F.m[j], 2)}★`)))))));
+    el("div", { class: "bill" }, poster(i), el("div", {}, el("h3", { lang: "en" }, F.t[i]), el("div", { class: "muted" }, `${F.y[i] ?? "—"} · ${F.n[i].toLocaleString()} ${t("ratings")} · ${t("mean")} ${fmt(F.m[i], 2)}`), el("h4", {}, t("neighbours")))),
+    el("div", { class: "posters" }, F.nb[i].map(([j, s]) => poster(j, `${fmt(100 * s, 0)}% ${t("sim")} · ${fmt(F.m[j], 2)}★`))));
 }
 
 /* ------------------------------------------------------------------ charts */
@@ -185,8 +204,13 @@ function paint() {
   $("#care").replaceChildren(...t("care_").map((x) => el("li", {}, x)));
   if (!D) return;
   const n = nums();
-  $("#kpis").replaceChildren(...t("kpi")(n).map((k, i) => el("div", { class: "kpi" + (i === 0 ? " hi" : "") }, el("div", { class: "l" }, k[0]), el("div", { class: "v" }, k[1]), el("div", { class: "c" }, k[2]))));
-  $("#found").replaceChildren(...t("found_")(n).map((x) => el("li", {}, x)));
+  const k = t("kpi")(n), F = t("found_")(n);
+  for (const i of [0, 1]) $("#k" + i).replaceChildren(el("b", {}, k[i][1]), el("span", {}, "RMSE · " + k[i][2]));
+  $("#k2").replaceChildren(el("b", {}, k[2][1]), el("span", {}, `${k[2][0]}: ${k[2][2]}`));
+  $("#k3").textContent = `${k[3][1]} ${t("ratings")} · ${k[3][2]}`;
+  $("#s1c").textContent = t("s1c")(n); $("#s2c").textContent = t("s2c")(n);
+  strip($("#strip1"), (i) => i >= 19); strip($("#strip2"), (i) => [2, 6, 11, 15, 20].includes(i));
+  [[1, 3], [0], [2], [4]].forEach((ids, c) => $("#f" + (c + 1)).replaceChildren(...ids.map((q) => el("p", {}, F[q]))));
   renderLeft(); renderDetail(); ladder($("#c1")); curves($("#c2")); activity($("#c3")); monthly($("#c4"));
 }
 $("#lang").addEventListener("click", () => { L = L === "tr" ? "en" : "tr"; try { localStorage.setItem("nf-lang", L); } catch (e) {} paint(); });

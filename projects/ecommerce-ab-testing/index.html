@@ -46,72 +46,50 @@
   <button class="pd-iconbtn" id="pd-theme" type="button" aria-label="Toggle theme"></button>
 </div></header>
 <main class="pd-wrap">
-<section class="pd-head">
-  <div class="pd-kicker"><span><i class=dot></i>E-commerce · experiment design</span><span>1,067,371 order lines</span><span>UK online retailer, 2009–2011</span></div>
-  <h1 class="pd-title">What can a 4-week A/B test detect at a real online retailer?</h1>
-  <p class="pd-answer">Less than you would hope. With about <b>3,009</b> customers per test, revenue needs a <b>+29.7%</b> lift for 80% power even after CUPED and capping; purchase rate needs <b>+19.5%</b>. Checking p&nbsp;&lt;&nbsp;0.05 every day declared a winner in <b>18.9%</b> of A/A tests where nothing changed; O'Brien–Fleming boundaries at weekly looks kept the chosen design at <b>5.0%</b>. There is no real experiment in this data: every number comes from splits of real customers or from lifts injected on purpose.</p>
+<header class="q top"><h1 class="pd-title">What can a 4-week A/B test detect at a real online retailer?</h1><p class="coin">Each dot is a real customer, put on a side by a coin flip. A filled dot bought something.</p></header>
+<section class="hero ab">
+  <div class="side a"><h3><b>A</b>Control</h3><div class="crowd" id="crowd-a"></div><p class="big">24.4%</p><p>of 1,336 customers bought within 28 days</p></div>
+  <div class="side b"><h3><b>B</b>Treatment</h3><div class="crowd" id="crowd-b"></div><p class="big">28.0%</p><p>of 1,334 customers bought within 28 days</p></div>
 </section>
-<section class="pd-kpis" aria-label="Key numbers"><div class="pd-kpi"><div class="lab">Revenue lift a 4-week test can see</div><div class="val">+29.7%</div><div class="ctx">80% power · CUPED + capping · plain t-test: 51% power even at +50%</div></div><div class="pd-kpi"><div class="lab">Same, on purchase rate</div><div class="val">+19.5%</div><div class="ctx">relative lift · 80% power · 3,009 customers per test</div></div><div class="pd-kpi is-crit"><div class="lab">A/A tests “won” by daily peeking</div><div class="val">18.9%</div><div class="ctx">nothing changed · 5% expected · O'Brien–Fleming weekly: 5.0%</div></div><div class="pd-kpi"><div class="lab">Reported lift when significant</div><div class="val">+27.7%</div><div class="ctx">true lift +10% · 1,578 of 9,000 tests significant</div></div></section>
-
-<section class="pd-chapter">
-  <div class="num">01 · Peeking</div>
-  <h2>Look every day and noise starts winning</h2>
-  <p>Each line is a real split of the 2,670 customers who were eligible for a test starting on 2011-06-06: half “treatment”, half “control”, and nothing was changed for either. Play the 28 days. A line turns red the first time a daily z-test would have called it significant at p&nbsp;&lt;&nbsp;0.05. Across all 18,000 such splits of 2011, <b>18.9%</b> crossed at least once, <b>9.3%</b> when checked weekly and <b>4.2%</b> when checked once at the end. Switch to O'Brien–Fleming: the test is checked only at days 7, 14, 21 and 28, against boundaries that are strict early and close to 1.96 at the end, and the false-winner rate of the chosen design stays at <b>5.0%</b>.</p>
-  <div class="pd-card pd-stagecard">
-    <div class="pd-chart-head"><span class="t">z-statistic of 60 A/A splits, day by day</span><span class="t" id="peek-stat" style="text-transform:none;letter-spacing:0"></span></div>
-    <div class="pd-chart" id="peek"></div>
-    <div class="pd-controls" id="player">
+<p class="reveal">B looks like a winner, and a plain test calls it significant. <b>Nothing was changed for either half.</b></p>
+<div class="q"><p class="pd-answer">Less than you would hope. With about <b>3,009</b> customers per test, revenue needs a <b>+29.7%</b> lift for 80% power even after CUPED and capping; purchase rate needs <b>+19.5%</b>. Checking p&nbsp;&lt;&nbsp;0.05 every day declared a winner in <b>18.9%</b> of A/A tests where nothing changed; O'Brien–Fleming boundaries at weekly looks kept the chosen design at <b>5.0%</b>. There is no real experiment in this data: every number comes from splits of real customers or from lifts injected on purpose.</p></div>
+<section class="trial"><div class="q"><h2>Look every day and noise starts winning</h2>
+  <p>Each line is a real split of the 2,670 customers who were eligible for a test starting on 2011-06-06: half “treatment”, half “control”, and nothing was changed for either. Play the 28 days. A line lights up the first time a daily z-test would have called it significant at p&nbsp;&lt;&nbsp;0.05. Across all 18,000 such splits of 2011, <b>18.9%</b> crossed at least once, <b>9.3%</b> when checked weekly and <b>4.2%</b> when checked once at the end. Side B follows the same splits under O'Brien–Fleming: the test is checked only at days 7, 14, 21 and 28, against boundaries that are strict early and close to 1.96 at the end, and the false-winner rate of the chosen design stays at <b>5.0%</b>.</p></div><div class="mid"><div class="pd-controls" id="player">
       <button class="pd-btn primary" data-act="play" data-label="Play 28 days" type="button"></button>
       <button class="pd-btn" data-act="prev" type="button" aria-label="Previous day">◀</button>
       <button class="pd-btn" data-act="next" type="button" aria-label="Next day">▶</button>
-      <span class="pd-seg" role="group" aria-label="Stopping rule" id="peek-seg"><button type="button" data-mode="daily" aria-pressed="true">p &lt; 0.05 every day</button><button type="button" data-mode="obf" aria-pressed="false">O'Brien–Fleming, weekly</button></span>
-    </div>
-    <p class="pd-note">60 of the 18,000 splits, plain 28-day revenue. The rates in the text are pooled over all 45 weekly test starts of 2011.</p>
-  </div>
-</section>
+      </div></div>
+<div class="ab"><div class="side a"><h3><b>A</b>Look every day, stop at p &lt; 0.05</h3><p class="pd-note stat" id="stat-daily"></p><div class="pd-chart" id="peek-daily"></div></div><div class="side b"><h3><b>B</b>Look weekly, O'Brien–Fleming boundaries</h3><p class="pd-note stat" id="stat-obf"></p><div class="pd-chart" id="peek-obf"></div></div></div><div class="q small"><p class="pd-note">60 of the 18,000 splits, plain 28-day revenue. The rates in the text are pooled over all 45 weekly test starts of 2011.</p></div></section>
 
-<section class="pd-chapter">
-  <div class="num">02 · Power</div>
-  <h2>How big must a lift be before a 4-week test sees it?</h2>
-  <p>For power I multiplied the revenue of the treated half by 1.05 to 1.50: 9,000 simulated tests per size, again on real customers. The standard deviation of 28-day revenue per customer is <b>5.6</b> times its mean, because a few wholesale buyers decide the variance. CUPED (subtracting what the 182 days before the test predict) helps; capping the top and bottom 1% helps more. The textbook formula promised 80% power at <b>+21.1%</b> for the chosen design; the simulation needed <b>+29.7%</b>.</p>
-  <div class="pd-card pd-stagecard">
-    <div class="pd-calc">
+<section class="trial"><div class="q"><h2>How big must a lift be before a 4-week test sees it?</h2>
+  <p>For power I multiplied the revenue of the treated half by 1.05 to 1.50: 9,000 simulated tests per size, again on real customers. The standard deviation of 28-day revenue per customer is <b>5.6</b> times its mean, because a few wholesale buyers decide the variance. CUPED (subtracting what the 182 days before the test predict) helps; capping the top and bottom 1% helps more. The textbook formula promised 80% power at <b>+21.1%</b> for the chosen design; the simulation needed <b>+29.7%</b>.</p></div><div class="mid"><div class="pd-calc">
       <label for="lift"><span>True lift</span><b id="lift-out"></b></label>
       <input type="range" id="lift" min="0" max="5" step="1" value="3" aria-describedby="lift-text">
       <div class="out" id="lift-text"></div>
     </div>
-    <div class="pd-chart-head"><span class="t">Share of simulated tests that detect the lift (power)</span></div>
+    </div>
+<div class="ab"><div class="side a"><h3><b>A</b>Does the test see the lift?</h3><div class="pd-chart-head"><span class="t">Share of simulated tests that detect the lift (power)</span></div>
     <div class="pd-chart" id="power"></div>
-    <div class="pd-legend"><span class="li"><svg viewBox="0 0 22 22"><path d="M2 11H20" class="s-water" stroke-width="3"/></svg>revenue · CUPED + capping (chosen)</span><span class="li"><svg viewBox="0 0 22 22"><path d="M2 11H20" class="s-muted" stroke-width="2" stroke-dasharray="4 3"/></svg>revenue · CUPED</span><span class="li"><svg viewBox="0 0 22 22"><path d="M2 11H20" class="s-muted" stroke-width="1.5"/></svg>revenue · plain t-test</span><span class="li"><svg viewBox="0 0 22 22"><path d="M2 11H20" class="s-ink" stroke-width="2" stroke-dasharray="2 3"/></svg>purchase rate (relative lift)</span></div>
-  </div>
-  <div class="duo">
+    <div class="pd-legend"><span class="li"><svg viewBox="0 0 22 22"><path d="M2 11H20" class="s-water" stroke-width="3"/></svg>revenue · CUPED + capping (chosen)</span><span class="li"><svg viewBox="0 0 22 22"><path d="M2 11H20" class="s-muted" stroke-width="2" stroke-dasharray="4 3"/></svg>revenue · CUPED</span><span class="li"><svg viewBox="0 0 22 22"><path d="M2 11H20" class="s-muted" stroke-width="1.5"/></svg>revenue · plain t-test</span><span class="li"><svg viewBox="0 0 22 22"><path d="M2 11H20" class="s-ink" stroke-width="2" stroke-dasharray="2 3"/></svg>purchase rate (relative lift)</span></div></div><div class="side b"><h3><b>B</b>What does it report when it does?</h3>
     <div><div class="pd-chart-head"><span class="t">What the significant tests reported</span></div><div class="pd-chart" id="exag"></div>
-      <p class="pd-note">Bars: average uncapped CUPED estimate among the tests that came out significant. Black ticks: the lift really injected. With a true +10% lift, the significant ones reported +27.7% on average; with +30%, those that stopped at day 14 reported +53.9%.</p></div>
+      <p class="pd-note">Bars: average uncapped CUPED estimate among the tests that came out significant. Black ticks: the lift really injected. With a true +10% lift, the significant ones reported +27.7% on average; with +30%, those that stopped at day 14 reported +53.9%.</p></div></div></div><div class="q capping">
     <div><div class="pd-chart-head"><span class="t">Why capping decides and does not report</span></div>
       <table class="pd-table plain"><thead><tr><th>Estimator, true lift +30%</th><th class=r>Share of the lift it sees</th></tr></thead><tbody>
         <tr><td>Capped at 1st/99th percentile</td><td class=r>83%</td></tr>
         <tr><td>Uncapped, CUPED</td><td class=r>102%</td></tr></tbody></table>
-      <p class="pd-note">The capped metric has far less variance, so it makes the call; part of a real lift sits in the capped top 1%, so the size is reported from the uncapped CUPED estimate with its interval.</p></div>
-  </div>
-</section>
+      <p class="pd-note">The capped metric has far less variance, so it makes the call; part of a real lift sits in the capped top 1%, so the size is reported from the uncapped CUPED estimate with its interval.</p></div></div></section>
 
-<section class="pd-chapter">
-  <div class="num">03 · Timing</div>
-  <h2>Season matters more than test length</h2>
-  <p>Every eligible customer is in the test from day one, so running longer only lengthens their outcome window: from 28 to 56 days the detectable lift moves from +21.1% to +16.3%. The start month moves it more, from +23.9% for January starts to +16.6% for November, because the share of customers who buy within 28 days rises from 17.8% to 37.3% before Christmas.</p>
-  <div class="duo">
-    <div><div class="pd-chart-head"><span class="t">Detectable revenue lift by start month, 2011</span></div><div class="pd-chart" id="months"></div></div>
+<section class="trial"><div class="q"><h2>Season matters more than test length</h2>
+  <p>Every eligible customer is in the test from day one, so running longer only lengthens their outcome window: from 28 to 56 days the detectable lift moves from +21.1% to +16.3%. The start month moves it more, from +23.9% for January starts to +16.6% for November, because the share of customers who buy within 28 days rises from 17.8% to 37.3% before Christmas.</p></div>
+<div class="ab"><div class="side a"><h3><b>A</b>Change the start month</h3>
+    <div><div class="pd-chart-head"><span class="t">Detectable revenue lift by start month, 2011</span></div><div class="pd-chart" id="months"></div></div></div><div class="side b"><h3><b>B</b>Change the length</h3>
     <div><table class="pd-table plain"><thead><tr><th>Test length</th><th class=r>Detectable revenue lift</th></tr></thead><tbody><tr><td>14 days</td><td class=r>+29.3%</td></tr><tr><td>28 days</td><td class=r>+21.1%</td></tr><tr><td>56 days</td><td class=r>+16.3%</td></tr></tbody></table>
-      <p class="pd-note">Both by the formula: 80% power, chosen design, median over the 2011 starts. The simulation in 02 shows the formula understates the revenue lift you really need by about 9 points, so read these as comparisons. Hover a month for its purchase rate and customer count.</p></div>
-  </div>
-</section>
+      <p class="pd-note">Both by the formula: 80% power, chosen design, median over the 2011 starts. The power simulation above shows the formula understates the revenue lift you really need by about 9 points, so read these as comparisons. Hover a month for its purchase rate and customer count.</p></div></div></div></section>
 
-<section class="pd-chapter">
-  <div class="num">04 · Readout</div>
-  <h2>What a decision looks like</h2>
-  <p>Two tests on the same 2,670 customers, assigned by coin flip. In the first nothing changed. In the second the treated half's revenue was multiplied by 1.30 on purpose. Same template for both: sample-ratio check, the decision metric against its boundary at each weekly look, then size, secondary metric and guardrail.</p>
-  <div class="duo"><div class="pd-card ro">
-  <h3>A/A: nothing changed</h3>
+<section class="trial"><div class="q"><h2>What a decision looks like</h2>
+  <p>Two tests on the same 2,670 customers, assigned by coin flip. In the first nothing changed. In the second the treated half's revenue was multiplied by 1.30 on purpose. Same template for both: sample-ratio check, the decision metric against its boundary at each weekly look, then size, secondary metric and guardrail.</p></div>
+<div class="ab"><div class="side a"><h3><b>A</b>Nothing changed (A/A)</h3><div class="pd-card ro">
+  
   <p class="pd-note">Start 2011-06-06 · 1,334 treatment / 1,336 control · sample-ratio check p = 0.97</p>
   <table class="pd-table"><thead><tr><th>Look</th><th class=r>z, decision metric</th><th class=r>Boundary</th><th>Stop?</th></tr></thead><tbody><tr><td>day 7</td><td class=r>+1.09</td><td class=r>±4.05</td><td>—</td></tr><tr><td>day 14</td><td class=r>+1.55</td><td class=r>±2.86</td><td>—</td></tr><tr><td>day 21</td><td class=r>+2.02</td><td class=r>±2.34</td><td>—</td></tr><tr><td>day 28</td><td class=r>+1.66</td><td class=r>±2.02</td><td>—</td></tr></tbody></table>
   <ul class="ro-list">
@@ -120,8 +98,8 @@
     <li><b>Purchase rate</b> (secondary): 28.0% vs 24.4%, difference +3.6 pp (95% CI ±3.3 pp). <b>Nominally significant although nothing changed:</b> only the metric fixed before the test decides.</li>
     <li><b>Guardrail</b>, cancelled revenue per customer: £5.22 vs £2.79 (z = +1.56).</li>
   </ul>
-</div><div class="pd-card ro">
-  <h3>Injected +30% revenue lift (simulation)</h3>
+</div></div><div class="side b"><h3><b>B</b>+30% revenue injected (simulation)</h3><div class="pd-card ro">
+  
   <p class="pd-note">Start 2011-06-06 · 1,362 treatment / 1,308 control · sample-ratio check p = 0.30</p>
   <table class="pd-table"><thead><tr><th>Look</th><th class=r>z, decision metric</th><th class=r>Boundary</th><th>Stop?</th></tr></thead><tbody><tr><td>day 7</td><td class=r>+2.40</td><td class=r>±4.05</td><td>—</td></tr><tr><td>day 14</td><td class=r>+4.14</td><td class=r>±2.86</td><td><b>stop</b></td></tr></tbody></table>
   <ul class="ro-list">
@@ -130,29 +108,22 @@
     <li><b>Purchase rate</b> (secondary): 18.3% vs 15.7%, difference +2.6 pp (95% CI ±2.8 pp).</li>
     <li><b>Guardrail</b>, cancelled revenue per customer: £1.98 vs £2.52 (z = −0.44).</li>
   </ul>
-</div></div>
-</section>
+</div></div></div></section>
 
-<section class="pd-chapter">
-  <div class="num">05 · The data</div>
-  <h2>What the audit found before any test</h2>
-  <ul class="facts">
+<section class="trial"><div class="q"><h2>What the audit found before any test</h2><ul class="facts">
     <li><b>The two yearly sheets overlap.</b> All 22,523 lines from 1–9 December 2010 are in both sheets, identical; stacking them counts £377,488 twice.</li>
     <li><b>22.8% of lines have no customer ID</b> and cannot enter a customer-level test; the 5,876 identified customers carry 86.5% of net product revenue.</li>
     <li><b>The two largest lines were reversed within minutes</b> (80,995 and 74,215 units), so every metric is net of cancellations.</li>
-  </ul>
-  <div class="duo">
+  </ul></div>
+<div class="ab"><div class="side a"><h3><b>A</b>Who comes back, month by month</h3>
     <div><div class="pd-chart-head"><span class="t">Share of each monthly cohort ordering again</span></div><div class="pd-chart" id="cohorts"></div>
-      <p class="pd-note">Rows: month of first order, January 2010 to November 2011. Columns: months since the first order. The December 2009 cohort is left out because it also holds everyone who bought before the data starts.</p></div>
+      <p class="pd-note">Rows: month of first order, January 2010 to November 2011. Columns: months since the first order. The December 2009 cohort is left out because it also holds everyone who bought before the data starts.</p></div></div><div class="side b"><h3><b>B</b>Who comes back within 90 days</h3>
     <div><div class="pd-chart-head"><span class="t">Repeat purchase within 90 days of the first order</span></div><div class="pd-chart" id="funnel"></div>
-      <p class="pd-note">4,305 customers whose first order fell between January 2010 and September 2011, so each has 90 days of follow-up.</p></div>
-  </div>
-</section>
+      <p class="pd-note">4,305 customers whose first order fell between January 2010 and September 2011, so each has 90 days of follow-up.</p></div></div></div></section>
 
-<section class="pd-boxes">
-  <div class="pd-card pd-box"><h3>What I found</h3><ol><li>With ~3,009 customers per test, revenue needs a +29.7% lift for 80% power even with CUPED and capping; a plain t-test reaches only 51% power at +50%. Purchase rate needs +19.5%, so it is the metric to decide on.</li><li>Daily checks of p < 0.05 declared a winner in 18.9% of A/A tests and weekly checks in 9.3%; O'Brien–Fleming boundaries kept the chosen design at 5.0% at almost the same power (80% vs 81% at +30%), and stop a +30% lift at day 22.7 on average.</li><li>Significant results exaggerate: at a true +10% lift they reported +27.7% on average. The textbook formula was optimistic too: +21.1% promised, +29.7% needed.</li></ol></div>
-  <div class="pd-card pd-box warn"><h3>Read with care</h3><ul><li>No real experiment exists in this data. Injected lifts multiply every treated customer's revenue; a real change may move only some customers, which would need a larger lift still.</li><li>One UK retailer whose customers are largely wholesalers, 2009–2011. The detectable lift scales with the number of customers and the spread of their spend.</li><li>Eligibility (an order in the previous 182 days) and the 28-day window are design choices; the 14- and 56-day numbers show how much they matter.</li><li>The month and test-length comparisons come from the formula, which the simulation shows to be optimistic for revenue.</li></ul></div>
-</section>
+<section class="trial"><div class="q"><h2>The readout of this project</h2></div>
+<div class="ab"><div class="side a"><h3><b>A</b>What I found</h3><ol><li>With ~3,009 customers per test, revenue needs a +29.7% lift for 80% power even with CUPED and capping; a plain t-test reaches only 51% power at +50%. Purchase rate needs +19.5%, so it is the metric to decide on.</li><li>Daily checks of p < 0.05 declared a winner in 18.9% of A/A tests and weekly checks in 9.3%; O'Brien–Fleming boundaries kept the chosen design at 5.0% at almost the same power (80% vs 81% at +30%), and stop a +30% lift at day 22.7 on average.</li><li>Significant results exaggerate: at a true +10% lift they reported +27.7% on average. The textbook formula was optimistic too: +21.1% promised, +29.7% needed.</li></ol></div><div class="side b"><h3><b>B</b>Read with care</h3><ul><li>No real experiment exists in this data. Injected lifts multiply every treated customer's revenue; a real change may move only some customers, which would need a larger lift still.</li><li>One UK retailer whose customers are largely wholesalers, 2009–2011. The detectable lift scales with the number of customers and the spread of their spend.</li><li>Eligibility (an order in the previous 182 days) and the 28-day window are design choices; the 14- and 56-day numbers show how much they matter.</li><li>The month and test-length comparisons come from the formula, which the simulation shows to be optimistic for revenue.</li></ul></div></div></section>
+
 <footer class="pd-foot">
   <div><b>Method</b>Test population: customers with an order in the 182 days before a weekly start. Metric: 28-day net revenue per customer. Design chosen on 30 starts in June–December 2010; the 45 starts of 2011 were read once. A/A: 400 random 50/50 splits per start; injected multiplicative lifts, 200 splits per start and size. CUPED on 182-day pre-period revenue; winsorising at the test's own 1st/99th percentiles; O'Brien–Fleming boundaries 4.048/2.862/2.337/2.024. SQL layer in dbt (DuckDB): 5 models, 17 tests.</div>
   <div><b>Data &amp; licence</b>UCI <i>Online Retail II</i>, Chen (2012), <a href="https://doi.org/10.24432/C5CG6D">doi:10.24432/C5CG6D</a>, CC BY 4.0. 1,067,371 invoice lines, 1 December 2009 – 9 December 2011.</div>
@@ -177,17 +148,26 @@ const plus = (v, d = 0) => (v >= 0 ? "+" : "−") + d3.format(`.${d}%`)(Math.abs
 const axisPct = (v) => (v === 0 ? "0%" : plus(v));
 const N = R.paths.length, DAYS = R.paths[0].length;
 
-/* ---------- 01 · peeking: 60 real A/A splits, day by day ---------- */
-let MODE = "daily", DAY = DAYS;
+/* ---------- the opening split: the A/A readout below, one dot per customer ---------- */
+[["a", 1336, 0.244], ["b", 1334, 0.28]].forEach(([k, n, rate]) => {
+  const cols = 46, g = 10, rows = Math.ceil(n / cols), buy = Math.round(n * rate); let seed = k === "a" ? 7 : 4242;
+  const order = d3.shuffler(() => (seed = (seed * 16807) % 2147483647) / 2147483647)(d3.range(n)), hit = new Set(order.slice(0, buy));
+  const svg = d3.select("#crowd-" + k).append("svg").attr("viewBox", `0 0 ${cols * g} ${rows * g}`).attr("role", "img").attr("aria-label", `${buy} of ${n} customers bought`);
+  svg.selectAll("circle").data(d3.range(n)).join("circle").attr("cx", (i) => (i % cols + 0.5) * g).attr("cy", (i) => (Math.floor(i / cols) + 0.5) * g).attr("r", (i) => (hit.has(i) ? 4.1 : 1.7)).attr("class", (i) => (hit.has(i) ? "buy" : ""));
+});
+
+/* ---------- peeking: the same 60 real A/A splits under two stopping rules, one player ---------- */
+let DAY = DAYS;
+const peeks = ["daily", "obf"].map((MODE) => {
 const firstCross = (p) => {
   if (MODE === "daily") { const i = p.findIndex((z) => Math.abs(z) > R.z); return i < 0 ? 0 : i + 1; }
   for (let k = 0; k < R.looks.length; k++) { const d = R.looks[k]; if (Math.abs(p[d - 1]) > R.obf[k]) return d; }
   return 0;
 };
-let crossAt = R.paths.map(firstCross);
+const crossAt = R.paths.map(firstCross);
 const crossed = (i) => crossAt[i] > 0 && crossAt[i] <= DAY;
 
-const peek = PD.chart(document.getElementById("peek"), (w) => (w < 560 ? 280 : 340), (svg, W, H) => {
+  const chart = PD.chart(document.getElementById("peek-" + MODE), 330, (svg, W, H) => {
   const m = { l: 34, r: 12, t: 14, b: 28 };
   const x = d3.scaleLinear().domain([1, DAYS]).range([m.l, W - m.r]);
   const y = d3.scaleLinear().domain([-4.5, 4.5]).range([H - m.b, m.t]).clamp(true);
@@ -241,24 +221,15 @@ const peek = PD.chart(document.getElementById("peek"), (w) => (w < 560 ? 280 : 3
   svg.node().__move();
 });
 
-const peekStat = document.getElementById("peek-stat");
-const updatePeek = () => {
-  if (peek.svg.node().__move) peek.svg.node().__move();
-  const n = crossAt.filter((c) => c > 0 && c <= DAY).length;
-  peekStat.innerHTML = `day ${DAY} · <b>${n} of ${N}</b> splits have declared a winner`;
-};
-PD.player({ root: document.getElementById("player"), n: DAYS, start: DAYS - 1, fps: 4 });
-PD.on("frame", (i) => { DAY = i + 1; updatePeek(); });
-document.getElementById("peek-seg").addEventListener("click", (e) => {
-  const b = e.target.closest("button[data-mode]");
-  if (!b) return;
-  MODE = b.dataset.mode;
-  document.querySelectorAll("#peek-seg button").forEach((x) => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
-  crossAt = R.paths.map(firstCross);
-  if (peek.svg.node().__zone) peek.svg.node().__zone();
-  updatePeek();
+  const stat = document.getElementById("stat-" + MODE);
+  return () => {
+    if (chart.svg.node().__move) chart.svg.node().__move();
+    stat.innerHTML = `Day ${DAY}: <b>${crossAt.filter((c) => c > 0 && c <= DAY).length} of ${N}</b> splits have declared a winner`;
+  };
 });
-updatePeek();
+PD.player({ root: document.getElementById("player"), n: DAYS, start: DAYS - 1, fps: 4 });
+PD.on("frame", (i) => { DAY = i + 1; peeks.forEach((f) => f()); });
+peeks.forEach((f) => f());
 
 /* ---------- 02 · power curves + lift slider ---------- */
 const METH = [
@@ -313,7 +284,7 @@ const exag = PD.chart(document.getElementById("exag"), 230, (svg, W, H) => {
   const y = d3.scaleLinear().domain([0, top]).range([H - m.b, m.t]);
   d3.range(0.1, top + 0.001, 0.1).forEach((v) => svg.append("line").attr("class", "gridln").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(v)).attr("y2", y(v)));
   PD.axis(svg.append("g").attr("transform", `translate(${m.l},0)`), d3.axisLeft(y).ticks(4).tickSize(0).tickFormat(axisPct)).selectAll("text").attr("dx", -4);
-  PD.axis(svg.append("g").attr("transform", `translate(0,${H - m.b})`), d3.axisBottom(x).tickSize(3).tickFormat((v) => "true " + plus(v)));
+  PD.axis(svg.append("g").attr("transform", `translate(0,${H - m.b})`), d3.axisBottom(x).tickSize(3).tickFormat((v) => (W < 420 ? "" : "true ") + plus(v)));
   const bars = svg.append("g").selectAll("rect").data(R.exag).join("rect").attr("x", (d) => x(d[0])).attr("width", x.bandwidth())
     .attr("y", (d) => y(d[1])).attr("height", (d) => y(0) - y(d[1])).attr("rx", 2).style("cursor", "pointer")
     .on("mousemove", (ev, d) => PD.tip.show(ev, `<div class="h">True lift ${plus(d[0])}</div><div class="c">${comma(d[2])} of ${comma(R.power_splits)} tests came out significant;<br>they reported ${plus(d[1], 1)} on average (${(d[1] / d[0]).toFixed(1)}×)</div>`))
