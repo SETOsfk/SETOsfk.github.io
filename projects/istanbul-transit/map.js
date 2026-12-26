@@ -49,7 +49,7 @@ function zoomAt(f, sx = svg.clientWidth / 2, sy = svg.clientHeight / 2) {
 }
 svg.addEventListener('wheel', e => { if (!(e.ctrlKey || e.metaKey)) { hint(); return; } e.preventDefault(); const r = svg.getBoundingClientRect(); zoomAt(e.deltaY > 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
 const pts = new Map(); let pinch = 0, hintT;
-function hint() { const h = $('zhint'); h.classList.add('show'); clearTimeout(hintT); hintT = setTimeout(() => h.classList.remove('show'), 1400); }
+let hinted = 0; function hint() { if (hinted++ > 0) return; const h = $('zhint'); h.classList.add('show'); clearTimeout(hintT); hintT = setTimeout(() => h.classList.remove('show'), 1400); }
 svg.addEventListener('pointerdown', e => { pts.set(e.pointerId, [e.clientX, e.clientY]); svg.setPointerCapture(e.pointerId); svg.classList.add('drag'); });
 svg.addEventListener('pointermove', e => {
   if (!pts.has(e.pointerId)) return;
