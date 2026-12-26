@@ -17,13 +17,13 @@
 <meta property="og:image:height" content="627">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='none' stroke='%23E3262E' stroke-width='5'/%3E%3Crect x='2' y='13' width='28' height='6' fill='%2312161c'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <header class="top">
   <a class="brand" href="https://setosfk.github.io/">Sertan Şafak</a>
   <span class="crumb">/ Projeler / İstanbul toplu ulaşımı</span>
-  <label class="city">Şehir <select id="city" aria-label="Şehir seç"><option value="">İstanbul</option><option value="izmir">İzmir</option><option value="konya">Konya</option><option value="kocaeli">Kocaeli (hat ağı)</option><option value="gaziantep">Gaziantep (hat ağı)</option></select></label>
+  <label class="city">Şehir <select id="city" aria-label="Şehir seç"><option value="">İstanbul</option><option value="izmir">İzmir</option><option value="konya">Konya</option><option value="kocaeli">Kocaeli (hat ağı)</option><option value="gaziantep">Gaziantep (hat ağı)</option><option value="trabzon">Trabzon (güzergâhlar)</option><option value="balikesir">Balıkesir (güzergâhlar)</option><option value="canakkale">Çanakkale (güzergâhlar)</option><option value="kutahya">Kütahya (duraklar)</option></select></label>
 </header>
 
 <section class="sign">
@@ -136,8 +136,8 @@
 
 <script>
 // ponytail: one page, one data file per city (?city=izmir)
-const CITY = { izmir: 'data/izmir.js', konya: 'data/konya.js', kocaeli: 'data/kocaeli.js', gaziantep: 'data/gaziantep.js' }[new URLSearchParams(location.search).get('city')] || 'mapdata.js';
-document.write(`<script src="${CITY}?v=10"><\/script><script src="map.js?v=10"><\/script>`);
+const CITY = { izmir: 'data/izmir.js', konya: 'data/konya.js', kocaeli: 'data/kocaeli.js', gaziantep: 'data/gaziantep.js', trabzon: 'data/trabzon.js', balikesir: 'data/balikesir.js', canakkale: 'data/canakkale.js', kutahya: 'data/kutahya.js' }[new URLSearchParams(location.search).get('city')] || 'mapdata.js';
+document.write(`<script src="${CITY}?v=11"><\/script><script src="map.js?v=11"><\/script>`);
 </script>
 </body>
 </html>

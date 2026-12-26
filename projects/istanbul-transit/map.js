@@ -101,6 +101,7 @@ function pickLine(v) {
   redraw();
 }
 lsel.onchange = () => pickLine(lsel.value);
+if (lsel.options.length < 2) lsel.parentElement.style.display = 'none';
 
 // live buses (İzmir open API, positions per line, refreshed every 15 s)
 let liveN = -1, liveT = 0, liveAt = '';
@@ -198,8 +199,8 @@ const STATES = {
     ratio(m(6), m(9), 1000); labels = pick([['M1', 'Davutpaşa - YTÜ'], ['M7', 'Yıldız'], ['M6', 'Rumeli Hisarüstü'], ['Deniz', 'Bostancı'], ['Deniz', 'Büyükada']]);
     legend.innerHTML = divLegend('Temmuz hafta içi, Ekim\'e göre', 'daha sakin', 'daha yoğun'); },
   district() { STATES.year(); labels = []; legend.innerHTML = `<h4>${C.hero ? 'İlçedeki istasyonlardan giriş' : 'İlçede başlayan raylı + deniz yolculuğu'}</h4><div class="grad" style="background:linear-gradient(90deg,#fde7c8,#c2410c)"></div><div class="gl"><span>az</span><span>${big(Math.max(...Object.values(D.dist).map(([a, b]) => a + b)))}</span></div>${C.hero ? '' : '<div class="row">Gri: ilk 20\'de değil</div>'}`; },
-  freq() { vals = S.map(() => 0); cols = S.map(() => '#d1d5db'); labels = []; legend.innerHTML = `<h4>Hafta içi sefer sayısı (iki yön)</h4><div class="row" style="color:var(--muted)">Çizgi kalınlığı: otobüsün günde kaç kez yola çıktığı. Yolcu sayısı değildir.</div>`; },
-  stops() { STATES.freq(); legend.innerHTML = `<h4>Durağa uğrayan otobüs (hafta içi bir gün)</h4><div class="row"><span class="dot" style="background:#c2410c;opacity:.6"></span>Daire büyüklüğü: sefer sayısı</div><div class="row" style="color:var(--muted)">Hizmet sıklığı, yolcu değil</div>`; },
+  freq() { vals = S.map(() => 0); cols = S.map(() => '#d1d5db'); labels = []; legend.innerHTML = C.legendFreq || `<h4>Hafta içi sefer sayısı (iki yön)</h4><div class="row" style="color:var(--muted)">Çizgi kalınlığı: otobüsün günde kaç kez yola çıktığı. Yolcu sayısı değildir.</div>`; },
+  stops() { STATES.freq(); legend.innerHTML = C.legendStops || `<h4>Durağa uğrayan otobüs (hafta içi bir gün)</h4><div class="row"><span class="dot" style="background:#c2410c;opacity:.6"></span>Daire büyüklüğü: sefer sayısı</div><div class="row" style="color:var(--muted)">Hizmet sıklığı, yolcu değil</div>`; },
   ferry() { STATES.freq(); legend.innerHTML = `<h4>İzdeniz: iskeleler arası sefer</h4><div class="row" style="color:var(--muted)">Çizgi kalınlığı: hafta içi günlük sefer. Düz çizgi, gerçek rota değil.</div>`; },
   transfer() { STATES.freq(); legend.innerHTML = `<h4>Sistemler arası aktarma, 2023</h4><div class="row" style="color:var(--muted)">Yay kalınlığı: iki yön toplam aktarmalı biniş</div>`; },
   live() { STATES.year(); legend.innerHTML = `<h4>Canlı: ESHOT otobüs konumları</h4><div class="row"><span class="dot" style="background:#f59e0b;border:1.5px solid #111827"></span>Gidiş yönü</div><div class="row"><span class="dot" style="background:#fde047;border:1.5px solid #111827"></span>Dönüş yönü</div><div class="row" style="color:var(--muted)">15 saniyede bir yenilenir</div>`; if (liveN < 0) pickLive(D.bus.findIndex(b => b[0] === C.live)); },
@@ -262,8 +263,8 @@ function redraw() {
 }
 function drawX(k, z) {
   gX.textContent = ''; const txt = (x, y, t) => { const e = el('text', { x: x + 6 * k, y: y - 6 * k, class: 'lbl' }, gT); e.style.fontSize = 12 * k + 'px'; e.style.strokeWidth = 3.5 * k + 'px'; e.textContent = t; };
-  const fq = st === 'freq'; if (D.bus) { const m = Math.max(...D.bus.map(b => b[3] || 0)); busEls.forEach((p, i) => { p.style.strokeWidth = fq ? Math.max(Math.sqrt((D.bus[i][3] || 0) / m) * 7, .4) + 'px' : ''; p.style.stroke = fq ? (C.serviceOnly && D.bus[i][5] ? D.bus[i][5] : '#c2410c') : ''; p.style.opacity = fq ? .7 : ''; }); }
-  if (st === 'stops' && D.stopDep) { const m = D.stopDep[0][3]; D.stopDep.forEach(([n, x, y, v], i) => { const c = el('circle', { cx: x, cy: y, r: Math.max(Math.sqrt(v / m) * 10, .8) * k, class: "xstop" }, gX); el('title', {}, c).textContent = `${n}: hafta içi ${nf(v)} otobüs`; if (i < 5) txt(x, y, `${n} ${nf(v)}`); }); }
+  const fq = st === 'freq'; if (D.bus) { const m = Math.max(...D.bus.map(b => b[3] || 0)); busEls.forEach((p, i) => { p.style.strokeWidth = fq ? (m ? Math.max(Math.sqrt((D.bus[i][3] || 0) / m) * 7, .4) : 1.6) + 'px' : ''; p.style.stroke = fq ? (C.serviceOnly && D.bus[i][5] ? D.bus[i][5] : '#c2410c') : ''; p.style.opacity = fq ? .7 : ''; }); }
+  if (st === 'stops' && D.stopDep) { const m = D.stopDep[0][3], flat = m === D.stopDep[D.stopDep.length - 1][3]; D.stopDep.forEach(([n, x, y, v], i) => { const c = el('circle', { cx: x, cy: y, r: (flat ? 3 : Math.max(Math.sqrt(v / m) * 10, .8)) * k, class: "xstop" }, gX); el('title', {}, c).textContent = `${n}: hafta içi ${nf(v)} otobüs`; if (i < 5 && !flat) txt(x, y, `${n} ${nf(v)}`); }); }
   if (st === 'ferry' && D.ferryLinks) { const m = D.ferryLinks[0][6], seen = new Set(); D.ferryLinks.forEach(([a, b, x1, y1, x2, y2, v]) => { const l = el('line', { x1, y1, x2, y2, class: 'xferry' }, gX); l.style.strokeWidth = Math.max(Math.sqrt(v / m) * 11, 1) + 'px'; el('title', {}, l).textContent = `${a} – ${b}: hafta içi ${v} sefer`;
     [[a, x1, y1], [b, x2, y2]].forEach(([n, x, y]) => { if (!seen.has(n)) { seen.add(n); txt(x, y, n); } }); }); }
   if (st === 'transfer' && D.transfers) { const m = D.transfers[0][2]; D.transfers.slice(0, 9).forEach(([a, b, v], j) => { const A = S[IDX[a]], B = S[IDX[b]]; if (!A || !B) return; const mx = (A.x + B.x) / 2 - (B.y - A.y) * .25, my = (A.y + B.y) / 2 + (B.x - A.x) * .25;
