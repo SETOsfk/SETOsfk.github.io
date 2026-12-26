@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>İstanbul toplu ulaşımı, 2023 · Sertan Şafak</title>
-<meta name="description" content="İBB'nin saatlik toplu ulaşım verisinden İstanbul'un 2023 yılı: 2,45 milyar yolculuk, gün gün, saat saat, hat hat.">
+<meta name="description" content="İBB'nin saatlik toplu ulaşım verisinden İstanbul'un 2023 yılı, metro ve vapur durakları üzerinden bir harita.">
 <meta name="author" content="Sertan Şafak">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Sertan Şafak">
 <meta property="og:locale" content="tr_TR">
-<meta property="og:title" content="İstanbul toplu ulaşımı, 2023: bir yılın hat haritası">
-<meta property="og:description" content="2,45 milyar yolculuk. Akşam 18.00'de raylı sistem otoyolu geçiyor, bayramlarda vapur yolculuğu ikiye katlanıyor.">
+<meta property="og:title" content="İstanbul toplu ulaşımı, 2023: şehrin haritası üzerinde bir yıl">
+<meta property="og:description" content="308 metro, tramvay, Marmaray ve vapur durağı, 365 gün. Bir gün seçin, hangi durakların o gün normalinden yoğun olduğunu görün.">
 <meta property="og:url" content="https://setosfk.github.io/projects/istanbul-transit/">
-<meta property="og:image" content="https://setosfk.github.io/projects/istanbul-transit/og.png?v=20261226">
+<meta property="og:image" content="https://setosfk.github.io/projects/istanbul-transit/og.png?v=20261226b">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="627">
 <meta name="twitter:card" content="summary_large_image">
@@ -27,143 +27,110 @@
 
 <section class="sign">
   <div class="sign-in">
-    <div class="roundel" aria-hidden="true"><span>2023</span></div>
-    <div>
-      <p class="kicker">İstanbul toplu ulaşımı · bir yılın hat haritası</p>
-      <h1>2,45 milyar yolculuk, yedi durakta</h1>
-      <p class="lede">İBB'nin saatlik toplu ulaşım verisinden İstanbul'un 2023 yılı. Hat aşağı doğru ilerliyor; her durakta tek bir soru ve verinin verdiği cevap var.</p>
-    </div>
+    <p class="kicker">İstanbul toplu ulaşımı · 2023</p>
+    <h1>2,45 milyar yolculuk, şehrin haritası üzerinde</h1>
+    <p class="lede">İBB'nin saatlik toplu ulaşım verisinden İstanbul'un 2023 yılı. Aşağı kaydırdıkça harita değişiyor: her bölüm metro, tramvay, Marmaray ve vapur duraklarının bir yönünü gösteriyor. Sonda haritayı kendiniz kullanabilirsiniz.</p>
   </div>
   <div class="board" role="list" aria-label="Yılın özeti">
-    <div class="board-row" role="listitem"><span class="b-lbl">Toplam yolculuk</span><span class="b-val" data-flip="2,45 milyar">2,45 milyar</span><span class="b-note">Karayolu, raylı sistem ve deniz, 365 gün</span></div>
-    <div class="board-row" role="listitem"><span class="b-lbl">Hafta içi günlük</span><span class="b-val" data-flip="7,32 milyon">7,32 milyon</span><span class="b-note">Hafta sonu 5,24 milyon, resmî tatil 6,12 milyon</span></div>
-    <div class="board-row" role="listitem"><span class="b-lbl">Raylı sistemin payı</span><span class="b-val" data-flip="%42,9">%42,9</span><span class="b-note">Karayolu %54,2, deniz %2,9</span></div>
-    <div class="board-row" role="listitem"><span class="b-lbl">En yoğun saat</span><span class="b-val" data-flip="18.00">18.00</span><span class="b-note">Hafta içi; hafta sonu zirve 17.00'de</span></div>
+    <div role="listitem"><span class="b-lbl">Toplam yolculuk</span><span class="b-val">2,45 milyar</span><span class="b-note">Karayolu, raylı sistem ve deniz</span></div>
+    <div role="listitem"><span class="b-lbl">Hafta içi günlük</span><span class="b-val">7,32 milyon</span><span class="b-note">Hafta sonu 5,24 milyon</span></div>
+    <div role="listitem"><span class="b-lbl">Haritadaki durak</span><span class="b-val">308</span><span class="b-note">259 raylı, 49 iskele</span></div>
+    <div role="listitem"><span class="b-lbl">En yoğun durak-gün</span><span class="b-val">113.991</span><span class="b-note">Marmaray Yenikapı, 22 Nisan</span></div>
   </div>
 </section>
 
-<nav class="linemap" aria-label="Duraklar">
-  <div class="lm-track"></div>
-  <a href="#yil" class="lm-st"><i></i><b>Yıl</b></a>
-  <a href="#takvim" class="lm-st"><i></i><b>Takvim</b></a>
-  <a href="#saat" class="lm-st"><i></i><b>Saat</b></a>
-  <a href="#mevsim" class="lm-st"><i></i><b>Mevsim</b></a>
-  <a href="#bayram" class="lm-st"><i></i><b>Bayram</b></a>
-  <a href="#hatlar" class="lm-st"><i></i><b>Hatlar</b></a>
-  <a href="#ilceler" class="lm-st"><i></i><b>İlçeler</b></a>
-  <a href="#son" class="lm-st end"><i></i><b>Son durak</b></a>
-</nav>
+<div class="story">
+  <div class="steps">
+    <section class="step" data-state="year"><div class="in">
+      <span class="no">1</span><span class="nm">Ağ</span>
+      <h2>Yolculuk haritanın neresinde başlıyor?</h2>
+      <p>Her daire bir durak; büyüklüğü 2023'te o duraktan yapılan toplam geçişi gösteriyor. Kırmızılar raylı sistem, yeşiller vapur iskelesi.</p>
+      <p>Haritadaki 308 durak <b>1,12 milyar</b> geçiş taşıyor, yani bütün yolculukların %46'sını. Otobüs ve metrobüs verisinde durak bilgisi yok; bu yüzden onlar haritada değil, yalnızca yukarıdaki toplamlarda.</p>
+      <p class="hint">Haritayı sürükleyip yakınlaştırabilir, bir durağa dokunup ayrıntısını açabilirsiniz.</p>
+    </div></section>
 
-<div class="legend" aria-label="Renkler">
-  <span><i class="sw road"></i>Karayolu (otobüs, metrobüs)</span>
-  <span><i class="sw rail"></i>Raylı sistem</span>
-  <span><i class="sw sea"></i>Deniz</span>
+    <section class="step" data-state="top"><div class="in">
+      <span class="no">2</span><span class="nm">Aktarma</span>
+      <h2>En yoğun duraklar nerede?</h2>
+      <p>Listenin başında <b>Yenikapı</b> var: Marmaray, M1 ve M2 durakları birlikte yılda <b>76,2 milyon</b> geçiş. Onu Üsküdar (Marmaray ve M5 birlikte 41,0 milyon) ve M2 Şişli (27,1 milyon) izliyor.</p>
+      <p>En yoğun durakların çoğu bir aktarma noktası. Vapurda en yoğun iskele <b>Üsküdar</b>, 14,6 milyon geçişle.</p>
+    </div></section>
+
+    <section class="step" data-state="hour"><div class="in">
+      <span class="no">3</span><span class="nm">Saat</span>
+      <h2>Sabah nereden çıkılıyor, akşam nereden dönülüyor?</h2>
+      <p>Hafta içi saat saat ortalama geçiş. Sabah 08.00'de daireler kenar mahallelerde büyük; akşam 18.00'de merkezde.</p>
+      <p><b>Sirkeci</b>'de (Marmaray) akşam 18.00'deki geçiş sabah 08.00'dekinin <b>25 katı</b>. Eminönü ve Karaköy iskelelerinde de durum aynı: sabah gelinen yerden akşam dönülüyor. M7 Çırçır ve M9 Olimpiyat'ta ise sabah akşamın beş katı.</p>
+      <p class="hint">Alttaki kaydırıcıyla saati değiştirebilir, hafta sonuna geçebilirsiniz.</p>
+    </div></section>
+
+    <section class="step" data-state="holiday"><div class="in">
+      <span class="no">4</span><span class="nm">Bayram</span>
+      <h2>Resmî tatillerde şehir nereye gidiyor?</h2>
+      <p>Renk, durağın resmî tatildeki ortalamasını hafta içi ortalamasıyla karşılaştırıyor. Turuncu tatilde daha yoğun, mavi daha sakin demek.</p>
+      <p>İskeleler parlıyor: <b>Büyükada</b> tatilde hafta içinin 3,4 katı, Bostancı 2,7 katı, Eminönü 2,4 katı. Sanayi ve ofis duraklarında geçiş üçte birine iniyor: M3 Turgut Özal'da %27, M2 İTÜ Ayazağa'da %30, İstoç'ta %31.</p>
+    </div></section>
+
+    <section class="step" data-state="feb"><div class="in">
+      <span class="no">5</span><span class="nm">6 Şubat</span>
+      <h2>Depremlerin olduğu hafta duraklarda ne değişti?</h2>
+      <p>6–10 Şubat hafta içi günleri, bir önceki haftayla karşılaştırıldı. Haritadaki duraklarda geçiş toplam <b>%24</b> azaldı.</p>
+      <p>Düşüş en çok vapurlarda: Kadıköy iskelelerinde %51–61, Beşiktaş'ta %55, Eminönü'nde %54. Bu haftanın nedenlerini ayrıca incelemedim; yalnızca aynı haftada olduğunu söyleyebilirim.</p>
+    </div></section>
+
+    <section class="step" data-state="season"><div class="in">
+      <span class="no">6</span><span class="nm">Mevsim</span>
+      <h2>Yazın hangi duraklar boşalıyor?</h2>
+      <p>Temmuz'un hafta içi günleri, Ekim'inkilerle karşılaştırıldı. Üniversite durakları boşalıyor: M1 Davutpaşa–YTÜ %58, M7 Yıldız %48, M6 Rumeli Hisarüstü %45 daha sakin.</p>
+      <p>Adalar iskeleleri ise doluyor: Bostancı Temmuz'da Ekim'in 2,2 katı, Büyükada 1,9 katı. T5'in Eminönü ve Küçükpazar durakları veride ilk kez 24 ve 28 Ağustos'ta görünüyor; hattın Eylül'deki sıçraması bu tarihlerden sonra.</p>
+    </div></section>
+
+    <section class="step" data-state="district"><div class="in">
+      <span class="no">7</span><span class="nm">İlçeler</span>
+      <h2>Raylı sistem ve vapurda hangi ilçe önde?</h2>
+      <p>İlçelerin rengi, o ilçede başlayan raylı sistem ve deniz yolculuğunu gösteriyor. <b>Fatih</b> 215 milyonla açık ara önde; Üsküdar (98,6 milyon) ve Kadıköy'ün (98,0 milyon) iki katından fazla.</p>
+      <p>Beşiktaş'ta yolculuğun dörtte üçü vapurdan. Gri ilçelerde ilk 20'ye giren bir değer yok.</p>
+    </div></section>
+
+    <section class="step" data-state="day"><div class="in">
+      <span class="no">8</span><span class="nm">Keşfet</span>
+      <h2>Bir gün seçin: o gün hangi duraklar doluydu?</h2>
+      <p>Alttaki şeritte yılın her günü var. Bir güne tıklayın; daireler o günkü geçişi, renk ise durağın aynı gün türündeki normaline göre farkını gösteriyor.</p>
+      <p>Örneğin yılın en yoğun günü <b>6 Ekim Cuma</b>. O gün Dünya Ticaret Merkezi (M1) normalinin 1,9 katı, Davutpaşa–YTÜ 1,9 katı yoğundu.</p>
+      <p class="hint">Oynat düğmesi yılı gün gün gösterir. Bir durağa dokunursanız 365 günlük grafiği açılır.</p>
+    </div></section>
+  </div>
+
+  <div class="mapwrap"><div class="map" id="map">
+    <svg id="svg" role="img" aria-label="İstanbul haritası: metro, tramvay, Marmaray ve vapur durakları"></svg>
+    <div class="ov legend" id="legend"></div>
+    <div class="ov zoom"><button id="zin" aria-label="Yakınlaştır">+</button><button id="zout" aria-label="Uzaklaştır">−</button><button id="zreset" aria-label="Haritayı sıfırla">⟲</button></div>
+    <div class="ov ctrl" id="ctrl-hour">
+      <div class="head"><span class="big" id="hour-lbl">08.00</span>
+        <button class="btn" id="hour-play">▶ Oynat</button>
+        <button class="btn on" data-dt="0">Hafta içi</button><button class="btn" data-dt="1">Hafta sonu</button><button class="btn" data-dt="2">Resmî tatil</button></div>
+      <input type="range" id="hour" min="0" max="23" value="8" aria-label="Saat">
+    </div>
+    <div class="ov ctrl" id="ctrl-day">
+      <div class="head"><button class="btn" id="day-prev" aria-label="Önceki gün">◀</button><span class="big" id="day-lbl"></span><button class="btn" id="day-next" aria-label="Sonraki gün">▶</button><button class="btn" id="day-play">▶ Oynat</button></div>
+      <svg class="tl" id="tl" viewBox="0 0 730 56" preserveAspectRatio="none" aria-label="Yılın günleri"></svg>
+      <ul class="top10" id="top10"></ul>
+    </div>
+    <div class="ov info" id="info"></div>
+  </div></div>
 </div>
 
-<main class="route">
-
-<section class="station" id="yil">
-  <div class="st-mark"><span class="st-no">1</span></div>
-  <div class="st-body">
-    <p class="st-name">Yıl</p>
-    <h2>İstanbul bir yıl boyunca her gün ne kadar yolculuk yaptı?</h2>
-    <div class="card">
-      <div class="ctrl" id="yil-ctrl" role="group" aria-label="Ulaşım türü">
-        <button class="on" data-m="all">Hepsi</button><button data-m="0">Karayolu</button><button data-m="1">Raylı</button><button data-m="2">Deniz</button>
-      </div>
-      <div class="chart" id="c-year"></div>
-    </div>
-    <p class="note">En yoğun gün <b>6 Ekim Cuma</b> oldu: 8,86 milyon yolculuk. En sakin gün 19 Kasım Pazar oldu (2,88 milyon); onu 14 Mayıs seçim pazarı izliyor. <b>6 Şubat depremlerinin</b> olduğu hafta, hafta içi yolculuk bir önceki haftaya göre %22 azaldı.</p>
-  </div>
+<section class="method" id="son">
+  <h2>Veri ve yöntem</h2>
+  <p><b>Kaynak:</b> İstanbul Büyükşehir Belediyesi Açık Veri Portalı: saatlik toplu ulaşım verisi (2023), raylı sistem istasyon noktaları, raylı sistem hatları ve deniz ulaşım istasyonları. Atıf 4.0 Uluslararası (CC BY 4.0) kapsamında lisanslanan kamu sektörü bilgilerini içerir. İlçe sınırları ve kıyı çizgisi: © OpenStreetMap katkıda bulunanlar (ODbL).</p>
+  <p><b>Ölçü:</b> Duraktaki kart geçişi (number_of_passage). Bu, kişi sayısı ya da trenin doluluğu değildir; aynı kişi gün içinde birden fazla geçiş yapabilir ve nerede inildiği bilinmez.</p>
+  <p><b>Hazırlık:</b> 12 aylık ham dosya durak düzeyinde yeniden okundu. 306 turnike kodu 259 raylı durağa, 49 kayıt iskelelere bağlandı; raylı geçişlerin %99,8'i, deniz geçişlerinin %98,5'i haritada bir noktaya oturdu. T2 ve T3 nostaljik tramvaylarında durak bilgisi yok. Üsküdar, Beşiktaş, Eminönü ve Karaköy gibi birden çok iskelesi olan semtlerde veri iskeleyi ayırmadığı için nokta yaklaşıktır. Hat çizimleri bugünkü ağı gösterir. Toplamlar ve tablolar önce BigQuery'de SQL ile üretildi.</p>
+  <p><b>Normal:</b> Bir durağın normali, o durağın açık olduğu günlerde aynı gün türünün (hafta içi, hafta sonu, resmî tatil) ortalamasıdır. Gün türleri: 253 hafta içi, 99 hafta sonu, 13 resmî tatil.</p>
+  <p><b>Sınırlar:</b> Harita verinin gösterdiğini anlatır; değişimlerin nedenleri ayrıca araştırılmadı. <a href="https://public.tableau.com/app/profile/sertan.afak/viz/istanbul_transit_2023_v3/stanbultopluulam2023">Aynı verinin Tableau Public panosu →</a></p>
 </section>
+<footer class="foot">Sertan Şafak · <a href="https://setosfk.github.io/">Portfolyo</a></footer>
 
-<section class="station" id="takvim">
-  <div class="st-mark"><span class="st-no">2</span></div>
-  <div class="st-body">
-    <p class="st-name">Takvim</p>
-    <h2>Hangi günler şehir yavaşlıyor?</h2>
-    <div class="card"><div class="chart" id="c-cal"></div></div>
-    <p class="note">Her kare bir gün. Hafta içi ortalama <b>7,32 milyon</b>, hafta sonu <b>5,24 milyon</b> yolculuk var. Pazar satırı yıl boyunca açık renkte kalıyor; bayramlar hafta içinin ortasında açık renkli boşluklar açıyor.</p>
-  </div>
-</section>
-
-<section class="station" id="saat">
-  <div class="st-mark"><span class="st-no">3</span></div>
-  <div class="st-body">
-    <p class="st-name">Saat</p>
-    <h2>Gün içinde yoğunluk ne zaman tepe yapıyor?</h2>
-    <div class="stack">
-      <div class="card"><h3>Haftanın günü ve saat, ortalama günlük yolculuk (bir satıra tıklayın)</h3><div class="chart" id="c-wh"></div></div>
-      <div class="card"><h3>Seçili gün: <span id="wh-day">Cuma</span>, saat saat türlere göre</h3>
-        <div class="ctrl" id="wh-ctrl" role="group" aria-label="Gün"></div>
-        <div class="chart" id="c-whline"></div></div>
-    </div>
-    <p class="note">Hafta içi akşam zirvesi sabahtan yüksek: 18.00–19.00 arasında saatte ortalama <b>681 bin</b> yolculuk var. Bu saatte <b>raylı sistem, hafta içi her gün karayolunu geçiyor</b>; en büyük fark cuma günü (344 bine 331 bin). Hafta sonunda zirve bir saat öne, 17.00'ye kayıyor.</p>
-  </div>
-</section>
-
-<section class="station" id="mevsim">
-  <div class="st-mark"><span class="st-no">4</span></div>
-  <div class="st-body">
-    <p class="st-name">Mevsim</p>
-    <h2>Yaz ile kış arasında şehrin saati değişiyor mu?</h2>
-    <div class="card"><h3>Ay ve saat, ortalama günlük yolculuk (tüm türler)</h3><div class="chart" id="c-mh"></div></div>
-    <p class="note"><b>Ekim</b> yılın en yoğun ayı (günde 7,64 milyon), <b>Temmuz</b> en sakini (6,05 milyon). Temmuz'da sabah 07.00 yoğunluğu Ekim'e göre %31 düşük, buna karşılık 22.00'deki yolculuk Ocak'a göre %25 fazla.</p>
-  </div>
-</section>
-
-<section class="station" id="bayram">
-  <div class="st-mark"><span class="st-no">5</span></div>
-  <div class="st-body">
-    <p class="st-name">Bayram</p>
-    <h2>Resmî tatillerde İstanbullular nasıl yolculuk ediyor?</h2>
-    <div class="grid2">
-      <div class="card"><h3>Gün türüne göre ortalama günlük yolculuk</h3><div class="chart" id="c-dt"></div></div>
-      <div class="card"><h3>Resmî tatillerde deniz yolculuğu</h3><div class="chart" id="c-hol"></div></div>
-    </div>
-    <p class="note">Bayramlarda vapur yolculuğu ikiye katlanıyor: deniz yolculuğu hafta içi günde <b>186 bin</b>, resmî tatillerde <b>368 bin</b>. Yılın en yoğun deniz günü 22 Nisan, Ramazan Bayramı'nın ikinci günü: 547 bin yolculuk.</p>
-  </div>
-</section>
-
-<section class="station" id="hatlar">
-  <div class="st-mark"><span class="st-no">6</span></div>
-  <div class="st-body">
-    <p class="st-name">Hatlar</p>
-    <h2>Yükün ne kadarını birkaç hat taşıyor?</h2>
-    <div class="card"><h3>En yoğun 15 hat: yıllık yolculuk ve ay ay seyir</h3><div id="c-lines" class="lines"></div></div>
-    <p class="note">Tek bir hat, <b>metrobüs (Avcılar–Zincirlikuyu)</b>, tüm yolculukların %9,6'sını taşıyor; 10. sıradaki Cevizlibağ–Söğütlüçeşme da metrobüs ve ikisi birlikte %11,5 ediyor. İkinci sırada Marmaray (Halkalı–Gebze) %8,5 ile geliyor. Eminönü–Alibeyköy tramvayı Eylül'de Ağustos'a göre <b>3,1 kat</b> yolculuk taşıdı.</p>
-  </div>
-</section>
-
-<section class="station" id="ilceler">
-  <div class="st-mark"><span class="st-no">7</span></div>
-  <div class="st-body">
-    <p class="st-name">İlçeler</p>
-    <h2>Raylı sistem ve denizde yolculuk hangi ilçelerde başlıyor?</h2>
-    <div class="card"><h3>Raylı sistem ve deniz, ilçeye göre yıllık yolculuk (ilk 20)</h3><div class="chart" id="c-dist"></div></div>
-    <p class="note"><b>Fatih</b> 215 milyon yolculukla açık ara önde; Üsküdar ve Kadıköy'ün iki katından fazla. <b>Beşiktaş'ta</b> yolculuğun dörtte üçü vapurdan. Otobüste ilçe bilgisi güvenilir olmadığı için bu grafik yalnızca raylı sistem ve denizi kapsıyor; raylı yolculukların %6,7'sinde ilçe bilgisi yok.</p>
-  </div>
-</section>
-
-<section class="station terminus" id="son">
-  <div class="st-mark"><span class="st-no">■</span></div>
-  <div class="st-body">
-    <p class="st-name">Son durak</p>
-    <h2>Veri ve yöntem</h2>
-    <div class="card method">
-      <p><b>Tableau:</b> <a href="https://public.tableau.com/app/profile/sertan.afak/viz/istanbul_transit_2023_v3/stanbultopluulam2023">Aynı verinin Tableau Public panosu →</a></p>
-      <p><b>Kaynak:</b> İstanbul Büyükşehir Belediyesi Açık Veri Portalı, saatlik toplu ulaşım verisi (2023), CC BY 4.0.</p>
-      <p><b>Ölçü:</b> Veri setindeki geçiş sayısı (number_of_passage). Bu sayı kişi sayısı değildir; aynı kişi gün içinde birden fazla geçiş yapabilir.</p>
-      <p><b>Hazırlık:</b> 12 aylık ham dosya, saat, hat ve ilçe düzeyinde 7,6 milyon satırlık bir özete indirildi ve BigQuery'ye yüklendi. Günlük, saatlik ve hat tabloları SQL ile üretildi. Tablo tarih, tür ve hata göre kümelendi; örnek bir sorgunun taradığı veri 231,7 MB'den 38,5 MB'ye indi.</p>
-      <p><b>Sınırlar:</b> Bulgular verinin gösterdiğini anlatır; düşüş ve artışların nedenleri ayrıca araştırılmadı. Gün türleri: hafta içi 253, hafta sonu 99, resmî tatil 13 gün.</p>
-    </div>
-  </div>
-</section>
-
-</main>
-<footer class="foot">Sertan Şafak · Veri: İBB Açık Veri Portalı (CC BY 4.0)</footer>
-<div id="tip" role="status" aria-live="polite"></div>
-<script src="data.js"></script>
-<script src="app.js"></script>
+<script src="mapdata.js"></script>
+<script src="map.js"></script>
 </body>
 </html>
