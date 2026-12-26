@@ -366,6 +366,17 @@ footer{max-width:880px;margin:0 auto;padding:22px clamp(16px,4vw,24px) 40px;disp
       <a class="more" href="projects/credit-risk-validation/">Open the interactive dashboard →</a>
     </div>
   </div>
+  <div class="card">
+    <div class="k">Credit risk · MLOps · live API</div>
+    <h3><a href="https://github.com/SETOsfk/credit-risk-mlops">What happens when the scorecard has to run every month?</a></h3>
+    <p>The same UCI scorecard, run the way a bank runs it: each month it scores new clients, checks for drift and retrains, and a new model replaces the champion only through a written gate. MLflow tracks every run, FastAPI serves the champion in Docker, and GitHub Actions tests, builds and re-runs the loop. The drift is real, not injected: in September a repayment code jumps from 28 to 3,688 clients, and the monitor as designed missed it. <a href="https://github.com/SETOsfk/credit-risk-mlops">Code</a></p>
+    <div class="stats">
+      <div class="stat"><b>0.645</b><span>PSI of the raw-code check that flags September; the binned monitor said "ok"</span></div>
+      <div class="stat"><b>+0.057</b><span>Gini of the frozen May model over the retrained one in September</span></div>
+      <div class="stat"><b>≤ 0.006</b><span>Gini gain from monthly retraining in June–August</span></div>
+    </div>
+    <a class="more" href="https://credit-risk-mlops-52y5.onrender.com/docs">Try the live API (free tier, first call can take ~50 s) →</a>
+  </div>
   <div class="card analysis">
     <a class="map" href="projects/turkish-regulation-rag/" aria-label="Open the interactive dashboard"><img src="projects/turkish-regulation-rag/thumb.jpg" alt="A gazette page listing the 23 answerable hold-out questions, each marked with the rank of the right article: first for 20 of 23" loading="lazy" width="720" height="376"></a>
     <div>
