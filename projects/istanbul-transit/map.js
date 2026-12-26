@@ -43,6 +43,7 @@ const svg = $('svg'), W = 2200;
 const g = n => el('g', { id: n }, svg);
 const gD = g('d'), gDL = g('dl'), gW = g('w'), gF = g('f'), gR = g('r'), gH = g('h'), gO = g('o'), gN = g('n'), gT = g('t');
 const gX = el('g', { id: 'x' }); svg.insertBefore(gX, gH);
+if (!D.districts.length) svg.style.background = '#f4f2eb'; // ponytail: no boundary file = no coastline; plain land background
 const dPaths = {}, dCen = {};
 D.districts.forEach(([name, d, c]) => { dCen[name] = c; dPaths[name] = el('path', { d, class: 'dist' }, gD); });
 const dLbls = D.districts.map(([name, , c]) => { const t = el('text', { x: c[0], y: c[1], class: 'dlbl' }, gDL); t.textContent = name; return t; });
@@ -64,11 +65,11 @@ const ord = c => { const m = c.match(/^([A-Z]+)(\d*)$/); return (['M', 'Marmaray
 const railCodes = [...new Set(railEls.map(p => p.dataset.c))].filter(c => LN[c] && (LM ? IDX[c] >= 0 : D.off.some(o => onLine(o[0], c) && !o[5]))).sort((a, b) => LM ? S[IDX[b]].year - S[IDX[a]].year : ord(a) - ord(b));
 const lsel = $('lsel');
 lsel.innerHTML = '<option value="">Tüm ağ</option><optgroup label="' + (LM ? (C.pickLbl || 'Hatlar') : 'Raylı sistem') + '">' + railCodes.map(c => `<option value="r${c}">${LM ? S[IDX[c]].name : c} · ${LN[c]}</option>`).join('') + '</optgroup>' + (D.ferries.length ? '<optgroup label="Vapur hatları (İBB)">' : '') +
-  D.ferries.map((f, i) => [f, i]).sort((a, b) => a[0][0].localeCompare(b[0][0], 'tr')).map(([f, i]) => `<option value="s${i}">${f[0]}${f[1] === 'Şehir Hatları' ? '' : ' (' + f[1] + ')'}</option>`).join('') + (D.ferries.length ? '</optgroup>' : '') + (C.live ? '<optgroup label="Diğer sistemler"><option value="Xotobus">Tüm ESHOT ve İzulaş otobüsleri</option><option value="Xizdeniz">İzdeniz vapurları</option></optgroup><optgroup label="ESHOT hatları (numara · güzergâh)">' + D.bus.map((b, i) => `<option value="b${i}">${b[0]} · ${b[1]}</option>`).join('') + '</optgroup>' : '');
+  D.ferries.map((f, i) => [f, i]).sort((a, b) => a[0][0].localeCompare(b[0][0], 'tr')).map(([f, i]) => `<option value="s${i}">${f[0]}${f[1] === 'Şehir Hatları' ? '' : ' (' + f[1] + ')'}</option>`).join('') + (D.ferries.length ? '</optgroup>' : '') + (C.live ? '<optgroup label="Diğer sistemler"><option value="Xotobus">Tüm ESHOT ve İzulaş otobüsleri</option><option value="Xizdeniz">İzdeniz vapurları</option></optgroup>' : '') + (D.bus && Array.isArray(D.bus[0]) ? `<optgroup label="${C.live ? 'ESHOT hatları' : 'Hatlar'} (numara · güzergâh)">` + D.bus.map((b, i) => `<option value="b${i}">${b[0]} · ${b[1]}</option>`).join('') + '</optgroup>' : '');
 const fPts = D.ferries.map(f => (f[2].match(/-?[\d.]+/g) || []).map(Number).reduce((a, v, i) => (i % 2 ? a[a.length - 1].push(v) : a.push([v]), a), []));
 let ln = '', lnSet = null, lnOff = null;
 function pickLine(v) {
-  if (C.live) { busEls.forEach(p => p.classList.remove('all'));
+  if (D.bus && Array.isArray(D.bus[0])) { busEls.forEach(p => p.classList.remove('all'));
     if (v[0] === 'b') { pickLine(''); lsel.value = v; pickLive(+v.slice(1)); return; }
     if (liveN >= 0) pickLive(-1);
     if (v[0] === 'X') { pickLine(''); lsel.value = v; const i = IDX[v.slice(1)];
@@ -125,9 +126,10 @@ function pickLive(n) {
   const pts = (D.bus[n][2].match(/-?[\d.]+/g) || []).map(Number), xs = pts.filter((v, i) => !(i % 2)), ys = pts.filter((v, i) => i % 2);
   const x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0, pad = Math.max(w, h) * .12 + 4;
   frame([x0 - pad, y0 - pad, w + 2 * pad, h + 2 * pad]); svg.setAttribute('viewBox', vb.join(' ')); redraw();
+  if (!C.live) { $('lvnote').innerHTML = `<b>${D.bus[n][0]}</b> ${D.bus[n][1]}<br>${(C.busInfo || {})[D.bus[n][0]] || ''}`; return; }
   $('lvnote').innerHTML = `<b>${D.bus[n][0]}</b> ${D.bus[n][1]}<br>Konumlar yükleniyor…`; liveFetch(); liveT = setInterval(liveFetch, 15000);
 }
-if (C.live) {
+if (D.bus && Array.isArray(D.bus[0])) {
   const nt = document.createElement('div'); nt.id = 'lvnote'; nt.className = 'lnote'; nt.style.display = 'none'; $('legend').appendChild(nt);
 }
 
@@ -260,7 +262,7 @@ function redraw() {
 }
 function drawX(k, z) {
   gX.textContent = ''; const txt = (x, y, t) => { const e = el('text', { x: x + 6 * k, y: y - 6 * k, class: 'lbl' }, gT); e.style.fontSize = 12 * k + 'px'; e.style.strokeWidth = 3.5 * k + 'px'; e.textContent = t; };
-  const fq = st === 'freq'; if (D.bus) { const m = Math.max(...D.bus.map(b => b[3] || 0)); busEls.forEach((p, i) => { p.style.strokeWidth = fq ? Math.max(Math.sqrt((D.bus[i][3] || 0) / m) * 7, .4) + 'px' : ''; p.style.stroke = fq ? '#c2410c' : ''; p.style.opacity = fq ? .7 : ''; }); }
+  const fq = st === 'freq'; if (D.bus) { const m = Math.max(...D.bus.map(b => b[3] || 0)); busEls.forEach((p, i) => { p.style.strokeWidth = fq ? Math.max(Math.sqrt((D.bus[i][3] || 0) / m) * 7, .4) + 'px' : ''; p.style.stroke = fq ? (C.serviceOnly && D.bus[i][5] ? D.bus[i][5] : '#c2410c') : ''; p.style.opacity = fq ? .7 : ''; }); }
   if (st === 'stops' && D.stopDep) { const m = D.stopDep[0][3]; D.stopDep.forEach(([n, x, y, v], i) => { const c = el('circle', { cx: x, cy: y, r: Math.max(Math.sqrt(v / m) * 10, .8) * k, class: "xstop" }, gX); el('title', {}, c).textContent = `${n}: hafta içi ${nf(v)} otobüs`; if (i < 5) txt(x, y, `${n} ${nf(v)}`); }); }
   if (st === 'ferry' && D.ferryLinks) { const m = D.ferryLinks[0][6], seen = new Set(); D.ferryLinks.forEach(([a, b, x1, y1, x2, y2, v]) => { const l = el('line', { x1, y1, x2, y2, class: 'xferry' }, gX); l.style.strokeWidth = Math.max(Math.sqrt(v / m) * 11, 1) + 'px'; el('title', {}, l).textContent = `${a} – ${b}: hafta içi ${v} sefer`;
     [[a, x1, y1], [b, x2, y2]].forEach(([n, x, y]) => { if (!seen.has(n)) { seen.add(n); txt(x, y, n); } }); }); }
