@@ -1,0 +1,94 @@
+/* Review analysis: "the lokanta". Tiled kitchen wall with an order rail, then the customer's table.
+   One data colour: tomato = below normal. Mustard = stars, blue = above normal. */
+@font-face{font-family:Caprasimo;src:url(fonts/caprasimo-latin-400-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Caprasimo;src:url(fonts/caprasimo-latin-ext-400-normal.woff2) format("woff2");font-display:swap;unicode-range:U+0100-02BA,U+1E00-1E9F}
+@font-face{font-family:"Instrument Sans";src:url(fonts/instrument-sans-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Instrument Sans";src:url(fonts/instrument-sans-latin-ext-400-normal.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0100-02BA,U+1E00-1E9F}
+@font-face{font-family:"Instrument Sans";src:url(fonts/instrument-sans-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Instrument Sans";src:url(fonts/instrument-sans-latin-ext-600-normal.woff2) format("woff2");font-weight:600;font-display:swap;unicode-range:U+0100-02BA,U+1E00-1E9F}
+:root{color-scheme:light;
+  --tile:#dcefe9;--grout:#c3ddd5;--ink:#12302a;--soft:#46625b;--paper:#fff;--line:#cfdcd8;--steel:#8d9c9a;--steel2:#c9d3d1;--steel3:#5f6e6c;
+  --norm:#a9d3c6;--bad:#cf2a27;--badbg:#ffe3df;--star:#f2ac00;--good:#1c5fb8;--flat:#6d7f7a;
+  --cloth:#fff;--check:rgba(28,95,184,.42);--board:#14463b;--boardink:#fff;--plate:#fff;--rim:#1c5fb8;--shade:rgba(10,40,34,.22)}
+:root[data-theme=dark]{color-scheme:dark;
+  --tile:#12322b;--grout:#1b433a;--ink:#ecf6f2;--soft:#a9c4bc;--paper:#1c2624;--line:#3a4a46;--steel:#70807d;--steel2:#97a6a3;--steel3:#46534f;
+  --norm:#2a6353;--bad:#ff7a70;--badbg:#4a1f1d;--star:#f2ac00;--good:#7fb2f5;--flat:#9db0aa;
+  --cloth:#14233c;--check:rgba(70,120,200,.25);--board:#0a1f1a;--boardink:#ecf6f2;--plate:#dfe7e5;--rim:#4d86d6;--shade:rgba(0,0,0,.5)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--tile);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+.in{max-width:1240px;margin:auto;padding-inline:20px}
+h1,h2,h3{font-family:Caprasimo,Georgia,serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.6vw,54px);max-width:19ch}h2{font-size:clamp(25px,2.8vw,34px)}h3{font-size:22px}
+p{margin:0;max-width:64ch}a{color:inherit;text-underline-offset:3px}
+.note{font-size:14px;color:var(--soft)}
+button{font:inherit;color:inherit;cursor:pointer}:focus-visible{outline:3px solid var(--good);outline-offset:2px}
+#demo{background:var(--star);color:#221700;padding:9px 20px;text-align:center;font-weight:600}
+.top{display:flex;align-items:center;gap:8px;padding-block:14px}.top span{flex:1;color:var(--soft)}
+.top button{min-height:44px;padding:0 16px;border:2px solid var(--ink);background:none;border-radius:4px;font-weight:600}
+
+/* 1. The kitchen: tiles, steel rail, one order ticket per month */
+.kitchen{background:var(--tile);padding-bottom:44px}
+.head{padding-block:16px 34px;display:grid;gap:12px}.head p{font-size:18px}
+.rails{display:grid;grid-template-columns:1fr 1fr}
+.rail{position:relative;background-image:linear-gradient(var(--grout) 2px,transparent 2px),linear-gradient(90deg,var(--grout) 2px,transparent 2px);background-size:calc(100%/12) 52px;border-bottom:8px solid var(--grout)}
+.bar{height:18px;background:linear-gradient(var(--steel2),var(--steel) 55%,var(--steel3));box-shadow:0 5px 8px var(--shade);position:relative;z-index:1}
+.bar b{position:absolute;left:12px;top:-27px;font-size:15px}
+.months{--h:250px;display:grid;grid-template-columns:repeat(12,1fr);height:calc(var(--h) + 86px);position:relative}
+.m{position:relative}
+.m i{position:absolute;left:0;right:0;background:var(--norm);opacity:.8}
+.m u{position:absolute;left:50%;top:0;width:2px;margin-left:-1px;background:var(--steel3)}
+.m button{position:absolute;left:2px;right:2px;height:74px;padding:12px 0 0;border:0;background:var(--paper);box-shadow:0 3px 6px var(--shade);line-height:1.2;text-align:center;
+  clip-path:polygon(0 0,100% 0,100% 94%,90% 100%,80% 94%,70% 100%,60% 94%,50% 100%,40% 94%,30% 100%,20% 94%,10% 100%,0 94%)}
+.m button::before{content:"";position:absolute;top:0;left:50%;width:16px;height:8px;margin-left:-8px;background:var(--steel3);border-radius:0 0 3px 3px}
+.m button span{display:block;font-size:13px;color:var(--soft)}.m button b{font-size:18px;font-variant-numeric:tabular-nums}
+.m.bad button{background:var(--bad);color:#fff}.m.bad button span{color:#fff}
+:root[data-theme=dark] .m.bad button{color:#2a0806}:root[data-theme=dark] .m.bad button span{color:#2a0806}
+.m button[aria-pressed=true]{height:88px;z-index:2;box-shadow:inset 0 0 0 4px var(--star)}
+.lab{position:absolute;right:4px;font-size:13px;font-weight:600;pointer-events:none;background:var(--norm);padding:0 4px;z-index:1}
+.under{display:grid;grid-template-columns:1fr 330px;gap:32px;align-items:start;margin-top:26px}
+.slip{background:var(--paper);padding:18px 20px;box-shadow:0 6px 16px var(--shade)}
+dl{margin:8px 0 0}dl div{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px dashed var(--line)}dl div:last-child{border:0}
+dt{color:var(--soft)}dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.badt{color:var(--bad)}
+
+/* 2. The table: gingham cloth with the menu, the bill, the plates and the recipe card on it */
+.edge{height:20px;background:linear-gradient(var(--steel2),var(--steel))}
+.cloth{background-color:var(--cloth);background-image:linear-gradient(var(--check) 50%,transparent 50%),linear-gradient(90deg,var(--check) 50%,transparent 50%);background-size:56px 56px;padding-block:52px}
+.table{display:grid;grid-template-columns:repeat(12,1fr);gap:36px}
+.menu{grid-column:1/9;background:var(--board);color:var(--boardink);padding:14px;box-shadow:0 14px 30px var(--shade);border-radius:4px}
+.menu>div{border:2px solid currentColor;padding:28px clamp(16px,3vw,38px) 24px;height:100%}
+.menu p{margin-top:8px;opacity:.9}
+.menu ul{list-style:none;margin:22px 0 0;padding:0}
+.menu li{padding:12px 0 10px;border-top:1px solid color-mix(in srgb,currentColor 30%,transparent)}
+.row{display:flex;align-items:baseline;gap:10px}.row b{font:400 clamp(21px,2.4vw,27px)/1.1 Caprasimo,Georgia,serif}
+.row i{flex:1;border-bottom:3px dotted;opacity:.5}
+.row em{font-style:normal;font-weight:600;font-size:22px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sc{position:relative;height:16px;margin-top:9px}.sc::before{content:"";position:absolute;inset:7px 0 auto;height:2px;background:currentColor;opacity:.25}
+.sc u{position:absolute;top:0;bottom:0;width:2px;background:currentColor;opacity:.7}
+.sc s{position:absolute;top:4px;height:8px;border-radius:4px}.sc q{position:absolute;top:0;width:16px;height:16px;margin-left:-8px;border-radius:50%;border:3px solid var(--board);quotes:none}
+.sc .n{background:#ff8d80}.sc .p{background:#9cc6ff}.sc .z{background:#b9c9c3}
+.ax{display:flex;justify-content:space-between;font-size:14px;position:relative;height:22px;margin-top:4px}.ax span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.ax span:first-child{transform:none}.ax span:last-child{transform:translateX(-100%)}
+.bill{grid-column:9/13;align-self:start;background:var(--paper);padding:24px 24px 34px;box-shadow:0 10px 22px var(--shade);rotate:1.2deg;
+  clip-path:polygon(0 0,100% 0,100% 97%,95% 100%,90% 97%,85% 100%,80% 97%,75% 100%,70% 97%,65% 100%,60% 97%,55% 100%,50% 97%,45% 100%,40% 97%,35% 100%,30% 97%,25% 100%,20% 97%,15% 100%,10% 97%,5% 100%,0 97%)}
+.bill .tot dd{font-size:26px}.bill .tot{align-items:baseline;border-bottom:3px double var(--ink)}
+.side{grid-column:9/13;display:grid;gap:36px;align-content:start}.side .bill{grid-column:auto}
+.recipe{background:var(--paper);padding:22px 24px;box-shadow:0 10px 22px var(--shade);border-top:10px solid var(--star)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:6px 0 6px 12px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left;padding-left:0}th{font-weight:400;color:var(--soft);font-size:14px}
+.plates{grid-column:1/13;background:var(--paper);padding:30px clamp(16px,3vw,38px) 0;box-shadow:0 14px 30px var(--shade);border-radius:4px}
+.plates header{display:grid;gap:6px;margin-bottom:18px}
+.stacks{display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(8px,3vw,44px);align-items:end}
+.stacks>div{text-align:center}.stacks b{font-size:clamp(18px,2.4vw,28px);display:block;line-height:1.2}.stacks svg{display:block;width:100%;height:auto;margin-top:6px;overflow:visible}
+.shelf{margin-inline:calc(-1*clamp(16px,3vw,38px));padding:12px clamp(16px,3vw,38px) 14px;background:linear-gradient(var(--steel2),var(--steel));color:#0e2722;font-weight:600;display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(8px,3vw,44px);text-align:center}
+
+/* 3. Back of house: the rules on the kitchen wall */
+.back{background:var(--board);color:var(--boardink);padding-block:52px 40px}
+.back ul{list-style:none;margin:26px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:28px}
+.back li{border-top:3px solid var(--star);padding-top:12px}.back h3{margin-bottom:6px}
+.back details{margin-top:34px}.back summary{cursor:pointer;font-weight:600;min-height:44px;padding-top:10px}
+.back th,.back td{border-color:color-mix(in srgb,currentColor 25%,transparent)}.back th{color:inherit}
+.scroll{overflow-x:auto}.back .end{margin-top:26px;opacity:.9}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:10px}
+@media(max-width:900px){.rails{grid-template-columns:1fr;gap:44px}.months{--h:190px}.under,.two{grid-template-columns:1fr}.menu,.bill,.side,.plates{grid-column:1/13}.back ul{grid-template-columns:1fr 1fr}.table{gap:26px}}
+@media(max-width:560px){.m button span{font-size:11px}.m button b{font-size:14px}.m button{left:1px;right:1px}.back ul{grid-template-columns:1fr}.shelf{font-size:13px}.lab{font-size:12px}}
