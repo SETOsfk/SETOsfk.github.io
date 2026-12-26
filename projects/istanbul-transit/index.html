@@ -17,7 +17,7 @@
 <meta property="og:image:height" content="627">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='none' stroke='%23E3262E' stroke-width='5'/%3E%3Crect x='2' y='13' width='28' height='6' fill='%2312161c'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <header class="top">
@@ -40,12 +40,32 @@
 </section>
 
 <div class="story">
+  <div class="mapwrap"><div class="map" id="map">
+    <svg id="svg" role="img" aria-label="İstanbul haritası: metro, tramvay, Marmaray ve vapur durakları"></svg>
+    <div class="ov zoom"><button id="zin" aria-label="Yakınlaştır">+</button><button id="zout" aria-label="Uzaklaştır">−</button><button id="zreset" aria-label="Haritayı sıfırla">⟲</button></div>
+    <div class="ov ctrl" id="ctrl-hour">
+      <div class="head"><span class="big" id="hour-lbl">08.00</span>
+        <button class="btn" id="hour-play">▶ Oynat</button>
+        <button class="btn on" data-dt="0">Hafta içi</button><button class="btn" data-dt="1">Hafta sonu</button><button class="btn" data-dt="2">Resmî tatil</button></div>
+      <input type="range" id="hour" min="0" max="23" value="8" aria-label="Saat">
+    </div>
+    <div class="ov ctrl" id="ctrl-day">
+      <div class="head"><button class="btn" id="day-prev" aria-label="Önceki gün">◀</button><span class="big" id="day-lbl"></span><button class="btn" id="day-next" aria-label="Sonraki gün">▶</button><button class="btn" id="day-play">▶ Oynat</button></div>
+      <svg class="tl" id="tl" viewBox="0 0 730 56" preserveAspectRatio="none" aria-label="Yılın günleri"></svg>
+      <ul class="top10" id="top10"></ul>
+    </div>
+    <div class="ov legend" id="legend"></div>
+    <div class="ov info" id="info"></div>
+    <div class="attr">İBB Açık Veri (CC BY 4.0) · © OpenStreetMap katkıda bulunanlar</div>
+    <div class="ov zhint" id="zhint">Yakınlaştırmak için Ctrl (Mac'te ⌘) ile kaydırın, ya da + düğmesini kullanın. Telefonda iki parmakla.</div>
+  </div></div>
   <div class="steps">
     <section class="step" data-state="year"><div class="in">
       <span class="no">1</span><span class="nm">Ağ</span>
       <h2>Yolculuk haritanın neresinde başlıyor?</h2>
       <p>Her daire bir durak; büyüklüğü 2023'te o duraktan yapılan toplam geçişi gösteriyor. Kırmızılar raylı sistem, yeşiller vapur iskelesi.</p>
       <p>Haritadaki 308 durak <b>1,12 milyar</b> geçiş taşıyor, yani bütün yolculukların %46'sını. Otobüs ve metrobüs verisinde durak bilgisi yok; bu yüzden onlar haritada değil, yalnızca yukarıdaki toplamlarda.</p>
+      <p>Haritada İBB listesindeki 313 raylı durağın hepsi ve 98 iskele gerçek yerinde duruyor. Bunların 46'sının 2023 verisinde ayrı kaydı yok (çoğu 2023'ten sonra açılan duraklar ve nostaljik tramvay durakları); onlar kesik çizgili daireyle gösterildi. İnşaattaki hatlar gri kesik çizgi, vapur hatları İBB'nin rota çizgileri.</p>
       <p class="hint">Haritayı sürükleyebilir, + ve − düğmeleriyle (telefonda iki parmakla) yakınlaştırabilir, bir durağa dokunup ayrıntısını açabilirsiniz.</p>
     </div></section>
 
@@ -101,37 +121,19 @@
     </div></section>
   </div>
 
-  <div class="mapwrap"><div class="map" id="map">
-    <svg id="svg" role="img" aria-label="İstanbul haritası: metro, tramvay, Marmaray ve vapur durakları"></svg>
-    <div class="ov legend" id="legend"></div>
-    <div class="ov zoom"><button id="zin" aria-label="Yakınlaştır">+</button><button id="zout" aria-label="Uzaklaştır">−</button><button id="zreset" aria-label="Haritayı sıfırla">⟲</button></div>
-    <div class="ov ctrl" id="ctrl-hour">
-      <div class="head"><span class="big" id="hour-lbl">08.00</span>
-        <button class="btn" id="hour-play">▶ Oynat</button>
-        <button class="btn on" data-dt="0">Hafta içi</button><button class="btn" data-dt="1">Hafta sonu</button><button class="btn" data-dt="2">Resmî tatil</button></div>
-      <input type="range" id="hour" min="0" max="23" value="8" aria-label="Saat">
-    </div>
-    <div class="ov ctrl" id="ctrl-day">
-      <div class="head"><button class="btn" id="day-prev" aria-label="Önceki gün">◀</button><span class="big" id="day-lbl"></span><button class="btn" id="day-next" aria-label="Sonraki gün">▶</button><button class="btn" id="day-play">▶ Oynat</button></div>
-      <svg class="tl" id="tl" viewBox="0 0 730 56" preserveAspectRatio="none" aria-label="Yılın günleri"></svg>
-      <ul class="top10" id="top10"></ul>
-    </div>
-    <div class="ov info" id="info"></div>
-    <div class="ov zhint" id="zhint">Yakınlaştırmak için Ctrl (Mac'te ⌘) ile kaydırın, ya da + düğmesini kullanın. Telefonda iki parmakla.</div>
-  </div></div>
 </div>
 
 <section class="method" id="son">
   <h2>Veri ve yöntem</h2>
   <p><b>Kaynak:</b> İstanbul Büyükşehir Belediyesi Açık Veri Portalı: saatlik toplu ulaşım verisi (2023), raylı sistem istasyon noktaları, raylı sistem hatları ve deniz ulaşım istasyonları. Atıf 4.0 Uluslararası (CC BY 4.0) kapsamında lisanslanan kamu sektörü bilgilerini içerir. İlçe sınırları ve kıyı çizgisi: © OpenStreetMap katkıda bulunanlar (ODbL).</p>
   <p><b>Ölçü:</b> Duraktaki kart geçişi (number_of_passage). Bu, kişi sayısı ya da trenin doluluğu değildir; aynı kişi gün içinde birden fazla geçiş yapabilir ve nerede inildiği bilinmez.</p>
-  <p><b>Hazırlık:</b> 12 aylık ham dosya durak düzeyinde yeniden okundu. 306 turnike kodu 259 raylı durağa, 49 kayıt iskelelere bağlandı; raylı geçişlerin %99,8'i, deniz geçişlerinin %98,5'i haritada bir noktaya oturdu. T2 ve T3 nostaljik tramvaylarında durak bilgisi yok. Üsküdar, Beşiktaş, Eminönü ve Karaköy gibi birden çok iskelesi olan semtlerde veri iskeleyi ayırmadığı için nokta yaklaşıktır. Hat çizimleri bugünkü ağı gösterir. Toplamlar ve tablolar önce BigQuery'de SQL ile üretildi.</p>
+  <p><b>Hazırlık:</b> 12 aylık ham dosya durak düzeyinde yeniden okundu. 306 turnike kodu 259 raylı durağa, 49 kayıt iskelelere bağlandı; raylı geçişlerin %99,8'i, deniz geçişlerinin %98,5'i haritada bir noktaya oturdu. T2 ve T3 nostaljik tramvaylarında durak bilgisi yok. Üsküdar, Beşiktaş, Eminönü ve Karaköy gibi birden çok iskelesi olan semtlerde veri iskeleyi ayırmadığı için nokta yaklaşıktır. Duraklar ve hatlar İBB'nin bugünkü listesinden çizildi: 313 açık raylı durak (46'sının 2023 verisinde ayrı kaydı yok), inşaattaki 11 hat ve 49 durak, 98 iskele ve 67 vapur hattının rotası. Veri durakları, aynı hat ve adla 60 metre içinde ya da aynı adla 1,5 km içinde bir resmî durakla eşleştirildi. Toplamlar ve tablolar önce BigQuery'de SQL ile üretildi.</p>
   <p><b>Normal:</b> Bir durağın normali, o durağın açık olduğu günlerde aynı gün türünün (hafta içi, hafta sonu, resmî tatil) ortalamasıdır. Gün türleri: 253 hafta içi, 99 hafta sonu, 13 resmî tatil.</p>
   <p><b>Sınırlar:</b> Harita verinin gösterdiğini anlatır; değişimlerin nedenleri ayrıca araştırılmadı. <a href="https://public.tableau.com/app/profile/sertan.afak/viz/istanbul_transit_2023_v3/stanbultopluulam2023">Aynı verinin Tableau Public panosu →</a></p>
 </section>
 <footer class="foot">Sertan Şafak · <a href="https://setosfk.github.io/">Portfolyo</a></footer>
 
-<script src="mapdata.js?v=4"></script>
-<script src="map.js?v=4"></script>
+<script src="mapdata.js?v=5"></script>
+<script src="map.js?v=5"></script>
 </body>
 </html>
