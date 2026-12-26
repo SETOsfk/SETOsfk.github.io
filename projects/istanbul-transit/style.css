@@ -17,7 +17,7 @@
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+body{overflow-x:clip;margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
 b{font-weight:800}
 a{color:inherit}
 
@@ -64,7 +64,7 @@ a{color:inherit}
 .st-body h2{margin:.1rem 0 1rem;font-size:clamp(1.35rem,2.4vw,1.85rem);line-height:1.2;font-weight:800}
 .card{background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:1.1rem 1.2rem;box-shadow:0 1px 0 rgba(0,0,0,.03)}
 .card h3{margin:0 0 .6rem;font-size:.95rem;font-weight:600;color:var(--ink2)}
-.stack{display:grid;gap:1rem}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.stack{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
 .note{margin:1rem 0 0;max-width:52rem;font-size:1.05rem;color:var(--ink2);padding-left:1rem;border-left:4px solid var(--amber)}
 .ctrl{display:flex;gap:.35rem;flex-wrap:wrap;margin-bottom:.6rem}
 .ctrl button{font:600 .82rem var(--sans);border:1px solid var(--rule);background:var(--tile);color:var(--ink2);border-radius:999px;padding:.3rem .8rem .2rem;cursor:pointer}
@@ -92,11 +92,18 @@ a{color:inherit}
 
 @media (max-width:820px){
   .board-row{grid-template-columns:1fr;gap:.1rem}
-  .stack{display:grid;gap:1rem}.grid2{grid-template-columns:1fr}
-  .lm-st b{display:none}
-  .station{grid-template-columns:40px 1fr;gap:.9rem}
+  .grid2{grid-template-columns:minmax(0,1fr)}
+  .lm-st b{display:none}.lm-st{min-width:0}.linemap{padding-left:1rem;padding-right:1rem}.lm-track{left:1.6rem;right:1.6rem}
+  .station{grid-template-columns:40px minmax(0,1fr);gap:.9rem}
   .st-no{width:40px;height:40px;border-width:6px;font-size:1rem}
   .route::before{left:calc(1.5rem + 15px)}
-  .ln{grid-template-columns:2rem 1fr 5.5rem}.ln .trk{grid-column:2/4}.ln .spk{display:none}
+  .route{padding:0 1rem 2rem}
+  .card{padding:.9rem .8rem}
+  .chart{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  #c-cal svg,#c-wh svg,#c-mh svg{min-width:720px}
+  #c-cal::before,#c-wh::before,#c-mh::before{content:"← Yana kaydırın →";display:block;font-size:.72rem;color:#6b7280;margin-bottom:.3rem}
+  .ln .nm{overflow-wrap:break-word}
+  .ln{grid-template-columns:2rem minmax(0,1fr) auto;row-gap:.3rem}
+  .ln .trk{grid-column:2/4;grid-row:2}.ln .spk{display:none}.ln .val{grid-column:3;grid-row:1;font-size:.78rem}
   .roundel{display:none}
 }

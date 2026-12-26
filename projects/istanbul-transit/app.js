@@ -216,7 +216,7 @@
     const share = Object.fromEntries(T.lines.map(l => [l[2], l[4]]));
     lm.forEach(([rk, mode, line, months, year]) => {
       const row = document.createElement('div'); row.className = 'ln';
-      row.innerHTML = `<span class="rk" style="background:${col[mode]}">${rk}</span><span class="nm">${name(line)}<small>${kind[mode]}${rk === 1 || rk === 10 ? ' · metrobüs' : ''}</small></span><span class="trk"><span class="bar" style="width:${year / max * 100}%;background:${col[mode]};color:${col[mode]}"></span></span><span class="spk"></span><span class="val">${nf(year / 1e6, 1)} mn · %${nf(share[line] * 100, 1)}</span>`;
+      row.innerHTML = `<span class="rk" style="background:${col[mode]}">${rk}</span><span class="nm">${name(line).replace("/", "/<wbr>")}<small>${kind[mode]}${rk === 1 || rk === 10 ? ' · metrobüs' : ''}</small></span><span class="trk"><span class="bar" style="width:${year / max * 100}%;background:${col[mode]};color:${col[mode]}"></span></span><span class="spk"></span><span class="val">${nf(year / 1e6, 1)} mn · %${nf(share[line] * 100, 1)}</span>`;
       const sp = document.createElementNS(NS, 'svg'); sp.setAttribute('viewBox', '0 0 60 18'); sp.setAttribute('width', 60); sp.setAttribute('height', 18);
       const lo = Math.min(...months), hi = Math.max(...months);
       el('polyline', { points: months.map((v, i) => `${i * 60 / 11},${16 - (v - lo) / (hi - lo || 1) * 14}`).join(' '), fill: 'none', stroke: col[mode], 'stroke-width': 1.6 }, sp);
