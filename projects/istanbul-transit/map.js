@@ -35,13 +35,46 @@ D.districts.forEach(([name, d, c]) => { dCen[name] = c; dPaths[name] = el('path'
 const dLbls = D.districts.map(([name, , c]) => { const t = el('text', { x: c[0], y: c[1], class: 'dlbl' }, gDL); t.textContent = name; return t; });
 const wLbls = [['KARADENİZ', 29.15, 41.33, 0], ['MARMARA DENİZİ', 28.93, 40.86, 0], ['İSTANBUL BOĞAZI', 29.072, 41.135, -62], ['HALİÇ', 28.952, 41.04, -35]]
   .map(([t, lon, lat, r]) => { const [x, y] = P(lon, lat), e = el('text', { x, y, class: 'wlbl', 'data-r': r }, gW); e.textContent = t; return e; });
-D.ferries.forEach(([name, type, d]) => { const p = el('path', { d, class: 'ferry' + (type === 'Özel Motor' ? ' priv' : type === 'Arabalı Vapur' ? ' car' : '') }, gF); el('title', {}, p).textContent = `${name} (${type})`; });
+const ferryEls = D.ferries.map(([name, type, d], fi) => { const p = el('path', { d, class: 'ferry' + (type === 'Özel Motor' ? ' priv' : type === 'Arabalı Vapur' ? ' car' : '') }, gF); el('title', {}, p).textContent = `${name} (${type})`; p.addEventListener('click', e => { e.stopPropagation(); pickLine('s' + fi); }); return p; });
 D.lines.filter(l => l[1]).forEach(([c, , d]) => el('path', { d, class: 'rl con' }, gR));
-D.lines.filter(l => !l[1]).forEach(([c, , d]) => el('path', { d, class: 'rl', stroke: LC[c] || '#888' }, gR));
+const railEls = D.lines.filter(l => !l[1]).map(([c, , d]) => { const p = el('path', { d, class: 'rl', stroke: LC[c] || '#888' }, gR); p.dataset.c = c; p.addEventListener('click', e => { e.stopPropagation(); pickLine('r' + c); }); return p; });
 const halos = S.map((s, i) => { const c = el('circle', { cx: s.x, cy: s.y, r: 0, class: 'halo' }, gH); c.addEventListener('click', e => { e.stopPropagation(); select(i); }); return c; });
 const offDots = D.off.map(o => { const [c, name, x, y, idx, con] = o, e = el('circle', { cx: x, cy: y, r: 2, class: 'sd' + (con ? ' con' : idx < 0 ? ' nod' : ''), stroke: LC[c] || '#888' }, gO);
   e.addEventListener('click', ev => { ev.stopPropagation(); idx >= 0 ? select(idx) : showOff(o); }); return e; });
 const pierDots = D.piers.map(([name, x, y]) => el('rect', { x, y, width: 1, height: 1, class: 'pier' }, gO));
+
+// line picker: focus one rail or ferry line, fade the rest
+const LN = {M1:'Yenikapı – Havalimanı / Kirazlı',M2:'Yenikapı – Hacıosman',M3:'Bakırköy – Kayaşehir',M4:'Kadıköy – Sabiha Gökçen',M5:'Üsküdar – Samandıra',M6:'Levent – Boğaziçi Üniversitesi',M7:'Kabataş – Mahmutbey',M8:'Bostancı – Parseller',M9:'Ataköy – Olimpiyat',M11:'Gayrettepe – İstanbul Havalimanı',Marmaray:'Halkalı – Gebze',T1:'Kabataş – Bağcılar',T2:'Taksim – Tünel',T3:'Kadıköy – Moda',T4:'Topkapı – Mescid-i Selam',T5:'Eminönü – Alibeyköy',F1:'Taksim – Kabataş',F2:'Karaköy – Tünel',F3:'Vadi İstanbul – Seyrantepe',F4:'Boğaziçi Ü. – Hisarüstü',TF1:'Maçka – Taşkışla',TF2:'Eyüp – Piyer Loti',SK:'Sirkeci – Kazlıçeşme'};
+const ord = c => { const m = c.match(/^([A-Z]+)(\d*)$/); return (['M', 'Marmaray', 'T', 'F', 'TF', 'SK'].indexOf(m ? m[1] : c) + 10) * 100 + (m && m[2] ? +m[2] : 0); };
+const railCodes = [...new Set(railEls.map(p => p.dataset.c))].filter(c => LN[c] && D.off.some(o => o[0] === c && !o[5])).sort((a, b) => ord(a) - ord(b));
+const lsel = $('lsel');
+lsel.innerHTML = '<option value="">Tüm ağ</option><optgroup label="Raylı sistem">' + railCodes.map(c => `<option value="r${c}">${c} · ${LN[c]}</option>`).join('') + '</optgroup><optgroup label="Vapur hatları (İBB)">' +
+  D.ferries.map((f, i) => [f, i]).sort((a, b) => a[0][0].localeCompare(b[0][0], 'tr')).map(([f, i]) => `<option value="s${i}">${f[0]}${f[1] === 'Şehir Hatları' ? '' : ' (' + f[1] + ')'}</option>`).join('') + '</optgroup>';
+const fPts = D.ferries.map(f => (f[2].match(/-?[\d.]+/g) || []).map(Number).reduce((a, v, i) => (i % 2 ? a[a.length - 1].push(v) : a.push([v]), a), []));
+let ln = '', lnSet = null, lnOff = null;
+function pickLine(v) {
+  ln = v === ln ? '' : v; lsel.value = ln; lnSet = lnOff = null; let pts = [], note = '';
+  railEls.forEach(p => p.classList.toggle('dim', !!ln && 'r' + p.dataset.c !== ln));
+  ferryEls.forEach((p, i) => { p.classList.toggle('dim', !!ln && 's' + i !== ln); p.classList.toggle('hi', 's' + i === ln); });
+  if (ln[0] === 'r') {
+    const c = ln.slice(1); lnSet = new Set(S.map((s, i) => s.line === c ? i : -1).filter(i => i >= 0)); lnOff = new Set(D.off.map((o, i) => o[0] === c ? i : -1).filter(i => i >= 0));
+    pts = [...lnOff].map(i => [D.off[i][2], D.off[i][3]]); const nod = [...lnOff].filter(i => D.off[i][4] < 0 && !D.off[i][5]).length;
+    note = `<b>${c}</b> ${LN[c]}<br>${[...lnOff].filter(i => !D.off[i][5]).length} durak · 2023'te ${big([...lnSet].reduce((t, i) => t + S[i].year, 0))} geçiş` + (nod ? ` · ${nod} durağın verisi yok` : '');
+  } else if (ln[0] === 's') {
+    const fp = fPts[+ln.slice(1)], near = (x, y) => fp.some(([a, b]) => Math.hypot(a - x, b - y) < 4);
+    lnSet = new Set(S.map((s, i) => s.mode === 'sea' && near(s.x, s.y) ? i : -1).filter(i => i >= 0)); lnOff = new Set();
+    pts = fp; const f = D.ferries[+ln.slice(1)];
+    note = `<b>${f[0]}</b><br>${f[1]} · güzergâhtaki iskelelerin 2023 toplamı ${big([...lnSet].reduce((t, i) => t + S[i].year, 0))} geçiş`;
+  }
+  offDots.forEach((e, i) => e.classList.toggle('dim', !!ln && !lnOff.has(i)));
+  pierDots.forEach((e, i) => e.classList.toggle('dim', !!ln && !(ln[0] === 's' && fPts[+ln.slice(1)].some(([a, b]) => Math.hypot(a - D.piers[i][1], b - D.piers[i][2]) < 4))));
+  halos.forEach((e, i) => e.classList.toggle('dim', !!ln && !lnSet.has(i)));
+  $('legend').classList.toggle('lnon', !!ln); $('lnote').innerHTML = note; $('lnote').style.display = ln ? '' : 'none';
+  if (pts.length) { const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0, pad = Math.max(w, h) * .12 + 6;
+    frame([x0 - pad, y0 - pad, w + 2 * pad, h + 2 * pad]); svg.setAttribute('viewBox', vb.join(' ')); }
+  redraw();
+}
+lsel.onchange = () => pickLine(lsel.value);
 
 // view
 const box = (() => { const [x0, y0, x1, y1] = D.bbox, p = 25; return [x0 - p, y0 - p, x1 - x0 + 2 * p, y1 - y0 + 2 * p]; })();
@@ -51,8 +84,9 @@ function fit() { const r = svg.clientWidth / svg.clientHeight, cx = vb[0] + vb[2
 // fit a map rectangle into the part of the screen the text card leaves free
 function frame([x, y, w, h]) {
   const W0 = svg.clientWidth, H0 = svg.clientHeight, mob = window.innerWidth <= 900;
-  const l = mob ? 0 : 410, b = mob ? H0 * .42 : 0, SW = W0 - l, SH = H0 - b, k = Math.max(w / SW, h / SH);
-  vb = [x + w / 2 - (l + SW / 2) * k, y + h / 2 - SH / 2 * k, W0 * k, H0 * k];
+  const lg = $('legend'), t = mob && lg.offsetParent ? lg.offsetTop + lg.offsetHeight + 8 : 0;
+  const l = mob ? 0 : 410, b = mob ? H0 * .42 : 0, SW = W0 - l, SH = H0 - b - t, k = Math.max(w / SW, h / SH);
+  vb = [x + w / 2 - (l + SW / 2) * k, y + h / 2 - (t + SH / 2) * k, W0 * k, H0 * k];
 }
 function home() { frame(box); }
 function setVB() { svg.setAttribute('viewBox', vb.join(' ')); redraw(); }
@@ -75,7 +109,7 @@ svg.addEventListener('pointermove', e => {
 const up = e => { pts.delete(e.pointerId); pinch = 0; if (!pts.size) svg.classList.remove('drag'); };
 svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
 svg.addEventListener('click', () => { if (moved < 4) select(-1); });
-$('zin').onclick = () => zoomAt(1 / 1.6); $('zout').onclick = () => zoomAt(1.6); $('zreset').onclick = () => { home(); setVB(); };
+$('zin').onclick = () => zoomAt(1 / 1.6); $('zout').onclick = () => zoomAt(1.6); $('zreset').onclick = () => { if (ln) pickLine(ln); home(); setVB(); };
 new ResizeObserver(() => { fit(); setVB(); }).observe(svg);
 
 // colours
@@ -85,7 +119,7 @@ const xr = r => r >= 1 ? nf(r, r < 10 ? 1 : 0) + ' kat' : '%' + nf(r * 100, 0);
 
 // states
 let st = '', vals = [], cols = [], labels = [], vmax = 1, sel = -1, hour = 8, dt = 0, day = 278;
-const legend = $('legend');
+const legend = $('lg');
 const base = `<details><summary>Harita işaretleri</summary><div class="row"><span class="sw" style="border-color:#e2231a"></span>Raylı hat (İBB, bugünkü ağ)</div><div class="row"><span class="sw" style="border-top:2px dashed #a7a39a"></span>İnşaat hâlindeki hat</div><div class="row"><span class="sw" style="border-top:2px solid #0d9488;opacity:.6"></span>Vapur hattı (İBB rotası)</div><div class="row"><span class="dot" style="border:2px dashed #9aa1a8;width:10px;height:10px"></span>Durak, 2023 verisinde ayrı kaydı yok</div><div class="row"><span class="dot" style="border:2px solid #0f766e;border-radius:2px;width:9px;height:9px"></span>İskele</div></details>`;
 const modeLegend = t => `<h4>${t}</h4><div class="row"><span class="dot" style="background:${COL.rail};opacity:.7"></span>Raylı sistem durağı</div><div class="row"><span class="dot" style="background:${COL.sea};opacity:.7"></span>Vapur iskelesi</div><div class="row" style="color:var(--muted)">Daire büyüklüğü: geçiş sayısı</div>${base}`;
 const divLegend = (t, lo, hi) => `<h4>${t}</h4><div class="grad"></div><div class="gl"><span>${lo}</span><span>aynı</span><span>${hi}</span></div><div class="row" style="color:var(--muted)">Daire büyüklüğü: geçiş sayısı</div>${base}`;
@@ -117,7 +151,7 @@ const STATES = {
 const FOCUS = { top: [1095, 795, 210], feb: [1105, 815, 260] };
 const hmax = Math.max(...S.map(s => Math.max(...s.hrs.flat()))), ymax = Math.max(...S.map(s => s.year));
 function setState(name) {
-  if (name !== st && !pts.size) { const f = FOCUS[name]; if (f) frame([f[0] - f[2] / 2, f[1] - f[2] / 2, f[2], f[2]]); else home(); svg.setAttribute('viewBox', vb.join(' ')); }
+  if (name !== st && !pts.size && !ln) { const f = FOCUS[name]; if (f) frame([f[0] - f[2] / 2, f[1] - f[2] / 2, f[2], f[2]]); else home(); svg.setAttribute('viewBox', vb.join(' ')); }
   st = name; STATES[name]();
   vmax = name === 'hour' ? hmax : ['year', 'top', 'district'].includes(name) ? ymax : Math.max(...vals);
   $('ctrl-hour').classList.toggle('show', name === 'hour'); $('ctrl-day').classList.toggle('show', name === 'day');
@@ -135,19 +169,20 @@ function redraw() {
   wLbls.forEach((t, i) => { t.style.display = i === 3 && z < 2 ? 'none' : ''; t.style.fontSize = 13 * k + 'px'; t.setAttribute('transform', `rotate(${t.dataset.r} ${t.getAttribute('x')} ${t.getAttribute('y')})`); });
   // station names when zoomed in, greedy declutter in screen space
   gN.textContent = '';
-  if (z > 2.2) {
+  if (z > 2.2 || ln) {
     const placed = [], seen = new Set(), add = (name, x, y, cls) => {
       if (seen.has(name)) return; const sx = (x - vb[0]) * z, sy = (y - vb[1]) * z, w = name.length * 5.6 + 6;
       if (sx < 0 || sy < 0 || sx > svg.clientWidth || sy > svg.clientHeight) return;
       if (placed.some(b => sx + 5 < b[2] && sx + 5 + w > b[0] && sy - 12 < b[3] && sy > b[1])) return;
       placed.push([sx + 5, sy - 12, sx + 5 + w, sy]); seen.add(name);
       const t = el('text', { x: x + 5 * k, y: y - 4 * k, class: 'nlbl' + cls }, gN); t.style.fontSize = 10 * k + 'px'; t.style.strokeWidth = 3 * k + 'px'; t.textContent = name; };
-    labels.forEach(o => { const s = S[o.i ?? o], sx = (s.x - vb[0]) * z, sy = (s.y - vb[1]) * z; placed.push([sx + 5, sy - 16, sx + 12 + (o.t || label(s)).length * 7, sy]); seen.add(s.name); });
-    D.off.filter(o => !o[5]).forEach(o => add(o[1], o[2], o[3], ''));
-    if (z > 3) D.piers.forEach(([n, x, y]) => add(n.replace(/ ŞH\.?/, '').replace(/ \(.*\)/, ''), x, y, ' sea'));
+    labels.filter(o => !ln || lnSet.has(o.i ?? o)).forEach(o => { const s = S[o.i ?? o], sx = (s.x - vb[0]) * z, sy = (s.y - vb[1]) * z; placed.push([sx + 5, sy - 16, sx + 12 + (o.t || label(s)).length * 7, sy]); seen.add(s.name); });
+    D.off.filter((o, i) => !o[5] && (!ln || lnOff.has(i))).forEach(o => add(o[1], o[2], o[3], ''));
+    if (ln[0] === 's') D.piers.forEach(([n, x, y], i) => !pierDots[i].classList.contains('dim') && add(n.replace(/ ŞH\.?/, '').replace(/ \(.*\)/, ''), x, y, ' sea'));
+    else if (z > 3 && !ln) D.piers.forEach(([n, x, y]) => add(n.replace(/ ŞH\.?/, '').replace(/ \(.*\)/, ''), x, y, ' sea'));
   }
   gT.textContent = '';
-  labels.forEach(o => { const i = o.i ?? o, s = S[i], t = el('text', { x: s.x + 7 * k, y: s.y - 7 * k, class: 'lbl' }, gT); t.style.fontSize = 12.5 * k + 'px'; t.style.strokeWidth = 3.5 * k + 'px'; t.textContent = o.t || label(s); });
+  labels.forEach(o => { const i = o.i ?? o; if (ln && !lnSet.has(i)) return; const s = S[i], t = el('text', { x: s.x + 7 * k, y: s.y - 7 * k, class: 'lbl' }, gT); t.style.fontSize = 12.5 * k + 'px'; t.style.strokeWidth = 3.5 * k + 'px'; t.textContent = o.t || label(s); });
   if (st === 'district') {
     const m = Math.max(...Object.values(D.dist).map(([a, b]) => a + b));
     for (const n in dPaths) { const v = D.dist[n]; dPaths[n].style.fill = v ? `color-mix(in srgb, #c2410c ${Math.round(10 + 90 * (v[0] + v[1]) / m)}%, #fde7c8)` : '#e7e5df'; }

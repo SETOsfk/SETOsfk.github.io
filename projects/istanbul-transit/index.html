@@ -17,7 +17,7 @@
 <meta property="og:image:height" content="627">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='none' stroke='%23E3262E' stroke-width='5'/%3E%3Crect x='2' y='13' width='28' height='6' fill='%2312161c'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <header class="top">
@@ -54,7 +54,7 @@
       <svg class="tl" id="tl" viewBox="0 0 730 56" preserveAspectRatio="none" aria-label="Yılın günleri"></svg>
       <ul class="top10" id="top10"></ul>
     </div>
-    <div class="ov legend" id="legend"></div>
+    <div class="ov legend" id="legend"><div id="lg"></div><label class="pick">Hat seç<select id="lsel" aria-label="Hat seç"></select></label><div id="lnote" class="lnote" style="display:none"></div></div>
     <div class="ov info" id="info"></div>
     <div class="attr">İBB Açık Veri (CC BY 4.0) · © OpenStreetMap katkıda bulunanlar</div>
     <div class="ov zhint" id="zhint">Yakınlaştırmak için Ctrl (Mac'te ⌘) ile kaydırın, ya da + düğmesini kullanın. Telefonda iki parmakla.</div>
@@ -66,7 +66,7 @@
       <p>Her daire bir durak; büyüklüğü 2023'te o duraktan yapılan toplam geçişi gösteriyor. Kırmızılar raylı sistem, yeşiller vapur iskelesi.</p>
       <p>Haritadaki 308 durak <b>1,12 milyar</b> geçiş taşıyor, yani bütün yolculukların %46'sını. Otobüs ve metrobüs verisinde durak bilgisi yok; bu yüzden onlar haritada değil, yalnızca yukarıdaki toplamlarda.</p>
       <p>Haritada İBB listesindeki 313 raylı durağın hepsi ve 98 iskele gerçek yerinde duruyor. Bunların 46'sının 2023 verisinde ayrı kaydı yok (çoğu 2023'ten sonra açılan duraklar ve nostaljik tramvay durakları); onlar kesik çizgili daireyle gösterildi. İnşaattaki hatlar gri kesik çizgi, vapur hatları İBB'nin rota çizgileri.</p>
-      <p class="hint">Haritayı sürükleyebilir, + ve − düğmeleriyle (telefonda iki parmakla) yakınlaştırabilir, bir durağa dokunup ayrıntısını açabilirsiniz.</p>
+      <p class="hint">Haritayı sürükleyebilir, + ve − düğmeleriyle (telefonda iki parmakla) yakınlaştırabilir, bir durağa dokunup ayrıntısını açabilirsiniz. Sağ üstteki listeden ya da hatta tıklayarak tek bir raylı hat veya vapur hattı seçebilirsiniz.</p>
     </div></section>
 
     <section class="step" data-state="top"><div class="in">
@@ -133,7 +133,7 @@
 </section>
 <footer class="foot">Sertan Şafak · <a href="https://setosfk.github.io/">Portfolyo</a></footer>
 
-<script src="mapdata.js?v=5"></script>
-<script src="map.js?v=5"></script>
+<script src="mapdata.js?v=6"></script>
+<script src="map.js?v=6"></script>
 </body>
 </html>

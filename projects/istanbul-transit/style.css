@@ -103,6 +103,12 @@ b{font-weight:800} a{color:inherit}
 .tag{font:600 .68rem var(--sans);color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-top:.45rem}
 .zhint{left:50%;top:50%;transform:translate(-50%,-50%);padding:.5rem .8rem;pointer-events:none;opacity:0;transition:opacity .2s}
 .zhint.show{opacity:1}
+.pick{display:block;border-top:1px solid var(--rule);margin-top:.45rem;padding-top:.4rem;font:700 .74rem var(--sans);color:var(--ink)}
+.pick select{display:block;width:100%;margin-top:.25rem;font:500 .8rem var(--sans);padding:.3rem;border:1px solid var(--rule);border-radius:8px;background:#fff;color:var(--ink)}
+.lnote{margin-top:.35rem;font-size:.76rem;color:var(--ink2);line-height:1.35}
+.dim{opacity:.1}
+.ferry.hi{opacity:1;stroke-width:3;stroke-dasharray:none}
+.rl,.ferry{cursor:pointer}
 .attr{position:absolute;right:6px;bottom:2px;font-size:.66rem;color:#5d6b74;z-index:2;background:rgba(255,255,255,.6);padding:0 .3rem;border-radius:3px}
 
 .method{max-width:900px;margin:0 auto;padding:2rem 1.5rem 4rem}
@@ -121,6 +127,10 @@ b{font-weight:800} a{color:inherit}
   .legend{left:8px;right:auto;top:8px;max-width:170px;font-size:.68rem;padding:.4rem .5rem}
   .legend h4{font-size:.72rem}
   .legend .base,.legend details{display:none}
+  .pick{font-size:.66rem}
+  .legend.lnon #lg{display:none}
+  .legend.lnon .pick{border:0;margin:0;padding:0}
+  .pick select{font-size:.72rem;padding:.15rem}
   .zoom{top:8px;right:8px}
   .zoom button{width:30px;height:28px}
   .ctrl{left:8px;right:48px;top:8px;bottom:auto;padding:.45rem .55rem}
