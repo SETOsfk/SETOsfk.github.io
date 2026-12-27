@@ -11,13 +11,13 @@
 <meta property="og:url" content="https://setosfk.github.io/">
 <meta property="og:title" content="Sertan Şafak — Data Scientist">
 <meta property="og:description" content="I build machine-learning systems and measure them honestly. Python, SQL, R.">
-<meta property="og:image" content="https://setosfk.github.io/og.png">
+<meta property="og:image" content="https://setosfk.github.io/og.png?v=20261227m">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://setosfk.github.io/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="preload" href="assets/oda/oda.glb?v=c31479b6" as="fetch" crossorigin>
+<link rel="preload" href="assets/oda/oda.glb?v=cb867e8e" as="fetch" crossorigin>
 <noscript><style>.stage .poster{opacity:1}.loader{display:none}</style></noscript>
 <style>
 @font-face{font-family:"Grenze Gotisch";font-weight:700;font-display:swap;src:url(assets/grenze-gotisch-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
@@ -337,6 +337,20 @@ footer{max-width:880px;margin:0 auto;padding:22px clamp(16px,4vw,24px) 40px;disp
     </div>
   </div>
   <div class="card analysis">
+    <a class="map" href="analyses/mugla-tourism/" aria-label="Open the interactive dashboard"><img src="analyses/mugla-tourism/thumb.jpg" alt="An open passport: Muğla received 2,828,487 foreign tourists in January–November 2026, 8.5% fewer than a year before, with a map of its border gates" loading="lazy" width="720" height="376"></a>
+    <div>
+      <div class="k">Tourism · Muğla 2023–2026</div>
+      <h3><a href="analyses/mugla-tourism/">Muğla lost 264,000 foreign tourists this year. Why?</a></h3>
+      <p>Official monthly arrivals by country and border gate, read together with UK aviation statistics and the news. British visitors make up most of the loss, but travel from the UK did not shrink: flights to Spain, Greece, Italy and Albania carried more people than the year before. Each reason given in the news is checked against the numbers and stamped as supported, partly supported or not supported. The page opens in Turkish and has an English mode.</p>
+      <div class="stats">
+        <div class="stat"><b>−8.5%</b><span>foreign tourists in January–November, vs −2.0% without the UK</span></div>
+        <div class="stat"><b>−21%</b><span>passengers between London airports and Dalaman, vs −13% for the rest of the UK</span></div>
+        <div class="stat"><b>+1%</b><span>international passengers at UK airports in the same year</span></div>
+      </div>
+      <a class="more" href="analyses/mugla-tourism/">Open the interactive dashboard →</a>
+    </div>
+  </div>
+  <div class="card analysis">
     <a class="map" href="projects/puzzle-level-retention/" aria-label="Open the interactive dashboard"><img src="projects/puzzle-level-retention/thumb.jpg" alt="A game map of eight islands; each island holds one finding" loading="lazy" width="720" height="378"></a>
     <div>
       <div class="k">Mobile games · level retention</div>
@@ -521,6 +535,7 @@ const GH = 'https://github.com/SETOsfk/';
 const PROJECTS = {
   p_tuik: ['analyses/tuik-gostergeler/', 'TÜİK live', "Türkiye's official statistics, live", '433 datasets in plain language, updated twice a day.'],
   p_transit: ['projects/istanbul-transit/', 'City transport maps', 'How do Turkish cities travel?', 'Istanbul stop by stop, with other cities one click away.'],
+  p_mugla: ['analyses/mugla-tourism/', 'Muğla tourism', 'Why did Muğla lose 264,000 tourists?', 'UK travel kept growing, but moved to other countries.'],
   p_puzzle: ['projects/puzzle-level-retention/', 'Puzzle game', 'Where do players quit a puzzle game?', 'Players leave 1.75 times faster on levels 14–20.'],
   p_credit: ['projects/credit-risk-validation/', 'Credit scorecard', 'Does a black box beat a transparent scorecard?', 'It ranks slightly better, but changes few decisions.'],
   p_mlops: [GH + 'credit-risk-mlops', 'Credit MLOps', 'The scorecard that runs every month', 'Scores, checks for drift, retrains. The code is on GitHub.'],
@@ -655,14 +670,14 @@ async function boot() {
   try {
     const gl = document.createElement('canvas').getContext('webgl2');
     if (!gl) throw new Error('no webgl2');
-    mod = await import('./assets/oda.js?v=c31479b6');
+    mod = await import('./assets/oda.js?v=cb867e8e');
   } catch (e) { stage.classList.add('nogl', 'ready'); return; }
   const data = JSON.parse($('#screen-data').textContent);
   const ticker = await Promise.race([indicators().catch(() => null), new Promise((ok) => setTimeout(ok, 2500))]);
   await Promise.all(['600 20px "IBM Plex Sans"', '500 20px "IBM Plex Mono"'].map((f) => document.fonts.load(f))).catch(() => {});
   try {
     room = await mod.mountRoom($('#room'), {
-      url: 'assets/oda/oda.glb?v=c31479b6', screenData: data, ticker,
+      url: 'assets/oda/oda.glb?v=cb867e8e', screenData: data, ticker,
       onProgress: (p) => { const v = Math.round(p * 100); loaderB.textContent = v + '%'; bar.style.setProperty('--p', v + '%'); },
       onHover: hover,
       onSelect: (id) => { id = ALIAS[id] || id; if (PROJECTS[id]) visit(id); else if (id) open(id); else close(); },
