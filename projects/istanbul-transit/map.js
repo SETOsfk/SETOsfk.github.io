@@ -2,13 +2,14 @@
 (() => {
 const D = window.MAP, NS = 'http://www.w3.org/2000/svg';
 const $ = id => document.getElementById(id);
-const el = (t, a = {}, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
+const el = (t, a = {}, p) => { if (p && p.fake) return G.F(t, a, p); const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
 const nf = (v, d = 0) => v.toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d });
 const big = v => v >= 1e6 ? nf(v / 1e6, 1) + ' milyon' : v >= 1e4 ? nf(v / 1e3, 0) + ' bin' : nf(Math.round(v));
 const P = (lon, lat) => [(lon - 27.95) * Math.cos(41.05 * Math.PI / 180) * 1400, (41.6 - lat) * 1400];
 const MON = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
 const WD = ['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
 const C = D.city || {};
+const G = window.GL(D, C); // 3D basemap; map.js draws into its objects
 { const cs = document.getElementById('city'); cs.value = C.id ?? 'istanbul2023'; cs.onchange = () => { location.search = cs.value ? '?city=' + cs.value : ''; }; }
 if (C.hero) { // another city: swap the Istanbul texts for this city's
   const h = C.hero, q = s => document.querySelector(s);
@@ -41,10 +42,9 @@ const onLine = (code, c) => code === c || String(code).split(',').includes(c);
 
 // layers
 const svg = $('svg'), W = 2200;
-const g = n => el('g', { id: n }, svg);
+const g = n => G.group(n);
 const gD = g('d'), gDL = g('dl'), gW = g('w'), gF = g('f'), gR = g('r'), gH = g('h'), gO = g('o'), gN = g('n'), gT = g('t');
-const gX = el('g', { id: 'x' }); svg.insertBefore(gX, gH);
-if (!D.districts.length) svg.style.background = '#f4f2eb'; // ponytail: no boundary file = no coastline; plain land background
+const gX = G.group('x');
 const dPaths = {}, dCen = {};
 D.districts.forEach(([name, d, c]) => { dCen[name] = c; dPaths[name] = el('path', { d, class: 'dist' }, gD); });
 const dLbls = D.districts.map(([name, , c]) => { const t = el('text', { x: c[0], y: c[1], class: 'dlbl' }, gDL); t.textContent = name; return t; });
@@ -135,41 +135,17 @@ if (D.bus && Array.isArray(D.bus[0])) {
   const nt = document.createElement('div'); nt.id = 'lvnote'; nt.className = 'lnote'; nt.style.display = 'none'; $('legend').appendChild(nt);
 }
 
-// view
+// view: the 3D map handles pan, zoom and tilt; chapters still frame rectangles of map units
 const box = (() => { const [x0, y0, x1, y1] = D.bbox, p = 25; return [x0 - p, y0 - p, x1 - x0 + 2 * p, y1 - y0 + 2 * p]; })();
 let vb = box.slice();
-const px = () => vb[2] / svg.clientWidth;
-function fit() { const r = svg.clientWidth / svg.clientHeight, cx = vb[0] + vb[2] / 2, cy = vb[1] + vb[3] / 2; let w = vb[2], h = vb[3]; if (w / h > r) h = w / r; else w = h * r; vb = [cx - w / 2, cy - h / 2, w, h]; }
-// fit a map rectangle into the part of the screen the text card leaves free
-function frame([x, y, w, h]) {
-  const W0 = svg.clientWidth, H0 = svg.clientHeight, mob = window.innerWidth <= 900;
-  const lg = $('legend'), t = mob && lg.offsetParent ? lg.offsetTop + lg.offsetHeight + 8 : 0;
-  const l = mob ? 0 : 410, b = mob ? H0 * .42 : 0, SW = W0 - l, SH = H0 - b - t, k = Math.max(w / SW, h / SH);
-  vb = [x + w / 2 - (l + SW / 2) * k, y + h / 2 - (t + SH / 2) * k, W0 * k, H0 * k];
-}
+const px = () => G.px();
+function frame(r) { G.frame(r); }
 function home() { frame(box); }
-function setVB() { svg.setAttribute('viewBox', vb.join(' ')); redraw(); }
-function zoomAt(f, sx = svg.clientWidth / 2, sy = svg.clientHeight / 2) {
-  const w = Math.min(Math.max(vb[2] * f, 25), W), h = vb[3] * w / vb[2];
-  const ux = vb[0] + sx / svg.clientWidth * vb[2], uy = vb[1] + sy / svg.clientHeight * vb[3];
-  vb = [ux - (ux - vb[0]) * w / vb[2], uy - (uy - vb[1]) * h / vb[3], w, h]; setVB();
-}
-const pts = new Map(); let pinch = 0, hinted = 0, hintT, moved = 0;
-function hint() { if (hinted++) return; const h = $('zhint'); h.classList.add('show'); clearTimeout(hintT); hintT = setTimeout(() => h.classList.remove('show'), 1600); }
-svg.addEventListener('wheel', e => { if (!(e.ctrlKey || e.metaKey)) { hint(); return; } e.preventDefault(); const r = svg.getBoundingClientRect(); zoomAt(e.deltaY > 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
-svg.addEventListener('dblclick', e => { const r = svg.getBoundingClientRect(); zoomAt(1 / 1.8, e.clientX - r.left, e.clientY - r.top); });
-svg.addEventListener('pointerdown', e => { pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; if (e.pointerType !== 'touch' || pts.size > 1) { svg.setPointerCapture(e.pointerId); svg.classList.add('drag'); } });
-svg.addEventListener('pointermove', e => {
-  if (!pts.has(e.pointerId)) return;
-  const [ox, oy] = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
-  if (pts.size === 1 && e.pointerType !== 'touch') { vb[0] -= (e.clientX - ox) * px(); vb[1] -= (e.clientY - oy) * px(); moved += Math.abs(e.clientX - ox) + Math.abs(e.clientY - oy); setVB(); }
-  else if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) { const r = svg.getBoundingClientRect(); zoomAt(pinch / d, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top); } pinch = d; moved = 99; }
-});
-const up = e => { pts.delete(e.pointerId); pinch = 0; if (!pts.size) svg.classList.remove('drag'); };
-svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
-svg.addEventListener('click', () => { if (moved < 4) select(-1); });
-$('zin').onclick = () => zoomAt(1 / 1.6); $('zout').onclick = () => zoomAt(1.6); $('zreset').onclick = () => { if (ln) pickLine(ln); home(); setVB(); };
-new ResizeObserver(() => { fit(); setVB(); }).observe(svg);
+function setVB() { redraw(); }
+const pts = new Map(); // ponytail: kept so setState's old "is the user dragging" check still reads
+G.onEmpty = () => select(-1);
+G.map.on('zoomend', () => redraw());
+$('zin').onclick = () => G.map.zoomIn(); $('zout').onclick = () => G.map.zoomOut(); $('zreset').onclick = () => { if (ln) pickLine(ln); else home(); };
 
 // colours
 const div = r => { const t = Math.max(-1, Math.min(1, Math.log2(r || 1e-9) / 1.5)); const mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
@@ -241,8 +217,6 @@ function redraw() {
   if (z > 2.2 || ln) {
     const placed = [], seen = new Set(), add = (name, x, y, cls) => {
       if (seen.has(name)) return; const sx = (x - vb[0]) * z, sy = (y - vb[1]) * z, w = name.length * 5.6 + 6;
-      if (sx < 0 || sy < 0 || sx > svg.clientWidth || sy > svg.clientHeight) return;
-      if (placed.some(b => sx + 5 < b[2] && sx + 5 + w > b[0] && sy - 12 < b[3] && sy > b[1])) return;
       placed.push([sx + 5, sy - 12, sx + 5 + w, sy]); seen.add(name);
       const t = el('text', { x: x + 5 * k, y: y - 4 * k, class: 'nlbl' + cls }, gN); t.style.fontSize = 10 * k + 'px'; t.style.strokeWidth = 3 * k + 'px'; t.textContent = name; };
     labels.filter(o => !ln || lnSet.has(o.i ?? o)).forEach(o => { const s = S[o.i ?? o], sx = (s.x - vb[0]) * z, sy = (s.y - vb[1]) * z; placed.push([sx + 5, sy - 16, sx + 12 + (o.t || label(s)).length * 7, sy]); seen.add(s.name); });
@@ -253,7 +227,7 @@ function redraw() {
   gT.textContent = '';
   const lb = [];
   labels.forEach(o => { const i = o.i ?? o; if (ln && !lnSet.has(i)) return; const s = S[i], sx = (s.x - vb[0]) * z, sy = (s.y - vb[1]) * z, w = (o.t || label(s)).length * 7.2;
-    if (lb.some(b => sx + 7 < b[2] && sx + 7 + w > b[0] && sy - 21 < b[3] && sy - 7 > b[1])) return; lb.push([sx + 7, sy - 21, sx + 7 + w, sy - 7]); const t = el('text', { x: s.x + 7 * k, y: s.y - 7 * k, class: 'lbl' }, gT); t.style.fontSize = 12.5 * k + 'px'; t.style.strokeWidth = 3.5 * k + 'px'; t.textContent = o.t || label(s); });
+    lb.push([sx + 7, sy - 21, sx + 7 + w, sy - 7]); const t = el('text', { x: s.x + 7 * k, y: s.y - 7 * k, class: 'lbl' }, gT); t.style.fontSize = 12.5 * k + 'px'; t.style.strokeWidth = 3.5 * k + 'px'; t.textContent = o.t || label(s); });
   if (st === 'district') {
     const m = Math.max(...Object.values(D.dist).map(([a, b]) => a + b));
     for (const n in dPaths) { const v = D.dist[n]; dPaths[n].style.fill = v ? `color-mix(in srgb, #c2410c ${Math.round(10 + 90 * (v[0] + v[1]) / m)}%, #fde7c8)` : '#e7e5df'; }
@@ -261,7 +235,7 @@ function redraw() {
     Object.entries(D.dist).sort((a, b) => b[1][0] + b[1][1] - a[1][0] - a[1][1]).slice(0, 6).forEach(([n, v]) => {
       const [x, y] = dCen[n], t = el('text', { x, y, class: 'lbl', 'text-anchor': 'middle' }, gT); t.style.fontSize = 12.5 * k + 'px'; t.style.strokeWidth = 3.5 * k + 'px'; t.textContent = `${n} ${nf((v[0] + v[1]) / 1e6, 1)} mn`; });
   } else { for (const n in dPaths) dPaths[n].style.fill = ''; gH.style.opacity = 1; gR.style.opacity = 1; gO.style.opacity = 1; gF.style.opacity = 1; }
-  drawX(k, z);
+  drawX(k, z); G.sync();
 }
 function drawX(k, z) {
   gX.textContent = ''; const txt = (x, y, t) => { const e = el('text', { x: x + 6 * k, y: y - 6 * k, class: 'lbl' }, gT); e.style.fontSize = 12 * k + 'px'; e.style.strokeWidth = 3.5 * k + 'px'; e.textContent = t; };
