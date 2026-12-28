@@ -11,13 +11,13 @@
 <meta property="og:url" content="https://setosfk.github.io/">
 <meta property="og:title" content="Sertan Şafak — Data Scientist">
 <meta property="og:description" content="I build machine-learning systems and measure them honestly. Python, SQL, R.">
-<meta property="og:image" content="https://setosfk.github.io/og.png?v=20261227m">
+<meta property="og:image" content="https://setosfk.github.io/og.png?v=20261228k">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://setosfk.github.io/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="preload" href="assets/oda/oda.glb?v=cb867e8e" as="fetch" crossorigin>
+<link rel="preload" href="assets/oda/oda.glb?v=ebd467da" as="fetch" crossorigin>
 <noscript><style>.stage .poster{opacity:1}.loader{display:none}</style></noscript>
 <style>
 @font-face{font-family:"Grenze Gotisch";font-weight:700;font-display:swap;src:url(assets/grenze-gotisch-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
@@ -139,6 +139,8 @@ a:hover{color:#fff}
   background:linear-gradient(transparent,#070a12d9 45%);transition:opacity .4s;-webkit-mask:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 240px),transparent calc(100% - 185px));mask:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 240px),transparent calc(100% - 185px))}
 .dock::-webkit-scrollbar{display:none}
 .dock a{flex:none;font:500 13.5px var(--f-body);color:var(--ink);text-decoration:none;padding:8px 14px;border-radius:999px;border:1px solid var(--line-2);background:#0b101be0}
+.dock span{flex:none;font:500 11.5px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--warm);margin:0 3px 0 13px}
+.dock span:first-child{margin-left:0}
 .dock a:hover,.dock a:focus-visible,.dock a.on{background:var(--ink);border-color:var(--ink);color:#0b0d12}
 .stage.focused .dock{opacity:0;pointer-events:none}
 .stage.leaving .intro,.stage.leaving .dock,.stage.leaving .pins,.stage.leaving .peek,.stage.leaving .sound{opacity:0;pointer-events:none}
@@ -238,7 +240,7 @@ footer{max-width:880px;margin:0 auto;padding:22px clamp(16px,4vw,24px) 40px;disp
 </header>
 
 <section class="stage" id="top" aria-label="Sertan's room — an interactive 3D scene">
-  <div class="poster" style="background-image:url(assets/oda/oda.webp?v=c31479b6)" aria-hidden="true"></div>
+  <div class="poster" style="background-image:url(assets/oda/oda.webp?v=ebd467da)" aria-hidden="true"></div>
   <canvas id="room" aria-hidden="true" tabindex="-1"></canvas>
   <div class="pins" aria-label="Places in the room"></div>
   <div class="tag" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
@@ -552,6 +554,15 @@ const PROJECTS = {
   p_bordeaux: ['projects/bordeaux-wine/', 'Bordeaux wine', 'What makes a 90-point Bordeaux?', '14,349 reviews, read as 985 tasting words.'],
   p_shopping: ['projects/shopping-audit/', 'Shopping data audit', 'Can this data say who shops online?', 'No. The audit shows that its columns are random draws.'],
 };
+// where they stand in the house; the bar at the bottom follows the same order
+const PLACES = [
+  ['Türkiye', ['p_tuik', 'p_transit', 'p_reservoirs', 'p_mugla', 'p_jobs']],
+  ['Market', ['p_demand', 'p_ab', 'p_shopping', 'p_reviews']],
+  ['Bank', ['p_credit', 'p_mlops']],
+  ['Lounge', ['p_puzzle', 'p_netflix', 'p_albums']],
+  ['Cellar', ['p_whisky', 'p_bordeaux']],
+  ['Study', ['p_rag', 'p_sql']],
+];
 const ALIAS = { analyses: 'p_reservoirs' };          // the monitor plays the reservoir data
 const LABEL = { about: 'About me', work: 'Music Discovery Engine', analyses: 'Analyses · Istanbul reservoirs', experience: 'Experience', projects: 'More projects',
   education: 'Education & publications', contact: 'Contact', drums: 'Drums', guitar: 'Guitar', octopus: 'The octopus' };
@@ -584,13 +595,17 @@ function close() {
   if (room) { room.overview(); inset(); }
 }
 // ---- projects: one click on the object, its dot or its name opens the project
-for (const id in PROJECTS) {
+for (const [place, ids] of PLACES) {
+  const s = document.createElement('span'); s.textContent = place; dock.appendChild(s);
+  for (const id of ids) dock.appendChild(link(id));
+}
+function link(id) {
   const a = document.createElement('a'); a.href = PROJECTS[id][0]; a.textContent = PROJECTS[id][1]; a.dataset.p = id;
   const point = (on) => { barId = on ? id : null; if (room) room.hold(barId); if (!on) hover(null); };
   a.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') point(true); });
   a.addEventListener('pointerleave', () => point(false));
   a.addEventListener('focus', () => { if (a.matches(':focus-visible')) point(true); }); a.addEventListener('blur', () => point(false));
-  dock.appendChild(a);
+  return a;
 }
 function visit(id) {
   if (leaving) return;
@@ -670,14 +685,14 @@ async function boot() {
   try {
     const gl = document.createElement('canvas').getContext('webgl2');
     if (!gl) throw new Error('no webgl2');
-    mod = await import('./assets/oda.js?v=cb867e8e');
+    mod = await import('./assets/oda.js?v=ebd467da');
   } catch (e) { stage.classList.add('nogl', 'ready'); return; }
   const data = JSON.parse($('#screen-data').textContent);
   const ticker = await Promise.race([indicators().catch(() => null), new Promise((ok) => setTimeout(ok, 2500))]);
   await Promise.all(['600 20px "IBM Plex Sans"', '500 20px "IBM Plex Mono"'].map((f) => document.fonts.load(f))).catch(() => {});
   try {
     room = await mod.mountRoom($('#room'), {
-      url: 'assets/oda/oda.glb?v=cb867e8e', screenData: data, ticker,
+      url: 'assets/oda/oda.glb?v=ebd467da', screenData: data, ticker,
       onProgress: (p) => { const v = Math.round(p * 100); loaderB.textContent = v + '%'; bar.style.setProperty('--p', v + '%'); },
       onHover: hover,
       onSelect: (id) => { id = ALIAS[id] || id; if (PROJECTS[id]) visit(id); else if (id) open(id); else close(); },
